@@ -50,26 +50,42 @@ export const trialKeysFor = async (
 ): Promise<TrialIdentityKey[]> => (trialHistory && identities ? trialIdentityKeys(trialHistory.secret, identities) : []);
 
 /**
- * 권한 결정에 "체험을 쓴 당시 로그인 계정 키"를 붙인다. 이번 결정이 체험을 **새로** 시작할 때만(기존 문서는 trialUsedAt이
- * 없고 쓰려는 문서에는 있음 — 웹 체험·앱 체험 구매 모두) 지금 토큰의 키를 doc.trialIdentities에 더한다.
+ * 권한 결정에 "체험을 쓴 당시 로그인 계정 키"를 붙인다. 지금 토큰의 키를 doc.trialIdentities에 더하는 경우는 둘이다.
+ * 1. 이번 결정이 체험을 **새로** 시작한다(기존 문서는 trialUsedAt이 없고 쓰려는 문서에는 있음 — 웹 체험·앱 체험 구매 모두).
+ * 2. 웹훅이 먼저 체험을 반영해 키가 비어 있다 — 구매 확인이 영수증을 연결한 뒤 commit하기 전에 Apple 웹훅·Google RTDN이
+ *    먼저 처리되거나, 연결 뒤 확인이 실패했거나, Google 결제 대기 뒤 RTDN이 반영한 경우다(웹훅은 토큰이 없어 키를 못 남긴다).
+ *    체험이 시행 시각 이후 시작됐고 아직 체험 기간(TRIAL_IDENTITY_REPAIR_WINDOW_MS) 안이면 지금 로그인 계정이 곧 체험 당시
+ *    계정이므로 채운다. 이 경우가 없으면 연결을 끊고 탈퇴해 재가입 체험을 받는 틈이 남는다(보안 감사 run-3).
  * 탈퇴 때 이 키를 함께 남겨서, 탈퇴 직전에 로그인 계정 연결을 끊어도 재가입 체험을 막는다.
- * - 이미 체험한 계정의 이후 결정(유료 구매·복원)에는 붙이지 않는다 — 그때 연결된 계정은 체험 당시 계정이 아니다.
+ * - 체험 기간이 지난 뒤의 결정(유료 구매·복원)이나 이미 키가 있는 문서에는 더하지 않는다 — 그때 연결된 계정은 체험 당시
+ *   계정이라고 볼 수 없다.
  * - 체험을 쓰지 않은 문서(일반 구독)에는 붙이지 않는다.
  * - 시행 시각(TRIAL_HISTORY_START, 4판 처리방침 시행) 전에는 모으지 않는다. 그 전 체험 사용자는 시행일 백필
  *   (scripts/backfillTrialIdentities.ts)이 채운다.
  */
 export const attachTrialIdentities = <R extends string>(
-  existing: Pick<EntitlementDoc, "trialUsedAt">,
+  existing: Pick<EntitlementDoc, "trialUsedAt" | "trialIdentities">,
   decision: Decision<R>,
   keys: readonly TrialIdentityKey[],
   now: Date,
 ): Decision<R> => {
   if (!("write" in decision) || keys.length === 0) return decision;
   if (now.getTime() < TRIAL_HISTORY_START.getTime()) return decision;
-  if (existing.trialUsedAt !== null || decision.write.trialUsedAt === null) return decision;
+  if (decision.write.trialUsedAt === null) return decision;
+  if (existing.trialUsedAt !== null && !keylessTrialInWindow(existing, existing.trialUsedAt, now)) return decision;
   const trialIdentities = { ...decision.write.trialIdentities };
   for (const { provider, key } of keys) trialIdentities[key] = provider;
   return { write: { ...decision.write, trialIdentities } };
+};
+
+/** 체험 기간(웹·앱 모두 7일). 웹훅이 먼저 반영해 키가 빈 체험을 verify가 채울 수 있는 기간이다. */
+export const TRIAL_IDENTITY_REPAIR_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+const keylessTrialInWindow = (existing: Pick<EntitlementDoc, "trialIdentities">, trialUsedAt: string, now: Date): boolean => {
+  if (Object.keys(existing.trialIdentities).length > 0) return false;
+  const startedAt = Date.parse(trialUsedAt);
+  if (!Number.isFinite(startedAt) || startedAt < TRIAL_HISTORY_START.getTime()) return false;
+  return now.getTime() - startedAt <= TRIAL_IDENTITY_REPAIR_WINDOW_MS;
 };
 
 /** 서비스 계정으로 trialHistory/{key}를 읽고 쓴다(보안 규칙상 클라이언트는 접근 불가). */
