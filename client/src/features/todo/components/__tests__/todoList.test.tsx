@@ -8,6 +8,13 @@ import { setupUser } from '@/test/setupUser'
 import TodoList from '../todoList'
 import type { Todo } from '../../types/todo.type'
 
+/**
+ * 검색 입력은 300ms 디바운스(todoSearch.tsx) 뒤에 적용된다. 평소엔 입력이 끝나고 결과가 반영되기까지 약 410ms인데,
+ * 테스트 파일 여러 개가 병렬로 도는 pre-commit 훅·CI 부하에서는 타이머와 렌더가 밀려 waitFor/findBy 기본 예산(1초)을
+ * 넘기는 간헐 실패가 있었다. 검색어를 입력한 직후의 첫 대기에만 넉넉한 예산을 준다(조건이 맞으면 바로 끝난다).
+ */
+const SEARCH_APPLIED = { timeout: 3000 }
+
 vi.mock('@/features/aiPlan/components/aiPlanModal', () => ({
   default: ({ onClose }: { onClose: () => void }) => (
     <div role="dialog" aria-label="AI로 계획">
@@ -187,7 +194,7 @@ describe('TodoList', () => {
 
       await user.type(screen.getByPlaceholderText('할 일 검색...'), '전입')
       // 디바운스(300ms)가 지나 검색이 실제로 적용될 때까지 기다린다
-      await waitFor(() => expect(document.body.textContent).toContain('검색 결과'))
+      await waitFor(() => expect(document.body.textContent).toContain('검색 결과'), SEARCH_APPLIED)
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 50))
       })
@@ -204,7 +211,7 @@ describe('TodoList', () => {
       // 부모 todo-b(하위 매치) + todo-c(설명 매치) = 카드 2장. 하위 단독 카드는 없다.
       await waitFor(() =>
         expect(document.body.textContent).toContain('검색 결과 2건'),
-      )
+      SEARCH_APPLIED)
       expect(lastRenderedIds(2)).toEqual(['todo-b', 'todo-c'])
 
       const b = lastCallFor('todo-b')!
@@ -247,7 +254,7 @@ describe('TodoList', () => {
       renderTodoList(searchTodos())
 
       await user.type(screen.getByPlaceholderText('할 일 검색...'), '없는검색어')
-      expect(await screen.findByText('검색 결과가 없습니다')).toBeInTheDocument()
+      expect(await screen.findByText('검색 결과가 없습니다', undefined, SEARCH_APPLIED)).toBeInTheDocument()
     })
 
     it('직접 펼친 카드 A는 검색을 지운 뒤에도 펼쳐져 있고, 검색으로 자동 펼쳐진 카드 B는 접힌다', async () => {
@@ -262,7 +269,7 @@ describe('TodoList', () => {
 
       const input = screen.getByPlaceholderText('할 일 검색...')
       await user.type(input, '전입')
-      await waitFor(() => expect(lastCallFor('todo-b')!.isExpanded).toBe(true))
+      await waitFor(() => expect(lastCallFor('todo-b')!.isExpanded).toBe(true), SEARCH_APPLIED)
 
       await user.clear(input)
       await waitFor(() =>
@@ -278,7 +285,7 @@ describe('TodoList', () => {
       renderTodoList(searchTodos())
 
       await user.type(screen.getByPlaceholderText('할 일 검색...'), '전입')
-      await waitFor(() => expect(lastCallFor('todo-b')!.isExpanded).toBe(true))
+      await waitFor(() => expect(lastCallFor('todo-b')!.isExpanded).toBe(true), SEARCH_APPLIED)
       // ProjectCard 목은 렌더 중에 props를 기록하므로, 커밋 전에 버려질 수 있는
       // 렌더(URL 갱신은 startTransition)도 잡힌다. 토글 핸들러는 커밋 후 effect로
       // 갱신되는 ref를 읽으므로, 검색 결과가 실제 DOM에 반영될 때까지 기다린 뒤 누른다.
@@ -302,7 +309,7 @@ describe('TodoList', () => {
 
       const input = screen.getByPlaceholderText('할 일 검색...')
       await user.type(input, '없는검색어')
-      const emptyTitle = await screen.findByText('검색 결과가 없습니다')
+      const emptyTitle = await screen.findByText('검색 결과가 없습니다', undefined, SEARCH_APPLIED)
       // 검색칸 자체의 "검색 취소"가 아니라 빈 상태 안의 버튼을 누른다
       const emptyState = emptyTitle.parentElement as HTMLElement
       await user.click(within(emptyState).getByRole('button', { name: '검색 취소' }))
@@ -325,7 +332,7 @@ describe('TodoList', () => {
       await user.type(screen.getByPlaceholderText('할 일 검색...'), '전입')
       await waitFor(() =>
         expect(document.body.textContent).toContain('검색 결과 2건'),
-      )
+      SEARCH_APPLIED)
       const [searchBoxCancel] = screen.getAllByRole('button', { name: '검색 취소' })
       await user.click(searchBoxCancel)
 
@@ -371,7 +378,7 @@ describe('TodoList', () => {
 
       await user.type(screen.getByPlaceholderText('할 일 검색...'), '장보기')
       await user.click(screen.getByRole('button', { name: '높음' }))
-      await waitFor(() => expect(document.body.textContent).toContain('검색 결과 1건'))
+      await waitFor(() => expect(document.body.textContent).toContain('검색 결과 1건'), SEARCH_APPLIED)
 
       expect(screen.queryByRole('button', { name: '검색 취소' })).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: '필터 해제' }))
