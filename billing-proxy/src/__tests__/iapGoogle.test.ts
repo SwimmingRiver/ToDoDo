@@ -157,6 +157,18 @@ describe("handleGoogleVerify", () => {
     expect(doc.trialIdentities).toEqual({ [await hmacSha256Hex("s", "google.com:g1")]: "google.com" });
   });
 
+  it("RTDN이 먼저 체험을 반영해 키 없이 trialUsedAt만 있으면(결제 대기 뒤 RTDN 등), 체험 기간 안의 verify가 지금 토큰의 키를 채운다", async () => {
+    const token = { uid: "u1", premium: false, premiumUntil: null, identities: { "google.com": ["g1"] } };
+    const AFTER = new Date("2026-12-28T03:00:00.000Z");
+    const startedByRtdn = { ...EMPTY_ENTITLEMENT, trialUsedAt: AFTER.toISOString() };
+    const d = { ...deps(startedByRtdn), trialHistory: { store: { record: vi.fn(), hasActive: vi.fn() }, secret: "s" } };
+    const trialItem = { ...subscription().lineItems[0], inFreeTrial: true, expiryTime: new Date(AFTER.getTime() + 7 * DAY).toISOString() };
+    d.play.getSubscription.mockResolvedValue(subscription({ lineItems: [trialItem] }));
+    const res = await handleGoogleVerify("u1", d, new Date(AFTER.getTime() + 60_000), ENV, verifyRequest(VERIFY_BODY), token);
+    expect(res.status).toBe(200);
+    expect(d.store.write.mock.calls[0][1].trialIdentities).toEqual({ [await hmacSha256Hex("s", "google.com:g1")]: "google.com" });
+  });
+
   it("valid token → link, sources.google, acknowledge when ACKNOWLEDGEMENT_STATE_PENDING", async () => {
     const d = deps();
     const res = await handleGoogleVerify("u1", d, NOW, ENV, verifyRequest(VERIFY_BODY));

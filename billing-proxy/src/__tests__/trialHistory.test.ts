@@ -59,6 +59,38 @@ describe("attachTrialIdentities", () => {
     expect("write" in out && out.write.trialIdentities).toEqual({});
   });
 
+  describe("웹훅이 먼저 체험을 반영해 키가 빈 문서", () => {
+    // 구매 확인이 영수증을 연결한 뒤 commit하기 전에 Apple 웹훅·Google RTDN이 먼저 체험을 반영하면
+    // 문서에 trialUsedAt만 있고 키가 없다. 체험 기간(7일) 안의 다음 verify가 지금 토큰의 키로 채운다.
+    const startedByWebhook = { ...EMPTY_ENTITLEMENT, trialUsedAt: GRANTED };
+    const later = (ms: number) => new Date(AFTER.getTime() + ms);
+
+    it("체험 기간 안의 verify면 지금 토큰의 키를 채운다", () => {
+      const out = attachTrialIdentities(startedByWebhook, written({ trialUsedAt: GRANTED }), [G, A], later(5_000));
+      expect("write" in out && out.write.trialIdentities).toEqual({ "g-key": "google.com", "a-key": "apple.com" });
+    });
+
+    it("체험 시작부터 7일이 지나면 채우지 않는다 — 그 뒤에 연결한 계정은 체험 당시 계정이라고 볼 수 없다", () => {
+      const sevenDays = 7 * 24 * 60 * 60 * 1000;
+      const at = attachTrialIdentities(startedByWebhook, written({ trialUsedAt: GRANTED }), [G], later(sevenDays));
+      expect("write" in at && at.write.trialIdentities).toEqual({ "g-key": "google.com" });
+      const after = attachTrialIdentities(startedByWebhook, written({ trialUsedAt: GRANTED }), [G], later(sevenDays + 1));
+      expect("write" in after && after.write.trialIdentities).toEqual({});
+    });
+
+    it("이미 키가 있으면 더하지 않는다 — 체험 당시 키를 지금 연결된 다른 계정으로 늘리지 않는다", () => {
+      const existing = { ...startedByWebhook, trialIdentities: { "g-key": "google.com" as const } };
+      const out = attachTrialIdentities(existing, written({ trialUsedAt: GRANTED, trialIdentities: existing.trialIdentities }), [A], later(5_000));
+      expect("write" in out && out.write.trialIdentities).toEqual({ "g-key": "google.com" });
+    });
+
+    it("시행 시각 전에 시작된 체험은 채우지 않는다 — 시행일 백필이 맡는다", () => {
+      const preGate = { ...EMPTY_ENTITLEMENT, trialUsedAt: "2026-12-27T14:59:59.000Z" };
+      const out = attachTrialIdentities(preGate, written({ trialUsedAt: preGate.trialUsedAt }), [G], AFTER);
+      expect("write" in out && out.write.trialIdentities).toEqual({});
+    });
+  });
+
   it("체험을 쓰지 않은 문서(일반 구독)에는 붙이지 않는다", () => {
     const out = attachTrialIdentities(EMPTY_ENTITLEMENT, written({ trialUsedAt: null }), [G], AFTER);
     expect("write" in out && out.write.trialIdentities).toEqual({});

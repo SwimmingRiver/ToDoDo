@@ -116,7 +116,7 @@ export const handleAppleVerify = async (
   if (snap.transaction.originalTransactionId !== tx.originalTransactionId) return invalid();
 
   // 이번 반영으로 체험이 새로 시작되면 지금 로그인 계정 키를 함께 남긴다(탈퇴 때 재가입 체험 방지용, attachTrialIdentities).
-  // 웹훅 경로는 토큰이 없어 남기지 않는다.
+  // 웹훅 경로는 토큰이 없어 남기지 않는다. 웹훅이 먼저 체험을 반영해 키가 비었으면 체험 기간 안의 이 verify가 채운다.
   const keys = await trialKeysFor(deps.trialHistory, token?.identities);
   const outcome = await commitEntitlement(deps, uid, (existing) =>
     attachTrialIdentities(existing, applyAppleSnapshot(existing, snap, now), keys, now),

@@ -153,6 +153,18 @@ describe("handleAppleVerify", () => {
     expect(paid.store.write.mock.calls[0][1].trialIdentities).toEqual({});
   });
 
+  it("웹훅이 먼저 체험을 반영해 키 없이 trialUsedAt만 있으면, 체험 기간 안의 verify가 지금 토큰의 키를 채운다", async () => {
+    const AFTER = new Date("2026-12-28T03:00:00.000Z");
+    const trialTx = transaction({ offerType: 1, offerDiscountType: "FREE_TRIAL", expiresDate: AFTER.getTime() + 7 * DAY });
+    const token = { uid: "u1", premium: false, premiumUntil: null, identities: { "apple.com": ["a1"] } };
+    const startedByWebhook = { ...EMPTY_ENTITLEMENT, trialUsedAt: AFTER.toISOString() };
+    const d = { ...deps(startedByWebhook), trialHistory: { store: { record: vi.fn(), hasActive: vi.fn() }, secret: "s" } };
+    d.apple.getSubscriptionSnapshot.mockResolvedValue(snapshot({ transaction: trialTx }));
+    const res = await handleAppleVerify("u1", d, new Date(AFTER.getTime() + 5_000), ENV, verifyRequest({ jws: await signTestJws(trialTx, chain) }), token);
+    expect(res.status).toBe(200);
+    expect(d.store.write.mock.calls[0][1].trialIdentities).toEqual({ [await hmacSha256Hex("s", "apple.com:a1")]: "apple.com" });
+  });
+
   it("Sandbox 거래(TestFlight·심사 결제)는 샌드박스 환경으로 조회한다", async () => {
     const d = deps();
     d.apple.getSubscriptionSnapshot.mockResolvedValue(snapshot({ transaction: transaction({ environment: "Sandbox" }) }));

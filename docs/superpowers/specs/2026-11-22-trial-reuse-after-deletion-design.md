@@ -127,8 +127,9 @@ uid·이메일·원래 `sub`는 넣지 않는다. 문서 id가 해시값이라 �
 - 체험을 **새로 시작할 때**(웹 `/trial`, 앱 체험 구매 verify — 기존 문서에 `trialUsedAt`이 없고 이번 결정이 채움) 그 토큰의 키를 `entitlements/{uid}.trialIdentities`(`{HMAC키: 제공자}`)에 메모해 둔다 — `attachTrialIdentities`(`billing-proxy/src/trialHistory.ts`).
   - 이미 체험한 계정의 이후 유료 구매·복원 verify에는 붙이지 않는다(그때 연결된 계정은 체험 당시 계정이 아니다).
   - 일반 구독자의 키는 모으지 않는다. 웹훅 경로는 토큰이 없어 남기지 않는다.
+  - **예외: 웹훅이 먼저 체험을 반영해 키가 빈 문서(2026-11-29 추가).** verify가 영수증을 연결한 뒤 commit하기 전에 Apple 웹훅·Google RTDN이 먼저 처리되거나, 연결 뒤 verify가 실패했거나, Google 결제 대기 뒤 RTDN이 반영하면 `trialUsedAt`만 있고 키가 없다. 체험이 시행 시각 이후 시작됐고 체험 기간(7일, `TRIAL_IDENTITY_REPAIR_WINDOW_MS`) 안의 verify면 지금 토큰의 키로 채운다 — 그 시점의 로그인 계정이 곧 체험 당시 계정이다. 이미 키가 있으면 더하지 않는다. 보안 감사 run-3의 `billing-proxy/iap-webhook-sets-trial-used-at-without-trial-identities`.
   - **시행 시각(`TRIAL_HISTORY_START`, 4판 처리방침 시행 2026-12-28 00:00 KST) 전에는 모으지 않는다.** 시행 중인 3판 처리방침에 이 값이 없기 때문이다. 키 계산이 실패하면 빈 목록으로 진행한다(체험은 막지 않음).
 - 탈퇴할 때 **메모해 둔 키 ∪ 탈퇴 토큰의 키**를 기록한다. 체험을 썼는데 남길 키가 하나도 없으면 uid만 경고 로그로 남긴다.
 - 메모는 entitlements 문서와 함께 탈퇴 때 지워지므로, 탈퇴 후에는 지금처럼 uid 없는 trialHistory만 남는다. 탈퇴 전에는 본인이 자기 문서에서 HMAC 값을 읽을 수 있지만, 비밀키 없이는 되돌릴 수 없고 trialHistory는 읽기가 막혀 있다.
 - 시행 전에 체험한 사용자는 `npm run backfill:trial-identities`(1회성, dry-run 기본)로 지금 연결된 Google·Apple 계정의 키를 채운다. **billing-proxy 운영 배포 후, 시행 시각 이후 되도록 빨리** 실행한다 — 스크립트는 시행 전 `--apply`를 거부한다. 배포 전에 쓰면 옛 Worker의 정규화가 모르는 필드를 지워 다음 웹훅 쓰기에서 값이 사라진다.
-- 남는 한계: 백필 전에 이미 연결을 끊은 사용자, 시행 시각부터 백필 완료까지 몇 시간 안에 연결을 끊고 탈퇴한 사용자, 웹훅으로만 체험이 처음 반영된 앱 사용자(verify를 한 번도 안 거친 경우)는 탈퇴 토큰의 키만 남는다.
+- 남는 한계: 백필 전에 이미 연결을 끊은 사용자, 시행 시각부터 백필 완료까지 몇 시간 안에 연결을 끊고 탈퇴한 사용자, 웹훅으로 체험이 먼저 반영된 뒤 체험 기간(7일) 안에 verify가 한 번도 없었던 앱 사용자(Google 교체 토큰 자동 연결, 결제 대기 뒤 앱을 다시 열지 않은 경우 등)는 탈퇴 토큰의 키만 남는다. 앱 계정 직접 삭제(Firebase Auth 사용자 작업 "삭제")는 2026-11-29 콘솔에서 껐다 — 켜면 /account/delete를 거치지 않은 삭제가 기록 없이 가능해진다.
