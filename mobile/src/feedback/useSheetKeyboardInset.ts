@@ -1,23 +1,22 @@
-import { useEffect, useRef, useState } from "react";
-import { Keyboard, type KeyboardEvent, LayoutAnimation, Platform, type View } from "react-native";
+import { useEffect, useState } from "react";
+import { Dimensions, Keyboard, type KeyboardEvent, LayoutAnimation, Platform } from "react-native";
 
 /**
- * iOS pageSheet 모달 안에서 키보드에 가려지는 만큼의 하단 인셋을 계산한다.
+ * iOS pageSheet 모달 안에서 키보드가 화면 아래에서 차지하는 높이를 돌려준다.
+ * 시트 바닥이 화면 바닥이므로, 시트 최상위 컨테이너의 paddingBottom을
+ * max(하단 안전영역, 이 값)으로 주면 내용의 아래 끝이 키보드 상단에 맞는다.
  *
- * KeyboardAvoidingView를 쓰지 않는 이유: KAV는 부모 기준 onLayout 좌표(frame.y)를
- * 화면 기준 키보드 좌표(screenY)와 비교한다. 전체 화면이면 둘이 같지만, pageSheet는
- * 화면 맨 위보다 아래(상태바+여백)에서 시작하므로 그 오프셋만큼 겹침을 적게 계산해
- * 하단의 보내기 버튼이 키보드 아래에 남았다. 여기서는 키보드 이벤트 시점에
- * measureInWindow로 창 좌표를 재므로(시트 애니메이션도 끝난 뒤) 기기·시트 위치와
- * 무관하게 정확하다.
+ * 모달 안 뷰의 위치를 재지 않는 이유: KeyboardAvoidingView(onLayout)와 measureInWindow 모두
+ * Fabric shadow tree 좌표를 쓰는데, Modal의 shadow 상태에는 시트 크기만 있고 화면상 위치
+ * (상태바 아래로 내려온 시트 상단 오프셋 ~60pt)가 없다. 그래서 둘 다 그만큼 겹침을 적게 계산해
+ * 하단 보내기 버튼이 키보드에 가려졌다(1.0.1 (5)·(6) 실기기 확인).
  *
- * ref를 단 뷰는 키보드와 무관하게 크기가 고정된 바깥 컨테이너여야 하고, 반환한
- * inset은 그 컨테이너의 paddingBottom으로 준다(패딩은 바깥 크기를 바꾸지 않으므로
- * 측정값이 인셋에 되먹임되지 않는다). Android는 adjustResize가 처리하므로 0이다.
+ * 대신 iPhone pageSheet의 바닥이 화면 바닥과 같다는 점을 쓴다. 시트 위치와 무관하다.
+ * iPhone 전용 앱이라 이 가정이 성립한다(iPad 호환 모드도 iPhone 레이아웃).
+ * Android는 adjustResize가 처리하므로 0이다.
  */
-export const useSheetKeyboardInset = () => {
-  const ref = useRef<View>(null);
-  const [inset, setInset] = useState(0);
+export const useSheetKeyboardInset = (): number => {
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
     if (Platform.OS !== "ios") return;
@@ -33,14 +32,13 @@ export const useSheetKeyboardInset = () => {
     };
 
     const onChange = (event: KeyboardEvent) => {
-      ref.current?.measureInWindow((_x, y, _width, height) => {
-        animate(event);
-        setInset(Math.max(0, y + height - event.endCoordinates.screenY));
-      });
+      animate(event);
+      // height가 아니라 화면 아래 남는 높이를 쓴다: 프레임 변경으로 키보드가 화면 밖으로 내려가도 height는 그대로다.
+      setKeyboardHeight(Math.max(0, Dimensions.get("window").height - event.endCoordinates.screenY));
     };
     const onHide = (event: KeyboardEvent) => {
       animate(event);
-      setInset(0);
+      setKeyboardHeight(0);
     };
 
     const subs = [
@@ -50,5 +48,5 @@ export const useSheetKeyboardInset = () => {
     return () => subs.forEach((sub) => sub.remove());
   }, []);
 
-  return { ref, inset };
+  return keyboardHeight;
 };

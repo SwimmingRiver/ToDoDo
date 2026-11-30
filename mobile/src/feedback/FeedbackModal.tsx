@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../shared/ui/button/Button";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../theme/spacing";
@@ -28,8 +28,11 @@ export const FeedbackModal = ({ visible, onClose }: FeedbackModalProps) => {
   // 같은 틱의 중복 탭을 막고, 닫힌 뒤 도착한 응답을 버리기 위한 값(state는 비동기라 쓸 수 없다).
   const submittingRef = useRef(false);
   const generationRef = useRef(0);
-  // pageSheet에서는 KeyboardAvoidingView가 시트 상단 오프셋만큼 덜 올려 보내기 버튼이 가려졌다(훅 주석 참고).
-  const { ref: keyboardAreaRef, inset: keyboardInset } = useSheetKeyboardInset();
+  // pageSheet에서는 KeyboardAvoidingView·measureInWindow가 시트 상단 오프셋만큼 덜 올려 보내기 버튼이
+  // 가려졌다(훅 주석 참고). 하단 여백은 안전영역과 키보드 높이 중 큰 값 하나로 정한다 — 두 값을 서로 다른
+  // 곳(네이티브 SafeAreaView·JS 인셋)에서 따로 더하면 시트 안에서 어긋날 수 있다.
+  const keyboardHeight = useSheetKeyboardInset();
+  const { bottom: safeBottom } = useSafeAreaInsets();
 
   const clearTimer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -80,8 +83,8 @@ export const FeedbackModal = ({ visible, onClose }: FeedbackModalProps) => {
       presentationStyle={Platform.OS === "ios" ? "pageSheet" : undefined}
       onRequestClose={onClose}
     >
-      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-        <View ref={keyboardAreaRef} style={[styles.flex, { paddingBottom: keyboardInset }]}>
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        <View style={[styles.flex, { paddingBottom: Math.max(safeBottom, keyboardHeight) }]}>
           <View style={styles.header}>
             <Text style={styles.title}>의견 보내기</Text>
             <Pressable
