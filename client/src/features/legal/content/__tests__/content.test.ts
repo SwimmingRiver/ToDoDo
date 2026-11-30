@@ -135,6 +135,14 @@ describe("법적 문서 본문", () => {
       expect(text).toContain("Apple 로그인 시 Apple로부터");
     });
 
+    it("4판: 체험 사용 확인값을 체험 시작부터 회원 기간 동안 보관한다고 적는다(#259 체험 시작 시 저장)", () => {
+      const latest = LEGAL_EDITIONS.privacy.at(-1)!;
+      const text = allText(latest.document);
+      expect(text).toContain("체험을 시작할 때부터 회원 기간 동안, 그리고 회원 탈퇴한 날부터 1년");
+      expect(text).toContain("체험 사용 확인값은 체험을 시작할 때 만들어 회원 기간 동안 보관하고");
+      expect(LEGAL_REVISIONS.at(-1)!.change).toContain("체험을 시작할 때 만들어 회원 기간 동안 보관하고");
+    });
+
     it("4판: 약관 제6조는 탈퇴 후 재가입 1년 제한을 적는다", () => {
       const latest = LEGAL_EDITIONS.terms.at(-1)!;
       expect(latest.effectiveOn).toBe("2026-12-28");
