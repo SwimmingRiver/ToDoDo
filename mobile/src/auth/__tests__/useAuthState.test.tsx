@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { describe, it, expect, jest } from "@jest/globals";
+import { beforeEach, describe, it, expect, jest } from "@jest/globals";
 
 jest.mock("../../firebase", () => ({ auth: {} }));
 
@@ -12,6 +12,12 @@ jest.mock("firebase/auth", () => ({
 }));
 
 describe("useAuthState", () => {
+  // 시작 단계 기록 여부는 모듈 수준 상태라, 앞 테스트의 렌더가 남긴 상태를 매번 비운다.
+  beforeEach(async () => {
+    const { resetAuthLifecycleForTest } = await import("../useAuthState");
+    resetAuthLifecycleForTest();
+  });
+
   it("초기값은 loading true, user null이다", async () => {
     const { useAuthState } = await import("../useAuthState");
     const { result } = await renderHook(() => useAuthState());
@@ -59,5 +65,24 @@ describe("useAuthState", () => {
     expect(data).toEqual([{ stage: "auth_wait_start" }, { stage: "auth_resolved", signed_in: true }]);
     expect(JSON.stringify(sentry.addBreadcrumb.mock.calls)).not.toContain("a@b.c");
     expect(JSON.stringify(sentry.addBreadcrumb.mock.calls)).not.toContain("u1");
+  });
+
+  it("훅을 쓰는 컴포넌트가 여러 개 마운트돼도 시작 단계는 앱 실행당 한 번만 남긴다", async () => {
+    const sentry = jest.requireMock("@sentry/react-native") as { addBreadcrumb: jest.Mock };
+    sentry.addBreadcrumb.mockClear();
+    const { useAuthState } = await import("../useAuthState");
+
+    await renderHook(() => useAuthState());
+    const firstCb = authStateCallbacks[authStateCallbacks.length - 1];
+    await act(async () => firstCb({ uid: "u1" }));
+
+    // 탭 화면이 나중에 마운트되며 훅을 새로 쓰는 경우(실기기에서 탭 이동마다 7쌍씩 쌓였다).
+    await renderHook(() => useAuthState());
+    await renderHook(() => useAuthState());
+    const laterCbs = authStateCallbacks.slice(-2);
+    await act(async () => laterCbs.forEach((cb) => cb({ uid: "u1" })));
+
+    const data = sentry.addBreadcrumb.mock.calls.map((c) => (c[0] as { data: unknown }).data);
+    expect(data).toEqual([{ stage: "auth_wait_start" }, { stage: "auth_resolved", signed_in: true }]);
   });
 });
