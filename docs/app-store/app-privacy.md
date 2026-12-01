@@ -29,7 +29,7 @@
 
 ### 넣지 않은 항목과 이유
 
-- **대략적 위치**: Sentry의 `sendDefaultPii: false` 설정 때문에 SDK는 IP를 붙이지 않는다. 그런데 Sentry 서버는 요청을 보낸 IP를 따로 저장할 수 있다. 웹 프로젝트(`tododo-client`)는 "Prevent Storing of IP Addresses"를 켰다고 기록돼 있다. 앱 프로젝트(`tododo-mobile`)도 이 설정이 켜져 있음을 사용자가 11-22에 확인했다. 그래서 라벨에 "대략적 위치"는 넣지 않는다. Firebase와 Worker의 접속 IP는 Apple FAQ상 서비스 운영에 필요한 일시 처리여서 보통 신고하지 않는다.
+- **대략적 위치**: Sentry의 `sendDefaultPii: false` 설정 때문에 SDK는 IP를 붙이지 않고, 이벤트에 `sdk.settings.infer_ip: "never"`도 실어 보낸다. IP 자체는 조직·두 프로젝트(`tododo-client`·`tododo-mobile`) 모두 "Prevent Storing of IP Addresses"가 켜져 있어 저장되지 않는다. **그런데 Sentry 서버는 이 두 설정과 상관없이 요청을 보낸 IP로 시 단위 지역(`user.geo`: 국가·시·도)을 계산해 이벤트에 붙인다**(12-01 실측, Gimhae). 그래서 조직 설정 → Security & Privacy → Advanced Data Scrubbing에 `[Remove] [Anything] from [$user.geo.**]` 규칙을 두어 지운다([Sentry 문서](https://docs.sentry.io/security-legal-pii/scrubbing/server-side-scrubbing/) 예시 그대로. `$user.geo`처럼 `.**`를 빼면 지워지는지 확인되지 않았다. 규칙 변경 후 적용까지 몇 분 걸린다). 12-01 새 이벤트에서 `user.geo`가 사라진 것을 확인했고, 이 규칙이 라벨에 "대략적 위치"를 넣지 않는 근거다. **이 규칙을 지우거나 바꾸면 App Privacy와 처리방침("오류 정보" 항목)도 함께 고쳐야 한다.** Firebase와 Worker의 접속 IP는 Apple FAQ상 서비스 운영에 필요한 일시 처리여서 보통 신고하지 않는다.
 - **사진 또는 비디오**: Google 프로필 사진 URL은 Firebase Auth가 받는다. 하지만 기기의 사진을 가져오는 것이 아니다. 그래서 이 분류에 해당하지 않는다고 판단했다.
 - **광고 데이터**: 수집하지 않는다. 기기 ID는 위 표의 푸시 토큰 때문에 보수적으로 넣었다. 그 밖에 Sentry 네이티브 크래시는 beforeSend를 거치지 않아 기기 모델이 실릴 수 있다(`sentry.ts` 주석의 "한계"). 그래도 이것은 기기 ID가 아니라 충돌 데이터의 일부다.
 - **푸시 토큰**(11-26 정정): 11-23 초안은 "앱은 로컬 알림만 쓴다"였다. #233(앱 서버 푸시)부터 앱도 FCM 토큰을 서버에 등록하므로 위 표의 "기기 ID"로 옮겼다.
