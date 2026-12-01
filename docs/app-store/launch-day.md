@@ -58,3 +58,4 @@ iOS 앱 첫 공개일과 약관·방침 4판 시행일이 같은 날(2026-12-28)
 - [ ] 운영 의견함(`/admin/feedback`)과 Discord 알림
 - [ ] App Store Connect의 평가·리뷰, 환불 알림(`REFUND`)이 billing-proxy에 들어와 프리미엄이 회수되는지
 - [ ] 마감 알림 푸시가 운영 사용자에게 오는지(reminder-proxy 로그)
+- [ ] 앱 푸시 도착 지연: TestFlight에서 앱이 웹(Mac Chrome)보다 10초 남짓 늦게 받았다(12-01). 서버(`reminder-proxy/src/alarmRunner.ts`)는 모든 기기에 같은 순간 보내고 APNs는 이미 `apns-priority: 10`이라, 이 정도는 FCM→APNs 전달망 차이로 본다. App Store 설치본에서 **30초 이상 자주 늦거나 안 오면** 조사한다 — 웹 벨 메뉴 발송 기록 시각(서버가 보낸 시각)과 iPhone 도착 시각을 비교하면 서버 문제인지 전달망(저전력·집중 모드 포함) 문제인지 갈린다.
