@@ -55,7 +55,7 @@ const GuestTodayPage = () => {
         {hasTodos && (
           <>
             {inProgressTodos.length > 0 && (
-              <TodaySection title="진행 중">
+              <TodaySection title="남은 일">
                 <List>
                   {inProgressTodos.map((todo) => (
                     <TodayTodoItem

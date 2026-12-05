@@ -19,7 +19,7 @@ import {
   Section,
 } from "./pricingSection.styles";
 
-const FREE_FEATURES = ["Today·목록·보드·캘린더", "반복 할 일", "마감 알림"] as const;
+const FREE_FEATURES = ["오늘·목록·보드·캘린더", "반복 할 일", "마감 알림"] as const;
 
 /**
  * 비로그인 방문자에게 무료/프리미엄 차이와 가격을 보여준다. Paddle 도메인 심사는 로그인 없이

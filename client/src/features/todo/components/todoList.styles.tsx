@@ -86,23 +86,6 @@ const ProjectCountText = styled.span`
   font-weight: 500;
 `;
 
-const NewProjectLink = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: ${colors.brand.strong};
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  background: none;
-  border: none;
-  padding: 0;
-
-  &:hover {
-    color: ${colors.brand.strongHover};
-  }
-`;
-
 const ListWrapper = styled.div`
   flex: 1;
   min-height: 0;
@@ -121,5 +104,4 @@ export {
   ListWrapper,
   ProjectListToolbar,
   ProjectCountText,
-  NewProjectLink,
 };

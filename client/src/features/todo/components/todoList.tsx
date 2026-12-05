@@ -24,7 +24,6 @@ import {
   ListWrapper,
   ProjectListToolbar,
   ProjectCountText,
-  NewProjectLink,
 } from "./todoList.styles";
 import { Plus, ClipboardList, Sparkles } from "lucide-react";
 import { EmptyState } from "@/shared";
@@ -306,13 +305,6 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
               <ProjectCountText>
                 프로젝트 {projectCards.length}개
               </ProjectCountText>
-              <NewProjectLink
-                onClick={() => setIsOpen(true)}
-                aria-label="새 프로젝트 추가"
-              >
-                <Plus size={14} />
-                새 프로젝트
-              </NewProjectLink>
             </ProjectListToolbar>
             {projectCards.map((card) => (
               <ProjectCard
