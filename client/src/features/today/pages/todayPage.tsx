@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Sun, Plus } from "lucide-react";
 import { useTodayTodos } from "../hooks/useTodayTodos";
 import { useGetTodos } from "@/features/todo/hooks";
@@ -19,6 +19,33 @@ const TodayPage = () => {
   const [windowStart, setWindowStart] = useState(() => toDateKey(new Date()));
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAddSubmitting, setIsAddSubmitting] = useState(false);
+
+  // 마지막으로 확인한 오늘 키. 화면을 연 채 자정을 넘기면 "오늘"을 보던 사용자를
+  // 새 오늘로 옮기기 위한 기준이다.
+  const lastTodayKeyRef = useRef(selectedDate);
+  const selectedDateRef = useRef(selectedDate);
+  selectedDateRef.current = selectedDate;
+
+  useEffect(() => {
+    const syncToToday = () => {
+      if (document.visibilityState === "hidden") return;
+      const todayKey = toDateKey(new Date());
+      const previousToday = lastTodayKeyRef.current;
+      if (todayKey === previousToday) return;
+      lastTodayKeyRef.current = todayKey;
+      // 다른 날짜를 골라 둔 경우는 사용자의 선택이므로 건드리지 않는다.
+      if (selectedDateRef.current === previousToday) {
+        setSelectedDate(todayKey);
+        setWindowStart(todayKey);
+      }
+    };
+    document.addEventListener("visibilitychange", syncToToday);
+    window.addEventListener("focus", syncToToday);
+    return () => {
+      document.removeEventListener("visibilitychange", syncToToday);
+      window.removeEventListener("focus", syncToToday);
+    };
+  }, []);
 
   const shiftWindow = useCallback((days: number) => {
     setWindowStart((prev) => {

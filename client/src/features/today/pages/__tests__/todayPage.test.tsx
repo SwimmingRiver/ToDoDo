@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TodayPage from '../todayPage'
 import { useTodayTodos } from '../../hooks/useTodayTodos'
@@ -415,5 +415,43 @@ describe('TodayPage 컴포넌트', () => {
     renderPage()
     expect(screen.queryByText('오늘 할 일이 없습니다')).not.toBeInTheDocument()
     expect(screen.getByText('놓친 것')).toBeInTheDocument()
+  })
+
+  describe('자정을 넘긴 채 화면을 열어 둔 경우', () => {
+    const goPastMidnight = (event: 'focus' | 'visibilitychange') => {
+      act(() => {
+        vi.setSystemTime(new Date(2026, 7, 1, 0, 5))
+        if (event === 'focus') window.dispatchEvent(new Event('focus'))
+        else document.dispatchEvent(new Event('visibilitychange'))
+      })
+    }
+    const selected = () => screen.getByLabelText('빠른 할 일 추가').getAttribute('data-date-key')
+
+    it.each(['focus', 'visibilitychange'] as const)(
+      '오늘을 보고 있었다면 %s 때 새 오늘로 옮겨 간다',
+      (event) => {
+        vi.setSystemTime(new Date(2026, 6, 31, 23, 55))
+        vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
+        renderPage()
+        expect(selected()).toBe('2026-07-31')
+
+        goPastMidnight(event)
+
+        expect(selected()).toBe('2026-08-01')
+        expect(vi.mocked(useTodayTodos).mock.calls.at(-1)).toEqual(['2026-08-01', '2026-08-01'])
+      },
+    )
+
+    it('다른 날짜를 골라 둔 상태면 자정을 넘겨도 그대로 둔다', () => {
+      vi.setSystemTime(new Date(2026, 6, 31, 23, 55))
+      vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
+      renderPage()
+      fireEvent.click(screen.getByLabelText('8월 2일 일요일, 일정 없음'))
+      expect(selected()).toBe('2026-08-02')
+
+      goPastMidnight('focus')
+
+      expect(selected()).toBe('2026-08-02')
+    })
   })
 })
