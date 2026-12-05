@@ -41,4 +41,20 @@ const Subtitle = styled.p`
   color: ${colors.text.secondary};
 `;
 
-export { Section, TextGroup, Title, Subtitle };
+const AppStoreLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: ${colors.brand.strong};
+  text-decoration: none;
+
+  &:hover {
+    color: ${colors.brand.strongHover};
+    text-decoration: underline;
+  }
+`;
+
+export { Section, TextGroup, Title, Subtitle, AppStoreLink };
