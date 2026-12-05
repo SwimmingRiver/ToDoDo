@@ -34,6 +34,8 @@ interface TodayTodoItemProps {
   onItemClick?: (todo: Todo) => void;
   /** 전달된 경우에만 우측 삭제 아이콘(44px 터치 타겟) 노출. 기존 호출부는 미전달 → 기존 동작 100% 유지. */
   onDelete?: (todo: Todo) => void;
+  /** 전달되면 우측 마감 배지/시각 대신 이 문구를 조용한 톤으로 표시한다(놓친 일의 "어제" 등). */
+  trailingLabel?: string;
 }
 
 const TodayTodoItem = ({
@@ -42,6 +44,7 @@ const TodayTodoItem = ({
   selectedDate,
   onItemClick,
   onDelete,
+  trailingLabel,
 }: TodayTodoItemProps) => {
   const navigate = useNavigate();
   const isDone = todo.status === "done";
@@ -106,13 +109,15 @@ const TodayTodoItem = ({
           </DescriptionRow>
         )}
       </Content>
-      {!isDone && daysLeft !== null && urgency === "danger" && (
+      {trailingLabel && <TimeLabel>{trailingLabel}</TimeLabel>}
+      {/* 놓친 일은 상대 날짜가 이미 있으므로 빨간 "N일 지남" 배지와 겹치지 않게 뺀다. */}
+      {!trailingLabel && !isDone && daysLeft !== null && urgency === "danger" && (
         <OverdueBadge>{getDueLabel(todo.dueAt!, now)}</OverdueBadge>
       )}
-      {!isDone && daysLeft !== null && urgency === "soon" && (
+      {!trailingLabel && !isDone && daysLeft !== null && urgency === "soon" && (
         <DueSoonBadge>{getDueLabel(todo.dueAt!, now)}</DueSoonBadge>
       )}
-      {!isDone && urgency === "normal" && (
+      {!trailingLabel && !isDone && urgency === "normal" && (
         <>
           {isLastDayOfPeriod
             ? dueTime && <TimeLabel>{dueTime}</TimeLabel>

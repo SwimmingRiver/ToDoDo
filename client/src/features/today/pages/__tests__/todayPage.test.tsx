@@ -331,4 +331,56 @@ describe('TodayPage 컴포넌트', () => {
     const lastCallArgs = vi.mocked(useTodayTodos).mock.calls.at(-1)
     expect(lastCallArgs?.[1]).toBe('2026-08-07')
   })
+
+  it('오늘이면 "놓친 일"·"남은 일"·"완료" 섹션을 모두 표시해야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(
+      makeTodayTodosResult({
+        missedTodos: [makeTodo({ id: 'm1', title: '놓친 것', dueAt: new Date(2026, 6, 30, 12, 0).toISOString() })],
+        inProgressTodos: [makeTodo({ id: 'p1', title: '남은 것' })],
+        doneTodos: [makeTodo({ id: 'd1', title: '끝낸 것', status: 'done' })],
+        totalCount: 3,
+      }),
+    )
+    renderPage()
+    expect(screen.getByRole('heading', { name: '놓친 일' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '남은 일' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '완료' })).toBeInTheDocument()
+  })
+
+  it('지난 날짜면 미완료 섹션 제목이 "못 한 일"이고 "놓친 일"은 없어야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(
+      makeTodayTodosResult({
+        dateKind: 'past',
+        inProgressTodos: [makeTodo({ id: 'p1', title: '못 한 것' })],
+        totalCount: 1,
+      }),
+    )
+    renderPage()
+    expect(screen.getByRole('heading', { name: '못 한 일' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '놓친 일' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '남은 일' })).not.toBeInTheDocument()
+  })
+
+  it('미래 날짜면 "남은 일"을 표시해야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(
+      makeTodayTodosResult({
+        dateKind: 'future',
+        inProgressTodos: [makeTodo({ id: 'p1', title: '앞으로' })],
+        totalCount: 1,
+      }),
+    )
+    renderPage()
+    expect(screen.getByRole('heading', { name: '남은 일' })).toBeInTheDocument()
+  })
+
+  it('놓친 일만 있고 나머지가 비어도 빈 상태 문구는 보이지 않아야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(
+      makeTodayTodosResult({
+        missedTodos: [makeTodo({ id: 'm1', title: '놓친 것', dueAt: new Date(2026, 6, 30, 12, 0).toISOString() })],
+      }),
+    )
+    renderPage()
+    expect(screen.queryByText('오늘 할 일이 없습니다')).not.toBeInTheDocument()
+    expect(screen.getByText('놓친 것')).toBeInTheDocument()
+  })
 })

@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { Sun, Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useTodayTodos } from "../hooks/useTodayTodos";
 import { useGetTodos } from "@/features/todo/hooks";
 import { formatTodayLabel } from "@/shared/utils/formatToday";
@@ -9,10 +10,12 @@ import TodoForm from "@/features/todo/components/todoForm/todoForm";
 import WeekStrip from "../components/weekStrip";
 import DailyProgress from "../components/dailyProgress";
 import TodaySection from "../components/todaySection";
+import MissedSection from "../components/missedSection";
 import TodayTodoItem from "../components/todayTodoItem";
 import { TodayContainer, TodayBody, List, Fab } from "./todayPage.styles";
 
 const TodayPage = () => {
+  const navigate = useNavigate();
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
   const [windowStart, setWindowStart] = useState(() => toDateKey(new Date()));
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -33,6 +36,8 @@ const TodayPage = () => {
   }, []);
 
   const {
+    dateKind,
+    missedTodos,
     inProgressTodos,
     doneTodos,
     doneCount,
@@ -44,7 +49,8 @@ const TodayPage = () => {
   } = useTodayTodos(selectedDate, windowStart);
   const getTodos = useGetTodos();
 
-  const hasTodos = inProgressTodos.length > 0 || doneTodos.length > 0;
+  const hasTodos =
+    missedTodos.length > 0 || inProgressTodos.length > 0 || doneTodos.length > 0;
 
   return (
     <TodayContainer>
@@ -86,8 +92,16 @@ const TodayPage = () => {
 
         {!isLoading && !isError && hasTodos && (
           <>
+            <MissedSection
+              todos={missedTodos}
+              selectedDate={selectedDate}
+              onToggleDone={toggleDone}
+              onOpen={(todo) => navigate(`/todo/${todo.id}`)}
+            />
+
             {inProgressTodos.length > 0 && (
-              <TodaySection title="남은 일">
+              // 지난 날짜에서는 "남은"이 어색하므로 "못 한 일"로 부른다.
+              <TodaySection title={dateKind === "past" ? "못 한 일" : "남은 일"}>
                 <List>
                   {inProgressTodos.map((todo) => (
                     <TodayTodoItem
