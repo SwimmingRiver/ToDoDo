@@ -235,7 +235,7 @@ describe('반복 회차 수정 시 시리즈 종료 조건', () => {
     expect(
       screen.getByText('이 변경은 이 일정과 이후 일정에 적용됩니다.', { exact: false }),
     ).toHaveTextContent('이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다.')
-    await user.click(screen.getByText('전체 적용'))
+    await user.click(screen.getByText('이후 일정에 적용'))
 
     expect(mockState.editRecurringSeries).toHaveBeenCalledTimes(1)
     const payload = mockState.editRecurringSeries.mock.calls[0][0] as Todo
@@ -254,7 +254,7 @@ describe('반복 회차 수정 시 시리즈 종료 조건', () => {
     renderDetail()
 
     fireEvent.submit(screen.getByPlaceholderText('할 일 제목').closest('form')!)
-    await user.click(await screen.findByText('전체 적용'))
+    await user.click(await screen.findByText('이후 일정에 적용'))
 
     const payload = mockState.editRecurringSeries.mock.calls[0][0] as Todo
     expect(payload.recurrence).toEqual({ type: 'daily', endType: 'untilDate', endDate: '2026-12-31' })
@@ -328,7 +328,7 @@ describe('반복 종료 컨트롤과 마감일시 숨김', () => {
     expect(dueAtInput()).not.toBeNull()
 
     fireEvent.submit(screen.getByPlaceholderText('할 일 제목').closest('form')!)
-    await user.click(await screen.findByText('전체 적용'))
+    await user.click(await screen.findByText('이후 일정에 적용'))
     const payload = mockState.editRecurringSeries.mock.calls[0][0] as Todo
     expect(payload.recurrence).toMatchObject({ endType: 'untilDate', endDate: '2026-12-31' })
   })
@@ -344,7 +344,7 @@ describe('반복 종료 컨트롤과 마감일시 숨김', () => {
     renderDetail()
     fireEvent.change(screen.getByLabelText('반복 종료일'), { target: { value: '2027-01-31' } })
     fireEvent.submit(screen.getByPlaceholderText('할 일 제목').closest('form')!)
-    await user.click(await screen.findByText('전체 적용'))
+    await user.click(await screen.findByText('이후 일정에 적용'))
     const payload = mockState.editRecurringSeries.mock.calls[0][0] as Todo
     expect(payload.recurrence).toMatchObject({ endType: 'untilDate', endDate: '2027-01-31' })
   })
@@ -365,7 +365,7 @@ describe('반복 종료 컨트롤과 마감일시 숨김', () => {
 
     fireEvent.submit(screen.getByPlaceholderText('할 일 제목').closest('form')!)
     expect(await screen.findByText('입력 확인')).toBeInTheDocument()
-    expect(screen.queryByText('전체 적용')).not.toBeInTheDocument()
+    expect(screen.queryByText('이후 일정에 적용')).not.toBeInTheDocument()
     expect(mockState.editRecurringSeries).not.toHaveBeenCalled()
   })
 })

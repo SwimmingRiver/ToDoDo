@@ -64,7 +64,7 @@ const Footer = () => {
 
   return (
     <FooterContainer>
-      <span>© 2025 ToDoDo</span>
+      <span>© {new Date().getFullYear()} ToDoDo</span>
       <Divider>|</Divider>
       <FooterLink
         href="https://github.com/SwimmingRiver/tododo"
@@ -73,7 +73,7 @@ const Footer = () => {
         GitHub
       </FooterLink>
       <Divider>|</Divider>
-      <FooterLink href={`mailto:${contactEmail}`}>Contact</FooterLink>
+      <FooterLink href={`mailto:${contactEmail}`}>문의하기</FooterLink>
       <LegalDivider>|</LegalDivider>
       <LegalGroup>
         <LegalLinks />

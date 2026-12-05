@@ -246,7 +246,7 @@ const TodoForm = ({ todo, parentId, initialDueAt, onClose, onSubmittingChange }:
 
       if (wasRecurring) {
         // 4-4절: 반복 시리즈였던 할 일의 수정(반복 유지든 OFF 전환이든)은 항상 확인 모달을
-        // 먼저 띄우고, "전체 적용" 클릭 시에만 실제 mutate를 실행한다.
+        // 먼저 띄우고, "이후 일정에 적용" 클릭 시에만 실제 mutate를 실행한다.
         setPendingSeriesUpdate(updatedFields);
         setIsSeriesConfirmOpen(true);
         return;
@@ -422,7 +422,7 @@ const TodoForm = ({ todo, parentId, initialDueAt, onClose, onSubmittingChange }:
             <InputLabel>우선순위</InputLabel>
             <Select {...register("priority")} defaultValue="medium">
               <option value="low">낮음</option>
-              <option value="medium">중간</option>
+              <option value="medium">보통</option>
               <option value="high">높음</option>
             </Select>
 
@@ -431,7 +431,7 @@ const TodoForm = ({ todo, parentId, initialDueAt, onClose, onSubmittingChange }:
 
             {!hideDueAt && (
               <>
-                <InputLabel>만료일시</InputLabel>
+                <InputLabel>마감일시</InputLabel>
                 <Input type="datetime-local" {...register("dueAt")} />
               </>
             )}
@@ -476,7 +476,7 @@ const TodoForm = ({ todo, parentId, initialDueAt, onClose, onSubmittingChange }:
         message={
           "이 변경은 이 일정과 이후 일정에 적용됩니다.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다."
         }
-        confirmText="전체 적용"
+        confirmText="이후 일정에 적용"
         cancelText="취소"
         confirmDisabled={editRecurringSeries.isPending}
         onConfirm={handleConfirmSeriesEdit}

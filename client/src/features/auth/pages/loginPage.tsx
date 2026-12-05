@@ -125,6 +125,9 @@ const LoginPage = () => {
         {appleOpen && (
           <Hint>이전에 Google로 가입했다면 Google로 로그인해 주세요.</Hint>
         )}
+        {/* "구글 로그인 = 메일·캘린더 접근"이라는 오해를 푼다. 로그인은 기본 프로필만 받고,
+            캘린더 권한은 프리미엄 캘린더 연동을 켤 때 따로 묻는다(calendar-proxy oauthStart). */}
+        <Hint>로그인할 때는 이름과 이메일만 받아요. 메일이나 캘린더는 보지 않아요.</Hint>
       </Card>
     </Container>
   );

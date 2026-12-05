@@ -132,6 +132,20 @@ describe('TodoList', () => {
     expect(after.onAddChild).toBe(before.onAddChild)
   })
 
+  it('하위 할 일이 있는 프로젝트를 삭제하려 하면 하위 할 일도 함께 삭제되고 되돌릴 수 없다고 알린다', async () => {
+    projectCardCalls.length = 0
+    renderTodoList([
+      makeTodo({ id: 'todo-b', title: '이사 준비' }),
+      makeTodo({ id: 'child-b1', title: '전입 신고', parentId: 'todo-b' }),
+      makeTodo({ id: 'child-b2', title: '짐 싸기', parentId: 'todo-b' }),
+    ])
+
+    const { onDelete } = projectCardCalls[projectCardCalls.length - 1] as { onDelete: (id: string) => void }
+    act(() => onDelete('todo-b'))
+
+    expect(await screen.findByText(/하위 할 일 2개도 함께 삭제되며, 되돌릴 수 없습니다/)).toBeInTheDocument()
+  })
+
   it('한 프로젝트를 펼쳐도 다른 프로젝트의 data prop 참조는 바뀌지 않아야 한다 (memo가 실제로 걸러내려면 필요)', () => {
     projectCardCalls.length = 0
     const todoA = makeTodo({ id: 'todo-a', title: '프로젝트 A' })

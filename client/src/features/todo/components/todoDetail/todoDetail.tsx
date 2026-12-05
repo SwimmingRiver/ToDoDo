@@ -385,7 +385,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
       <Overlay onClick={handleClose} />
       <Panel>
         <PanelHeader>
-          <PanelTitle>Todo 상세</PanelTitle>
+          <PanelTitle>할 일 상세</PanelTitle>
           <CloseButton onClick={handleClose} aria-label="닫기">
             <X size={20} />
           </CloseButton>
@@ -433,7 +433,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
                     {todo.priority === "high"
                       ? "높음"
                       : todo.priority === "medium"
-                      ? "중간"
+                      ? "보통"
                       : "낮음"}
                   </PriorityBadge>
                 </div>
@@ -501,7 +501,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
                 <Label>우선순위</Label>
                 <Select {...register("priority")}>
                   <option value="low">낮음</option>
-                  <option value="medium">중간</option>
+                  <option value="medium">보통</option>
                   <option value="high">높음</option>
                 </Select>
               </FormGroup>
@@ -637,7 +637,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
         message={
           "이 변경은 이 일정과 이후 일정에 적용됩니다.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다."
         }
-        confirmText="전체 적용"
+        confirmText="이후 일정에 적용"
         cancelText="취소"
         confirmDisabled={editRecurringSeries.isPending}
         onConfirm={handleConfirmSeriesEdit}
