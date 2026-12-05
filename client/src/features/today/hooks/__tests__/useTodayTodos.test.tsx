@@ -511,6 +511,24 @@ describe('useTodayTodos 훅', () => {
       expect(result.current.missedTodos).toHaveLength(0)
     })
 
+    it('오늘: 오늘 끝낸 지난 반복 회차는 완료·진행률에 합치지 않는다', async () => {
+      const { result } = await load(
+        [
+          makeTodo({
+            id: 'r1',
+            status: 'done',
+            recurrenceId: 'series-1',
+            dueAt: localISO(2026, 6, 14, 18),
+            doneAt: localISO(2026, 6, 15, 8),
+          }),
+        ],
+        '2026-06-15',
+      )
+      expect(result.current.doneTodos).toHaveLength(0)
+      expect(result.current.doneCount).toBe(0)
+      expect(result.current.totalCount).toBe(0)
+    })
+
     it('오늘: doneAt이 어제인 놓친 일은 doneTodos에 없다', async () => {
       const { result } = await load(
         [

@@ -72,6 +72,7 @@ export const useTodayTodos = (selectedDate: string, windowStart: string): UseTod
         !!todo.doneAt &&
         toDateKeyFromISO(todo.doneAt) === todayKey &&
         !todo.overdueArchived &&
+        !todo.recurrenceId &&
         isPastDateTodo(todo) &&
         !isDateInTodoRange(selectedDate, todo),
     );

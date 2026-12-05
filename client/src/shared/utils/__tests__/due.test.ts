@@ -195,7 +195,7 @@ describe('놓친 일 판정', () => {
     vi.useRealTimers()
   })
 
-  type T = { status: 'todo' | 'doing' | 'done'; startAt: string | null; dueAt: string | null; overdueArchived?: boolean }
+  type T = { status: 'todo' | 'doing' | 'done'; startAt: string | null; dueAt: string | null; overdueArchived?: boolean; recurrenceId?: string | null }
   const base = (o: Partial<T>): T => ({ status: 'todo', startAt: null, dueAt: null, ...o })
 
   it.each<[string, T, boolean, boolean]>([
@@ -207,6 +207,7 @@ describe('놓친 일 판정', () => {
     ['시작 그저께 + 마감 내일', base({ startAt: iso(4, 0), dueAt: iso(7, 12) }), false, false],
     ['마감 어제 + done', base({ dueAt: iso(5, 23), status: 'done' }), true, false],
     ['마감 어제 + overdueArchived', base({ dueAt: iso(5, 23), overdueArchived: true }), true, false],
+    ['마감 어제 + recurrenceId', base({ dueAt: iso(5, 23), recurrenceId: 'r1' }), true, false],
     ['날짜 없음', base({}), false, false],
   ])('%s', (_desc, todo, past, missed) => {
     expect(isPastDateTodo(todo)).toBe(past)

@@ -55,17 +55,24 @@ export function isPastDateTodo(
   return getDaysLeft(base, now) < 0;
 }
 
-/** 완료·보관(overdueArchived)되지 않았고 날짜가 지난 todo = 놓친 일. */
+/** 완료·보관(overdueArchived)되지 않은 비반복 todo 중 날짜가 지난 것 = 놓친 일. */
 export function isTodoMissed(
   todo: {
     status: Todo["status"];
     startAt: string | null;
     dueAt: string | null;
     overdueArchived?: boolean;
+    recurrenceId?: string | null;
   },
   now: Date = new Date(),
 ): boolean {
-  return todo.status !== "done" && !todo.overdueArchived && isPastDateTodo(todo, now);
+  // 반복 회차는 지나가면 그냥 지나간 것으로 보고 놓친 일에서 뺀다(사용자 결정, 스펙 4.2).
+  return (
+    todo.status !== "done" &&
+    !todo.overdueArchived &&
+    !todo.recurrenceId &&
+    isPastDateTodo(todo, now)
+  );
 }
 
 /** 기준 날짜와 오늘의 차이를 "어제"(1일) / "N일 전"으로 표시한다. */
