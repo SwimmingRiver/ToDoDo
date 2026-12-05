@@ -58,7 +58,8 @@ export const useTodayTodos = (selectedDate: string, windowStart: string): UseTod
       .sort((a, b) =>
         (getMissedBaseDate(b) as string).localeCompare(getMissedBaseDate(a) as string),
       );
-    // todayKey: 자정 경계에서 isTodoMissed(now) 재평가를 강제한다.
+    // isTodoMissed가 내부에서 시계(new Date())를 읽어 todos/selectedDate가 그대로여도
+    // 결과가 달라지므로, 자정 경계에서 재평가되도록 todayKey를 의존성에 둔다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [todos, selectedDate, dateKind, todayKey]);
 

@@ -604,25 +604,45 @@ describe('useTodayTodos 훅', () => {
     })
 
     it('자정을 넘겨 다시 렌더하면 전날 시작만 있던 미완료가 놓친 일로 들어온다', async () => {
+      // selectedDate는 '내일' 키로 고정한 채 시계만 자정 너머로 옮긴다. 호출부가 날짜를
+      // 바꾸지 않아도 훅이 새 오늘 키로 판정을 다시 해야 한다.
+      vi.setSystemTime(new Date(2026, 5, 15, 23, 55))
       const { getTodos } = await import('@/features/todo/api')
       vi.mocked(getTodos).mockResolvedValue([
         makeTodo({ id: 'mid', startAt: localISO(2026, 6, 15, 0, 0), dueAt: null }),
       ])
-      // 화면을 연 채 자정을 넘기는 상황: selectedDate는 다음 날 키를 유지하는 쪽이 아니라
-      // 호출부가 오늘 키로 바꿔 주지 않는 경우도 있으므로, 고정된 selectedDate로 검증한다.
-      let selected = '2026-06-15'
-      const hook = renderHook(() => useTodayTodos(selected, selected), {
+      const hook = renderHook(() => useTodayTodos('2026-06-16', '2026-06-16'), {
         wrapper: createWrapper(),
       })
       await waitFor(() => expect(hook.result.current.isLoading).toBe(false))
+      expect(hook.result.current.dateKind).toBe('future')
       expect(hook.result.current.missedTodos).toHaveLength(0)
 
       vi.setSystemTime(new Date(2026, 5, 16, 0, 5))
-      selected = '2026-06-16'
       hook.rerender()
       expect(hook.result.current.dateKind).toBe('today')
       expect(hook.result.current.missedTodos.map((t) => t.id)).toEqual(['mid'])
     })
+
+    it.each(['2026-06-14', '2026-06-16'])(
+      '오늘이 아닌 날짜(%s)에서는 오늘 끝낸 놓친 일을 완료·진행률에 합치지 않는다',
+      async (selected) => {
+        const { result } = await load(
+          [
+            makeTodo({
+              id: 'dm',
+              status: 'done',
+              dueAt: localISO(2026, 6, 13, 18),
+              doneAt: localISO(2026, 6, 15, 8),
+            }),
+          ],
+          selected,
+        )
+        expect(result.current.doneTodos).toHaveLength(0)
+        expect(result.current.doneCount).toBe(0)
+        expect(result.current.totalCount).toBe(0)
+      },
+    )
   })
 
   it('API 호출 실패 시 isError가 true여야 한다', async () => {
