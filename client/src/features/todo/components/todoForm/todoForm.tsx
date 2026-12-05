@@ -76,7 +76,7 @@ const TodoForm = ({ todo, parentId, initialDueAt, initialStartAt, onClose, onSub
     register,
     handleSubmit,
     watch,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<TodoFormData>({
     defaultValues: todo
       ? {
@@ -211,6 +211,13 @@ const TodoForm = ({ todo, parentId, initialDueAt, initialStartAt, onClose, onSub
     );
     if (dateValidationError) {
       toast.error("입력 확인", dateValidationError);
+      return;
+    }
+
+    // 오늘 화면이 시작일을 00:00으로 미리 채워 준다. 반복은 시각이 매 회차 마감이 되므로
+    // 사용자가 시각을 직접 고르지 않은 채 반복을 켜면 00:00 마감 회차가 쌓인다.
+    if (!todo && initialStartAt && recurrenceValue !== null && !dirtyFields.startAt) {
+      toast.error("입력 확인", "반복할 시각을 정해 주세요");
       return;
     }
 
