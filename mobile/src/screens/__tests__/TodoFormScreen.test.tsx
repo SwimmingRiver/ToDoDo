@@ -107,9 +107,9 @@ describe("TodoFormScreen", () => {
     expect(mockGoBack).not.toHaveBeenCalled();
   });
 
-  // design/spec.md "TodoFormScreen — 펼침(더보기)" 절: "더보기"를 누르면 설명/우선순위/
-  // 시작일시/마감일시가 나타난다(웹 DetailSection과 동일한 정보 위계).
-  it("더보기를 누르면 설명/우선순위/날짜 필드가 나타난다", async () => {
+  // design/spec.md "TodoFormScreen — 펼침(더보기)" 절: "더보기"를 누르면
+  // 설명/우선순위가 나타난다(날짜 필드는 더보기와 무관하게 항상 보인다, 아래 별도 테스트).
+  it("더보기를 누르면 설명/우선순위 필드가 나타난다", async () => {
     const { TodoFormScreen } = await import("../TodoFormScreen");
     await render(<TodoFormScreen />);
 
@@ -125,8 +125,6 @@ describe("TodoFormScreen", () => {
     expect(screen.getByText("낮음")).toBeTruthy();
     expect(screen.getByText("보통")).toBeTruthy();
     expect(screen.getByText("높음")).toBeTruthy();
-    expect(screen.getByText("시작일시")).toBeTruthy();
-    expect(screen.getByText("마감일시")).toBeTruthy();
   });
 
   // 의사결정 확정 1번(design/spec.md): <select> 대신 3-세그먼트 칩.

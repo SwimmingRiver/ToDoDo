@@ -488,11 +488,11 @@ describe("TodoDetailScreen", () => {
       );
     });
 
-    it("기존 시리즈 수정에서는 만료일시가 보인다", async () => {
+    it("기존 시리즈 수정에서는 마감일시가 보인다", async () => {
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      expect(screen.getByText("만료일시")).toBeTruthy();
+      expect(screen.getByText("마감일시")).toBeTruthy();
     });
 
     it("endDate가 없는 옛 untilDate 문서는 「날짜 지정」+빈 날짜로 열리고 저장이 막힌다", async () => {
