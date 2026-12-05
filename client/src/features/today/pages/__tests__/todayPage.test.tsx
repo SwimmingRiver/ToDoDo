@@ -65,6 +65,8 @@ const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
 const makeTodayTodosResult = (
   overrides: Partial<UseTodayTodosResult> = {},
 ): UseTodayTodosResult => ({
+  dateKind: 'today',
+  missedTodos: [],
   inProgressTodos: [],
   doneTodos: [],
   doneCount: 0,

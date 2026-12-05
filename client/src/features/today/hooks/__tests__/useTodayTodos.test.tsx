@@ -444,6 +444,187 @@ describe('useTodayTodos 훅', () => {
     expect(calledTodo.doneAt).toBeNull()
   })
 
+  // 놓친 일: 오늘 화면에서만 계산하고, 오늘 끝낸 놓친 일은 완료·진행률에 합산한다.
+  describe('놓친 일 / 오늘 끝낸 놓친 일', () => {
+    const load = async (todos: Todo[], selected: string) => {
+      const { getTodos } = await import('@/features/todo/api')
+      vi.mocked(getTodos).mockResolvedValue(todos)
+      const hook = renderHook(() => useTodayTodos(selected, selected), {
+        wrapper: createWrapper(),
+      })
+      await waitFor(() => expect(hook.result.current.isLoading).toBe(false))
+      return hook
+    }
+
+    it('오늘: 마감이 어제인 미완료는 missedTodos에만 있고 진행 목록·totalCount에는 없다', async () => {
+      const { result } = await load(
+        [makeTodo({ id: 'm1', dueAt: localISO(2026, 6, 14, 18) })],
+        '2026-06-15',
+      )
+      expect(result.current.dateKind).toBe('today')
+      expect(result.current.missedTodos.map((t) => t.id)).toEqual(['m1'])
+      expect(result.current.inProgressTodos).toHaveLength(0)
+      expect(result.current.totalCount).toBe(0)
+    })
+
+    it('오늘: 놓친 일은 기준 날짜 내림차순(최근 것부터)이다', async () => {
+      const { result } = await load(
+        [
+          makeTodo({ id: 'old', dueAt: localISO(2026, 6, 10, 18) }),
+          makeTodo({ id: 'recent', dueAt: localISO(2026, 6, 14, 18) }),
+        ],
+        '2026-06-15',
+      )
+      expect(result.current.missedTodos.map((t) => t.id)).toEqual(['recent', 'old'])
+    })
+
+    it('오늘: 어제 시작해 오늘 걸친 기간 일정은 범위 안이므로 놓친 일이 아니다', async () => {
+      const { result } = await load(
+        [
+          makeTodo({
+            id: 'p',
+            startAt: localISO(2026, 6, 14, 9),
+            dueAt: localISO(2026, 6, 16, 18),
+          }),
+        ],
+        '2026-06-15',
+      )
+      expect(result.current.missedTodos).toHaveLength(0)
+      expect(result.current.inProgressTodos.map((t) => t.id)).toEqual(['p'])
+    })
+
+    it('오늘: 오늘 끝낸 놓친 일은 doneTodos에 들어가고 doneCount·totalCount가 각각 +1이다', async () => {
+      const { result } = await load(
+        [
+          makeTodo({
+            id: 'd1',
+            status: 'done',
+            dueAt: localISO(2026, 6, 14, 18),
+            doneAt: localISO(2026, 6, 15, 8),
+          }),
+        ],
+        '2026-06-15',
+      )
+      expect(result.current.doneTodos.map((t) => t.id)).toEqual(['d1'])
+      expect(result.current.doneCount).toBe(1)
+      expect(result.current.totalCount).toBe(1)
+      expect(result.current.missedTodos).toHaveLength(0)
+    })
+
+    it('오늘: doneAt이 어제인 놓친 일은 doneTodos에 없다', async () => {
+      const { result } = await load(
+        [
+          makeTodo({
+            id: 'd2',
+            status: 'done',
+            dueAt: localISO(2026, 6, 13, 18),
+            doneAt: localISO(2026, 6, 14, 20),
+          }),
+        ],
+        '2026-06-15',
+      )
+      expect(result.current.doneTodos).toHaveLength(0)
+      expect(result.current.doneCount).toBe(0)
+      expect(result.current.totalCount).toBe(0)
+    })
+
+    it('오늘: 보관(overdueArchived)된 완료 항목은 합치지 않는다', async () => {
+      const { result } = await load(
+        [
+          makeTodo({
+            id: 'arch',
+            status: 'done',
+            overdueArchived: true,
+            dueAt: localISO(2026, 6, 14, 18),
+            doneAt: localISO(2026, 6, 15, 8),
+          }),
+        ],
+        '2026-06-15',
+      )
+      expect(result.current.doneTodos).toHaveLength(0)
+    })
+
+    it('오늘: 오늘 끝낸 놓친 일은 범위 항목과 합쳐 doneAt 내림차순이다', async () => {
+      const { result } = await load(
+        [
+          makeTodo({
+            id: 'in-range',
+            status: 'done',
+            dueAt: localISO(2026, 6, 15, 10),
+            doneAt: localISO(2026, 6, 15, 7),
+          }),
+          makeTodo({
+            id: 'missed-done',
+            status: 'done',
+            dueAt: localISO(2026, 6, 14, 10),
+            doneAt: localISO(2026, 6, 15, 8),
+          }),
+        ],
+        '2026-06-15',
+      )
+      expect(result.current.doneTodos.map((t) => t.id)).toEqual(['missed-done', 'in-range'])
+      expect(result.current.totalCount).toBe(2)
+    })
+
+    it('놓친 일을 체크했다가 풀면(done→todo, doneAt null) 다시 놓친 일로 돌아온다', async () => {
+      const done = makeTodo({
+        id: 'u',
+        status: 'done',
+        dueAt: localISO(2026, 6, 14, 18),
+        doneAt: localISO(2026, 6, 15, 8),
+      })
+      const { getTodos } = await import('@/features/todo/api')
+      vi.mocked(getTodos).mockResolvedValue([done])
+      const hook = renderHook(() => useTodayTodos('2026-06-15', '2026-06-15'), {
+        wrapper: createWrapper(),
+      })
+      await waitFor(() => expect(hook.result.current.doneTodos).toHaveLength(1))
+
+      const { editTodo } = await import('@/features/todo/api')
+      vi.mocked(editTodo).mockResolvedValue(done)
+      vi.mocked(getTodos).mockResolvedValue([{ ...done, status: 'todo', doneAt: null }])
+      act(() => hook.result.current.toggleDone(done))
+      await waitFor(() => expect(hook.result.current.missedTodos.map((t) => t.id)).toEqual(['u']))
+      expect(hook.result.current.doneTodos).toHaveLength(0)
+    })
+
+    it('어제를 선택하면 dateKind는 past이고 missedTodos는 비어 있다', async () => {
+      const { result } = await load(
+        [makeTodo({ id: 'm1', dueAt: localISO(2026, 6, 13, 18) })],
+        '2026-06-14',
+      )
+      expect(result.current.dateKind).toBe('past')
+      expect(result.current.missedTodos).toEqual([])
+    })
+
+    it('내일을 선택하면 dateKind는 future이다', async () => {
+      const { result } = await load([], '2026-06-16')
+      expect(result.current.dateKind).toBe('future')
+      expect(result.current.missedTodos).toEqual([])
+    })
+
+    it('자정을 넘겨 다시 렌더하면 전날 시작만 있던 미완료가 놓친 일로 들어온다', async () => {
+      const { getTodos } = await import('@/features/todo/api')
+      vi.mocked(getTodos).mockResolvedValue([
+        makeTodo({ id: 'mid', startAt: localISO(2026, 6, 15, 0, 0), dueAt: null }),
+      ])
+      // 화면을 연 채 자정을 넘기는 상황: selectedDate는 다음 날 키를 유지하는 쪽이 아니라
+      // 호출부가 오늘 키로 바꿔 주지 않는 경우도 있으므로, 고정된 selectedDate로 검증한다.
+      let selected = '2026-06-15'
+      const hook = renderHook(() => useTodayTodos(selected, selected), {
+        wrapper: createWrapper(),
+      })
+      await waitFor(() => expect(hook.result.current.isLoading).toBe(false))
+      expect(hook.result.current.missedTodos).toHaveLength(0)
+
+      vi.setSystemTime(new Date(2026, 5, 16, 0, 5))
+      selected = '2026-06-16'
+      hook.rerender()
+      expect(hook.result.current.dateKind).toBe('today')
+      expect(hook.result.current.missedTodos.map((t) => t.id)).toEqual(['mid'])
+    })
+  })
+
   it('API 호출 실패 시 isError가 true여야 한다', async () => {
     const { getTodos } = await import('@/features/todo/api')
     vi.mocked(getTodos).mockRejectedValueOnce(new Error('Firestore 오류'))
