@@ -48,6 +48,19 @@ describe("MobileDrawer 안 ProfileMenu 스태킹", () => {
   });
 });
 
+describe("MobileDrawer 메뉴", () => {
+  it("첫 메뉴로 오늘(/today) 링크가 있어야 한다 — 하단 탭과 같은 순서", () => {
+    renderDrawer();
+
+    const today = screen.getByRole("link", { name: /오늘/ });
+    expect(today).toHaveAttribute("href", "/today");
+    const navLinks = screen.getAllByRole("link").filter((a) =>
+      ["/today", "/todo", "/calendar", "/kanban", "/insights"].includes(a.getAttribute("href") ?? "")
+    );
+    expect(navLinks[0]).toBe(today);
+  });
+});
+
 describe("MobileDrawer 안 의견 보내기", () => {
   it("맨 하단에 의견 보내기 트리거가 있어야 한다", () => {
     renderDrawer();

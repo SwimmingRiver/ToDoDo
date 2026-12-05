@@ -1,4 +1,5 @@
 import {
+  Sun,
   ArrowLeft,
   ArrowRight,
   ListTodo,
@@ -13,6 +14,7 @@ import { media } from "@/styles/breakpoints";
 import { colors } from "@/styles/colors";
 
 const NAV_ITEMS = [
+  { path: "/today", icon: <Sun size={16} />, label: "오늘" },
   { path: "/todo", icon: <ListTodo size={16} />, label: "목록" },
   { path: "/calendar", icon: <CalendarDays size={16} />, label: "캘린더" },
   { path: "/kanban", icon: <Kanban size={16} />, label: "칸반" },
@@ -47,6 +49,12 @@ const SNB = ({
             )}
           </SidebarNavLink>
         ))}
+        <SidebarButton
+          onClick={() => setIsOpen(!isopen)}
+          aria-label={isopen ? "사이드바 닫기" : "사이드바 열기"}
+        >
+          {isopen ? <ArrowLeft size={20} /> : <ArrowRight size={20} />}
+        </SidebarButton>
       </NavGroup>
       <FeedbackTrigger
         type="button"
@@ -59,12 +67,6 @@ const SNB = ({
         </IconWrapper>
         {isopen && <span>의견 보내기</span>}
       </FeedbackTrigger>
-      <SidebarButton
-        onClick={() => setIsOpen(!isopen)}
-        aria-label={isopen ? "사이드바 닫기" : "사이드바 열기"}
-      >
-        {isopen ? <ArrowLeft size={20} /> : <ArrowRight size={20} />}
-      </SidebarButton>
     </SNBContainer>
   );
 };
@@ -84,7 +86,9 @@ const SNBContainer = styled.div<{ $isopen: boolean }>`
   }
 `;
 
+// 펼침/접기 버튼의 기준. 메뉴 개수가 바뀌어도 버튼이 마지막 메뉴 바로 아래에 오게 한다.
 const NavGroup = styled.div`
+  position: relative;
   display: flex;
   flex-direction: column;
 `;
@@ -179,7 +183,7 @@ const SidebarButton = styled.button`
   cursor: pointer;
   border-radius: 100%;
   position: absolute;
-  top: 200px;
+  top: calc(100% + 24px);
   right: -20px;
   width: 40px;
   height: 40px;

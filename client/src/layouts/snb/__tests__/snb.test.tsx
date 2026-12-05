@@ -13,6 +13,14 @@ const renderSNB = (onFeedbackClick = vi.fn()) => {
 };
 
 describe("SNB 컴포넌트", () => {
+  it("첫 메뉴로 오늘(/today) 링크가 있어야 한다 — 하단 탭과 같은 순서", () => {
+    renderSNB();
+
+    const links = screen.getAllByRole("link");
+    expect(links[0]).toHaveAttribute("href", "/today");
+    expect(links[0]).toHaveTextContent("오늘");
+  });
+
   it("사이드바 맨 하단에 의견 보내기 트리거가 있어야 한다", () => {
     renderSNB();
 

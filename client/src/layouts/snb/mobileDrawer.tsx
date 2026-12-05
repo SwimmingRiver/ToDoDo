@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
+  Sun,
   ListTodo,
   CalendarDays,
   Kanban,
@@ -33,6 +34,7 @@ interface MobileDrawerProps {
 }
 
 const NAV_ITEMS = [
+  { path: "/today", icon: <Sun size={20} />, label: "오늘" },
   { path: "/todo", icon: <ListTodo size={20} />, label: "목록" },
   { path: "/calendar", icon: <CalendarDays size={20} />, label: "캘린더" },
   { path: "/kanban", icon: <Kanban size={20} />, label: "칸반" },
