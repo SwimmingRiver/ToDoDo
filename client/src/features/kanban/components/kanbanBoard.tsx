@@ -11,11 +11,13 @@ import { useTodoFilterParams } from "@/features/todo/hooks/useTodoFilterParams";
 import { TodoSearch } from "@/features/todo/components/todoSearch";
 import { PriorityFilterChips } from "@/features/todo/components/priorityFilterChips";
 import { SearchEmptyState } from "@/features/todo/components/searchEmptyState";
+import { ViewSwitch } from "@/features/todo/components/viewSwitch";
 import {
   matchesTodoFilter,
   isTodoFilterActive,
 } from "@tododo/core/dist/todoFilter/index.js";
 import { Circle, Loader, CheckCircle, AlertCircle } from "lucide-react";
+import { statusMeta } from "@/styles/statusMeta";
 import {
   KanbanBoardContainer,
   DragOverlayItem,
@@ -38,7 +40,7 @@ const KanbanBoard = () => {
   const [activeTab, setActiveTab] = useState<KanbanTab>("todo");
   const isTablet = useMediaQuery("tablet");
   const toast = useToast();
-  // 칸반은 목록의 완료 탭(tab)을 쓰지 않는다 — 검색어·우선순위만 사용.
+  // 보드는 목록의 완료 탭(tab)을 쓰지 않는다 — 검색어·우선순위만 사용.
   const { filter, setQuery, togglePriority, resetFilter } = useTodoFilterParams();
   const isFiltering = isTodoFilterActive(filter);
 
@@ -139,10 +141,11 @@ const KanbanBoard = () => {
     );
   };
 
+  // 상태 이름은 statusMeta 하나에서 가져온다 — 상세의 상태 선택·카드 메뉴·앱과 같은 말을 쓰기 위해서다.
   const tabColumnMap: Record<KanbanTab, { title: string; todos: Todo[] }> = {
-    todo: { title: "To Do", todos: todoList },
-    doing: { title: "Doing", todos: doingList },
-    done: { title: "Done", todos: doneList },
+    todo: { title: statusMeta.todo.label, todos: todoList },
+    doing: { title: statusMeta.doing.label, todos: doingList },
+    done: { title: statusMeta.done.label, todos: doneList },
   };
 
   const renderActiveColumn = () => {
@@ -168,7 +171,7 @@ const KanbanBoard = () => {
     return (
       <EmptyState
         icon={AlertCircle}
-        title="칸반 보드를 불러오지 못했습니다"
+        title="보드를 불러오지 못했습니다"
         description="네트워크 연결을 확인하고 다시 시도해주세요"
       />
     );
@@ -190,6 +193,7 @@ const KanbanBoard = () => {
         <PriorityFilterChips
           selected={filter.priorities}
           onToggle={togglePriority}
+          trailing={<ViewSwitch current="board" />}
         />
       </FilterBar>
       {isFiltering && filteredCount === 0 ? (
@@ -212,19 +216,19 @@ const KanbanBoard = () => {
               $active={activeTab === "todo"}
               onClick={() => setActiveTab("todo")}
             >
-              <Circle size={16} /> To Do ({todoList.length})
+              <Circle size={16} /> {statusMeta.todo.label} ({todoList.length})
             </MobileTabButton>
             <MobileTabButton
               $active={activeTab === "doing"}
               onClick={() => setActiveTab("doing")}
             >
-              <Loader size={16} /> Doing ({doingList.length})
+              <Loader size={16} /> {statusMeta.doing.label} ({doingList.length})
             </MobileTabButton>
             <MobileTabButton
               $active={activeTab === "done"}
               onClick={() => setActiveTab("done")}
             >
-              <CheckCircle size={16} /> Done ({doneList.length})
+              <CheckCircle size={16} /> {statusMeta.done.label} ({doneList.length})
             </MobileTabButton>
           </MobileTabContainer>
           <MobileColumnWrapper>{renderActiveColumn()}</MobileColumnWrapper>
@@ -232,21 +236,21 @@ const KanbanBoard = () => {
       ) : (
         <KanbanBoardContainer>
           <KanbanColumn
-            title="To Do"
+            title={statusMeta.todo.label}
             status="todo"
             todos={todoList}
             allTodos={todos ?? []}
             onNavigate={handleNavigate}
           />
           <KanbanColumn
-            title="Doing"
+            title={statusMeta.doing.label}
             status="doing"
             todos={doingList}
             allTodos={todos ?? []}
             onNavigate={handleNavigate}
           />
           <KanbanColumn
-            title="Done"
+            title={statusMeta.done.label}
             status="done"
             todos={doneList}
             allTodos={todos ?? []}

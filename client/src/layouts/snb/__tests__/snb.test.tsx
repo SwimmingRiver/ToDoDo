@@ -4,9 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { setupUser } from "@/test/setupUser";
 import SNB from "../snb";
 
-const renderSNB = (onFeedbackClick = vi.fn()) => {
+const renderSNB = (onFeedbackClick = vi.fn(), path = "/") => {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <SNB isopen setIsOpen={vi.fn()} onFeedbackClick={onFeedbackClick} />
     </MemoryRouter>
   );
@@ -35,5 +35,13 @@ describe("SNB 컴포넌트", () => {
     await user.click(screen.getByText("의견 보내기"));
 
     expect(onFeedbackClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("칸반 메뉴는 없고, 보드(/board)에 있으면 목록 메뉴가 켜진다", () => {
+    renderSNB(vi.fn(), "/board");
+
+    expect(screen.queryByText("칸반")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "목록" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "캘린더" })).not.toHaveAttribute("aria-current");
   });
 });

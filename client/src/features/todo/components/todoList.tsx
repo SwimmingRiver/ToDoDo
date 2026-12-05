@@ -32,6 +32,7 @@ import { TodoSearch } from "./todoSearch";
 import { PriorityFilterChips } from "./priorityFilterChips";
 import { SearchEmptyState } from "./searchEmptyState";
 import { ListTabs } from "./listTabs";
+import { ViewSwitch } from "./viewSwitch";
 import { LIST_TAB_PANEL_ID, listTabId } from "./listTabIds";
 import CompletedList from "./completedList";
 import { ConfirmModal, useToast } from "@/shared";
@@ -269,6 +270,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
       <PriorityFilterChips
         selected={filter.priorities}
         onToggle={togglePriority}
+        trailing={<ViewSwitch current="list" />}
       />
 
       <ListWrapper

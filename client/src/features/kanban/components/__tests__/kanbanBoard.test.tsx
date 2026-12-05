@@ -255,9 +255,9 @@ describe("KanbanBoard 검색·우선순위 필터", () => {
   it("모바일 탭 카운트는 걸러진 수를 보여준다", () => {
     isTabletMock.mockReturnValue(true);
     renderKanbanBoard("/kanban?q=" + encodeURIComponent("보고서"));
-    expect(screen.getByRole("button", { name: /To Do \(1\)/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Doing \(1\)/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Done \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /할 일 \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /진행 중 \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /완료 \(1\)/ })).toBeInTheDocument();
   });
 });
 

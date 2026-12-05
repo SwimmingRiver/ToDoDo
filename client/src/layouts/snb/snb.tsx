@@ -4,11 +4,11 @@ import {
   ArrowRight,
   ListTodo,
   CalendarDays,
-  Kanban,
   BarChart3,
   MessageSquare,
 } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useNavItemActive } from "@/layouts/navActive";
 import styled from "styled-components";
 import { media } from "@/styles/breakpoints";
 import { colors } from "@/styles/colors";
@@ -17,7 +17,6 @@ const NAV_ITEMS = [
   { path: "/today", icon: <Sun size={16} />, label: "오늘" },
   { path: "/todo", icon: <ListTodo size={16} />, label: "목록" },
   { path: "/calendar", icon: <CalendarDays size={16} />, label: "캘린더" },
-  { path: "/kanban", icon: <Kanban size={16} />, label: "칸반" },
   { path: "/insights", icon: <BarChart3 size={16} />, label: "인사이트" },
 ];
 
@@ -30,25 +29,31 @@ const SNB = ({
   setIsOpen: (isOpen: boolean) => void;
   onFeedbackClick: () => void;
 }) => {
+  const isNavActive = useNavItemActive();
   return (
     <SNBContainer $isopen={isopen}>
       <NavGroup>
-        {NAV_ITEMS.map(({ path, icon, label }) => (
-          <SidebarNavLink key={path} to={path} $isopen={isopen}>
-            {({ isActive }) => (
-              <>
-                <IconWrapper
-                  $isopen={isopen}
-                  $active={isActive}
-                  aria-label={!isopen ? label : undefined}
-                >
-                  {icon}
-                </IconWrapper>
-                {isopen && <span>{label}</span>}
-              </>
-            )}
-          </SidebarNavLink>
-        ))}
+        {NAV_ITEMS.map(({ path, icon, label }) => {
+          const isActive = isNavActive(path);
+          return (
+            <SidebarNavLink
+              key={path}
+              to={path}
+              $isopen={isopen}
+              className={isActive ? "active" : undefined}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <IconWrapper
+                $isopen={isopen}
+                $active={isActive}
+                aria-label={!isopen ? label : undefined}
+              >
+                {icon}
+              </IconWrapper>
+              {isopen && <span>{label}</span>}
+            </SidebarNavLink>
+          );
+        })}
         <SidebarButton
           onClick={() => setIsOpen(!isopen)}
           aria-label={isopen ? "사이드바 닫기" : "사이드바 열기"}
@@ -134,7 +139,8 @@ const IconWrapper = styled.span<{ $isopen: boolean; $active: boolean }>`
       : ""}
 `;
 
-const SidebarNavLink = styled(NavLink)<{ $isopen: boolean }>`
+// NavLink가 아닌 Link: 보드(/board)에서도 "목록"을 켜야 해서 활성 판단을 navActive에 맡긴다.
+const SidebarNavLink = styled(Link)<{ $isopen: boolean }>`
   display: flex;
   align-items: center;
   gap: ${({ $isopen }) => ($isopen ? "10px" : "0")};

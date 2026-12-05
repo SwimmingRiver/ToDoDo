@@ -429,7 +429,7 @@ describe('TodoList', () => {
       expect(screen.getByRole('tab', { name: '완료' })).toHaveAttribute('aria-selected', 'true')
     })
   })
-  describe('진행 중 | 완료 탭', () => {
+  describe('남은 일 | 완료 탭', () => {
     const renderWithClient = (todos: Todo[], initialEntry = '/') => {
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       const utils = render(
@@ -444,10 +444,10 @@ describe('TodoList', () => {
       return { ...utils, queryClient }
     }
 
-    it('탭 목록이 있고 처음엔 진행 중 탭이 선택돼 있다', () => {
+    it('탭 목록이 있고 처음엔 남은 일 탭이 선택돼 있다', () => {
       renderWithClient([makeTodo()])
       const tablist = screen.getByRole('tablist')
-      expect(within(tablist).getByRole('tab', { name: '진행 중' })).toHaveAttribute('aria-selected', 'true')
+      expect(within(tablist).getByRole('tab', { name: '남은 일' })).toHaveAttribute('aria-selected', 'true')
       expect(within(tablist).getByRole('tab', { name: '완료' })).toHaveAttribute('aria-selected', 'false')
     })
 
@@ -456,10 +456,10 @@ describe('TodoList', () => {
       renderWithClient([makeTodo()])
 
       const panel = screen.getByRole('tabpanel')
-      const active = screen.getByRole('tab', { name: '진행 중' })
+      const active = screen.getByRole('tab', { name: '남은 일' })
       expect(active).toHaveAttribute('aria-controls', panel.id)
       expect(panel).toHaveAttribute('aria-labelledby', active.id)
-      expect(screen.getByRole('tabpanel', { name: '진행 중' })).toBe(panel)
+      expect(screen.getByRole('tabpanel', { name: '남은 일' })).toBe(panel)
 
       await user.click(screen.getByRole('tab', { name: '완료' }))
       expect(screen.getByRole('tabpanel', { name: '완료' })).toBeInTheDocument()
@@ -478,7 +478,7 @@ describe('TodoList', () => {
       await user.click(screen.getByRole('tab', { name: '완료' }))
       await waitFor(() => expect(getDocs).toHaveBeenCalledTimes(1))
 
-      await user.click(screen.getByRole('tab', { name: '진행 중' }))
+      await user.click(screen.getByRole('tab', { name: '남은 일' }))
       await act(async () => {
         await queryClient.invalidateQueries({ queryKey: ['todos'] })
       })

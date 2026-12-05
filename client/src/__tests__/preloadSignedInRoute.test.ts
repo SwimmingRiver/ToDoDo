@@ -40,6 +40,7 @@ describe("preloadSignedInRoute", () => {
     ["/todo", "todoList"],
     ["/todo/abc123", "todoDetail"],
     ["/calendar", "calendar"],
+    ["/board", "kanban"],
     ["/kanban", "kanban"],
     ["/insights", "insights"],
     ["/premium", "premium"],
