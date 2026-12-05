@@ -1,4 +1,5 @@
 import {
+  Sun,
   ArrowLeft,
   ArrowRight,
   ListTodo,
@@ -13,6 +14,7 @@ import { media } from "@/styles/breakpoints";
 import { colors } from "@/styles/colors";
 
 const NAV_ITEMS = [
+  { path: "/today", icon: <Sun size={16} />, label: "오늘" },
   { path: "/todo", icon: <ListTodo size={16} />, label: "목록" },
   { path: "/calendar", icon: <CalendarDays size={16} />, label: "캘린더" },
   { path: "/kanban", icon: <Kanban size={16} />, label: "칸반" },
