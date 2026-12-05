@@ -24,7 +24,7 @@ describe("LandingPage", () => {
 
   it("부제가 최신 기능을 소개한다", () => {
     renderLanding();
-    expect(screen.getByText("Today·칸반·캘린더에 마감 알림까지, 할 일을 한눈에")).toBeInTheDocument();
+    expect(screen.getByText("Today·목록·캘린더에 마감 알림까지, 할 일을 한눈에")).toBeInTheDocument();
   });
 
   it("푸터에 법적 링크가 있다", () => {

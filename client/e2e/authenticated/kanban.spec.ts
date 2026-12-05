@@ -30,16 +30,16 @@ async function dragCardToColumn(page: Page, cardName: string, targetTestId: stri
   await page.mouse.up()
 }
 
-test.describe('칸반 보드 드래그앤드롭으로 상태 변경', () => {
+test.describe('보드 드래그앤드롭으로 상태 변경', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
-  test('To Do 카드를 Doing 컬럼으로 드래그하면 상태가 바뀐다', async ({ page }) => {
+  test('할 일 카드를 진행 중 컬럼으로 드래그하면 상태가 바뀐다', async ({ page }) => {
     await loginAsTestUser(page)
 
-    const title = `칸반 드래그 ${Date.now()}`
+    const title = `보드 드래그 ${Date.now()}`
     await createTodo(page, { title })
 
-    await page.goto('/kanban')
+    await page.goto('/board')
 
     const todoColumn = page.getByTestId('kanban-column-todo')
     const doingColumn = page.getByTestId('kanban-column-doing')

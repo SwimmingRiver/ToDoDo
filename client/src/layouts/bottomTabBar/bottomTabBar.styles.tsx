@@ -1,5 +1,5 @@
 import { styled } from "styled-components";
-import { NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { colors } from "@/styles/colors";
 
 /**
@@ -25,7 +25,8 @@ const TabBarContainer = styled.nav`
   z-index: 10;
 `;
 
-const TabNavLink = styled(NavLink)`
+// NavLink가 아닌 Link: 보드(/board)에서도 "목록"을 켜야 해서 활성 판단을 navActive에 맡긴다.
+const TabNavLink = styled(Link)`
   flex: 1;
   display: flex;
   flex-direction: column;

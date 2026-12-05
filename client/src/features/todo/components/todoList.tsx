@@ -32,6 +32,7 @@ import { TodoSearch } from "./todoSearch";
 import { PriorityFilterChips } from "./priorityFilterChips";
 import { SearchEmptyState } from "./searchEmptyState";
 import { ListTabs } from "./listTabs";
+import { ViewSwitch } from "./viewSwitch";
 import { LIST_TAB_PANEL_ID, listTabId } from "./listTabIds";
 import CompletedList from "./completedList";
 import { ConfirmModal, useToast } from "@/shared";
@@ -269,6 +270,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
       <PriorityFilterChips
         selected={filter.priorities}
         onToggle={togglePriority}
+        trailing={<ViewSwitch current="list" />}
       />
 
       <ListWrapper
@@ -330,15 +332,16 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
       </ListWrapper>
 
       {tab === "active" && (
+        // 순서·이름은 앱 목록 화면(TodoListScreen)과 같다: 보조(AI) 왼쪽, 주 동작(추가) 오른쪽.
         <AddButtonRow>
-          <AddButton onClick={() => setIsOpen(true)}>
-            <Plus size={16} />
-            새 할일
-          </AddButton>
           <AiPlanButton onClick={() => setIsAiPlanOpen(true)}>
             <Sparkles size={16} aria-hidden="true" />
             AI로 계획
           </AiPlanButton>
+          <AddButton onClick={() => setIsOpen(true)}>
+            <Plus size={16} />
+            할 일 추가
+          </AddButton>
         </AddButtonRow>
       )}
       {isAiPlanOpen && (

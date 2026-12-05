@@ -18,13 +18,13 @@ interface CreateTodoOptions {
 }
 
 /**
- * /todo 페이지에서 "새 할일" 버튼으로 폼을 열고 할 일을 하나 생성한다.
+ * /todo 페이지에서 "할 일 추가" 버튼으로 폼을 열고 할 일을 하나 생성한다.
  * 이 페이지의 생성 폼은 다른 화면(Today, 칸반, 캘린더)에서 쓰는 TodoForm과
  * 동일한 컴포넌트라서, 여기서 만든 할 일이 그대로 다른 화면 테스트의 시드 데이터가 된다.
  */
 export async function createTodo(page: Page, { title, dueToday }: CreateTodoOptions) {
   await page.goto('/todo')
-  await page.getByRole('button', { name: '새 할일', exact: true }).click()
+  await page.getByRole('button', { name: '할 일 추가', exact: true }).click()
 
   const titleInput = page.getByPlaceholder('무엇을 해야 하나요?')
   await expect(titleInput).toBeVisible()

@@ -1,4 +1,4 @@
-import { Sun, LayoutGrid, CalendarDays, Bell } from "lucide-react";
+import { Sun, CalendarDays, Bell, Sparkles } from "lucide-react";
 import FeatureCard from "./featureCard";
 import { Grid } from "./featureGrid.styles";
 
@@ -9,12 +9,6 @@ const FEATURES = [
     icon: Sun,
     title: "Today",
     description: "오늘 할 일만 모아보고, 체크 한 번으로 완료",
-  },
-  {
-    icon: LayoutGrid,
-    title: "칸반보드",
-    description: "드래그 앤 드롭으로 진행 상태를 관리",
-    badgeLabel: LOGIN_REQUIRED_BADGE,
   },
   {
     icon: CalendarDays,
@@ -28,10 +22,17 @@ const FEATURES = [
     description: "마감 전에 푸시 알림으로 알려줘요",
     badgeLabel: LOGIN_REQUIRED_BADGE,
   },
+  {
+    // 무료 기능 다음에 둔다. 유료라는 걸 배지로 먼저 밝혀 "다 무료인 줄 알았다"는 오해를 막는다.
+    icon: Sparkles,
+    title: "AI 할 일 플랜",
+    description: "목표를 적으면 실행 단계와 날짜를 나눠 제안해요",
+    badgeLabel: "프리미엄",
+  },
 ] as const;
 
 /**
- * Today는 게스트 모드에서도 체험 가능하지만, 칸반/캘린더는 로그인 후에만 이용 가능하므로
+ * Today는 게스트 모드에서도 체험 가능하지만, 캘린더·알림은 로그인 후에만 이용 가능하므로
  * 배지로 기대치를 명확히 한다.
  */
 const FeatureGrid = () => {

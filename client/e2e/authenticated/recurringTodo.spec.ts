@@ -16,7 +16,7 @@ test.describe('반복 할 일 생성', () => {
 
     const title = `반복 할일 ${Date.now()}`
     await page.goto('/todo')
-    await page.getByRole('button', { name: '새 할일', exact: true }).click()
+    await page.getByRole('button', { name: '할 일 추가', exact: true }).click()
 
     const titleInput = page.getByPlaceholder('무엇을 해야 하나요?')
     await expect(titleInput).toBeVisible()

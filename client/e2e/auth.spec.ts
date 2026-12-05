@@ -48,7 +48,7 @@ test.describe('인증 플로우', () => {
     await expect(page).toHaveURL(/\/login/, { timeout: 10000 })
   })
 
-  test('/kanban 경로도 미인증 시 /login으로 리다이렉트되어야 한다', async ({ page }) => {
+  test('옛 주소 /kanban도 미인증 시 /login으로 리다이렉트되어야 한다', async ({ page }) => {
     await page.goto('/kanban')
     await expect(page).toHaveURL(/\/login/, { timeout: 10000 })
   })

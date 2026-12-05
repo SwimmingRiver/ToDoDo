@@ -4,7 +4,6 @@ import {
   Sun,
   ListTodo,
   CalendarDays,
-  Kanban,
   BarChart3,
   MessageSquare,
 } from "lucide-react";
@@ -14,6 +13,7 @@ import BusinessInfo from "@/features/legal/components/businessInfo";
 import ProfileMenu from "@/layouts/profileMenu/profileMenu";
 import UserAvatar from "@/layouts/userAvatar/userAvatar";
 import { userLabel } from "@/layouts/userAvatar/userLabel";
+import { useNavItemActive } from "@/layouts/navActive";
 import {
   Overlay,
   DrawerContainer,
@@ -37,13 +37,13 @@ const NAV_ITEMS = [
   { path: "/today", icon: <Sun size={20} />, label: "오늘" },
   { path: "/todo", icon: <ListTodo size={20} />, label: "목록" },
   { path: "/calendar", icon: <CalendarDays size={20} />, label: "캘린더" },
-  { path: "/kanban", icon: <Kanban size={20} />, label: "칸반" },
   { path: "/insights", icon: <BarChart3 size={20} />, label: "인사이트" },
 ];
 
 const MobileDrawer = ({ isOpen, onClose, onFeedbackClick, onDeleteAccountClick }: MobileDrawerProps) => {
   const [isClosing, setIsClosing] = useState(false);
   const { user } = useAuth();
+  const isActive = useNavItemActive();
 
   const handleClose = useCallback(() => {
     setIsClosing(true);
@@ -95,6 +95,8 @@ const MobileDrawer = ({ isOpen, onClose, onFeedbackClick, onDeleteAccountClick }
               key={path}
               to={path}
               onClick={handleClose}
+              className={isActive(path) ? "active" : undefined}
+              aria-current={isActive(path) ? "page" : undefined}
             >
               {icon}
               <span>{label}</span>

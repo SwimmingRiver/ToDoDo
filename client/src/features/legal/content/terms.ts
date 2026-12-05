@@ -4,6 +4,8 @@ import type { LegalDocument } from "../types/legal.type";
 /**
  * 2026-12-28 시행 판. 제6조에 탈퇴 후 같은 Google·Apple 계정 재가입 시 1년 동안 체험 재지급 제한을 명시했다
  * (docs/superpowers/specs/2026-11-22-trial-reuse-after-deletion-design.md). 직전 판 원문은 editions/2026-11-27/terms.ts.
+ * 12-05에 제3조 무료 항목의 "칸반"을 "보드"로 고쳤다(화면에서 칸반 메뉴를 없앤 #272와 맞춤, 이름만 바뀌고 권리 변동 없음,
+ * 시행 23일 전이라 제11조 7일 공지 기준 충족).
  */
 
 export const TERMS: LegalDocument = {
@@ -31,7 +33,7 @@ export const TERMS: LegalDocument = {
       heading: "제3조 (서비스 내용)",
       paragraphs: ["서비스는 무료 서비스와 유료 구독(이하 \"프리미엄\")으로 나뉩니다."],
       items: [
-        "무료: 할 일 작성·관리, Today·목록·칸반·캘린더 보기, 반복 할 일, 마감 알림",
+        "무료: 할 일 작성·관리, Today·목록·보드·캘린더 보기, 반복 할 일, 마감 알림",
         "프리미엄: AI 할 일 플랜, 구글 캘린더 연동, 완료 통계",
       ],
     },

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter, type RouteObject } from "react-router-dom";
+import { createBrowserRouter, redirect, type RouteObject } from "react-router-dom";
 import ProtectedRoute from "@/features/auth/components/protectedRoute";
 import RootGate from "@/features/auth/components/rootGate";
 import CheckboxSkeleton from "@/shared/ui/skeleton/checkboxSkeleton";
@@ -74,7 +74,8 @@ const shellPageLoaders = new Map<string, () => Promise<unknown>>([
   ["today", TodayChunk.preload],
   ["todo", TodoListChunk.preload],
   ["calendar", CalendarChunk.preload],
-  ["kanban", KanbanChunk.preload],
+  ["board", KanbanChunk.preload],
+  ["kanban", KanbanChunk.preload], // 옛 주소 → /board 리다이렉트 대상 청크
   ["insights", InsightsChunk.preload],
   ["premium", PremiumChunk.preload],
 ]);
@@ -174,8 +175,13 @@ export const routes: RouteObject[] = [
                 element: withSuspense(<CalendarPage />, <CalendarSkeleton />),
               },
               {
-                path: "kanban",
+                path: "board",
                 element: withSuspense(<KanbanPage />, <KanbanSkeleton />),
+              },
+              {
+                // 옛 주소(메뉴 "칸반" 시절). 북마크·공유 링크가 깨지지 않게 보드로 보낸다(검색어·필터 유지).
+                path: "kanban",
+                loader: ({ request }) => redirect(`/board${new URL(request.url).search}`),
               },
               {
                 path: "insights",

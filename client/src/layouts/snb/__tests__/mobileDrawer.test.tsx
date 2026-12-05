@@ -55,7 +55,7 @@ describe("MobileDrawer 메뉴", () => {
     const today = screen.getByRole("link", { name: /오늘/ });
     expect(today).toHaveAttribute("href", "/today");
     const navLinks = screen.getAllByRole("link").filter((a) =>
-      ["/today", "/todo", "/calendar", "/kanban", "/insights"].includes(a.getAttribute("href") ?? "")
+      ["/today", "/todo", "/calendar", "/insights"].includes(a.getAttribute("href") ?? "")
     );
     expect(navLinks[0]).toBe(today);
   });
