@@ -162,6 +162,19 @@ describe("TodoForm 신규 생성", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("initialStartAt만 주고 제목만 넣어 저장하면 시작일은 채워지고 마감은 비어 있다", async () => {
+    const user = setupUser();
+    renderForm({ initialStartAt: "2026-12-06T00:00" });
+
+    await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "새 할 일");
+    fireEvent.submit(screen.getByPlaceholderText("무엇을 해야 하나요?").closest("form")!);
+
+    expect(await screen.findByText("추가 완료")).toBeInTheDocument();
+    const payload = mockTodo.useCreateTodo.mutate.mock.calls[0][0];
+    expect(payload.startAt).toBe(new Date("2026-12-06T00:00").toISOString());
+    expect(payload.dueAt).toBeNull();
+  });
+
   it("생성이 실패하면 실패 토스트를 보여주고 onClose는 호출하지 않는다", async () => {
     asError(mockTodo.useCreateTodo.mutate);
     const user = setupUser();

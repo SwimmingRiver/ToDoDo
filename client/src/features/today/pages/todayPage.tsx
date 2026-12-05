@@ -11,6 +11,7 @@ import WeekStrip from "../components/weekStrip";
 import DailyProgress from "../components/dailyProgress";
 import TodaySection from "../components/todaySection";
 import MissedSection from "../components/missedSection";
+import QuickAddInput from "../components/quickAddInput";
 import TodayTodoItem from "../components/todayTodoItem";
 import { TodayContainer, TodayBody, List, Fab } from "./todayPage.styles";
 
@@ -68,6 +69,7 @@ const TodayPage = () => {
         doneCount={doneCount}
         totalCount={totalCount}
       />
+      {dateKind !== "past" && <QuickAddInput dateKey={selectedDate} />}
 
       <TodayBody>
         {isLoading && <TodayItemSkeleton />}
@@ -144,7 +146,8 @@ const TodayPage = () => {
         disabled={isAddSubmitting}
         children={
           <TodoForm
-            initialDueAt={`${selectedDate}T00:00`}
+            // 마감일을 미리 채우면 00:00 마감이 되어 곧바로 놓친 일로 보이므로 시작일만 채운다.
+            initialStartAt={`${selectedDate}T00:00`}
             onClose={() => setIsAddOpen(false)}
             onSubmittingChange={setIsAddSubmitting}
           />

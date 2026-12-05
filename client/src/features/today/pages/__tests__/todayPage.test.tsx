@@ -25,12 +25,28 @@ vi.mock('@/features/todo/hooks', () => ({
 }))
 
 vi.mock('@/features/todo/components/todoForm/todoForm', () => ({
-  default: ({ initialDueAt, onClose }: { initialDueAt?: string; onClose: () => void }) => (
+  default: ({
+    initialDueAt,
+    initialStartAt,
+    onClose,
+  }: {
+    initialDueAt?: string
+    initialStartAt?: string
+    onClose: () => void
+  }) => (
     <div>
       <span>할 일 폼</span>
       <span>초기 마감일: {initialDueAt ?? '없음'}</span>
+      <span>초기 시작일: {initialStartAt ?? '없음'}</span>
       <button onClick={onClose}>폼 닫기</button>
     </div>
+  ),
+}))
+
+// 빠른 입력칸은 자체 테스트가 있으므로 여기서는 렌더 여부만 확인한다.
+vi.mock('../../components/quickAddInput', () => ({
+  default: ({ dateKey }: { dateKey: string }) => (
+    <input aria-label="빠른 할 일 추가" data-date-key={dateKey} />
   ),
 }))
 
@@ -195,23 +211,40 @@ describe('TodayPage 컴포넌트', () => {
     expect(screen.getByText('할 일 폼')).toBeInTheDocument()
   })
 
-  it('하단 고정 추가 버튼 클릭 시 현재 선택된 날짜가 초기 마감일로 전달되어야 한다', () => {
+  it('하단 고정 추가 버튼 클릭 시 선택된 날짜가 시작일로만 전달되고 마감일은 비어 있어야 한다', () => {
     vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
 
     renderPage()
     fireEvent.click(screen.getByText('할 일 추가'))
 
-    expect(screen.getByText('초기 마감일: 2026-07-31T00:00')).toBeInTheDocument()
+    expect(screen.getByText('초기 시작일: 2026-07-31T00:00')).toBeInTheDocument()
+    expect(screen.getByText('초기 마감일: 없음')).toBeInTheDocument()
   })
 
-  it('날짜 셀 클릭 후 하단 추가 버튼을 누르면 새로 선택된 날짜가 초기 마감일로 전달되어야 한다', () => {
+  it('오늘과 미래 날짜에는 빠른 입력칸이 보이고 지난 날짜에는 숨겨야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult({ dateKind: 'today' }))
+    const { unmount } = renderPage()
+    expect(screen.getByLabelText('빠른 할 일 추가')).toBeInTheDocument()
+    unmount()
+
+    vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult({ dateKind: 'future' }))
+    const future = renderPage()
+    expect(screen.getByLabelText('빠른 할 일 추가')).toBeInTheDocument()
+    future.unmount()
+
+    vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult({ dateKind: 'past' }))
+    renderPage()
+    expect(screen.queryByLabelText('빠른 할 일 추가')).not.toBeInTheDocument()
+  })
+
+  it('날짜 셀 클릭 후 하단 추가 버튼을 누르면 새로 선택된 날짜가 시작일로 전달되어야 한다', () => {
     vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
 
     renderPage()
     fireEvent.click(screen.getByLabelText('8월 1일 토요일, 일정 없음'))
     fireEvent.click(screen.getByText('할 일 추가'))
 
-    expect(screen.getByText('초기 마감일: 2026-08-01T00:00')).toBeInTheDocument()
+    expect(screen.getByText('초기 시작일: 2026-08-01T00:00')).toBeInTheDocument()
   })
 
   it('모달의 닫기 콜백 호출 시 모달이 닫혀야 한다', () => {
