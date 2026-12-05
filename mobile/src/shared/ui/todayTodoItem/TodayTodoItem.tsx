@@ -19,13 +19,15 @@ interface TodayTodoItemProps {
   onPress: (todo: Todo) => void;
   /** 목록의 마지막 행이면 하단 구분선을 숨긴다(웹 `&:last-child { border-bottom: none }`). */
   isLast?: boolean;
+  /** 지정하면 이 라벨(예: 놓친 일의 "어제")만 보이고 빨간 초과/D-day 배지는 숨긴다. */
+  trailingLabel?: string;
 }
 
 /**
  * 웹 todayTodoItem.tsx 대응 — 카드 없이 하단 구분선으로 나뉜 행. 링크 포함 표시와 삭제
  * 버튼은 제외한다(앱에 링크 감지·열기 기능이 아직 없고, 삭제는 상세 화면에서 한다).
  */
-export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLast = false }: TodayTodoItemProps) => {
+export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLast = false, trailingLabel }: TodayTodoItemProps) => {
   const isDone = todo.status === "done";
   const now = useMinuteNow();
   const daysLeft = todo.dueAt ? getDaysLeft(todo.dueAt, now) : null;
@@ -66,10 +68,13 @@ export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLas
           </Text>
         )}
       </Pressable>
-      {!isDone && daysLeft !== null && urgency !== "normal" && (
+      {!isDone && trailingLabel ? (
+        <Text style={styles.timeLabel}>{trailingLabel}</Text>
+      ) : null}
+      {!isDone && !trailingLabel && daysLeft !== null && urgency !== "normal" && (
         <DueBadge label={getDueLabel(todo.dueAt!, now)} urgency={urgency} testID={`due-badge-${todo.id}`} />
       )}
-      {!isDone && urgency === "normal" && (
+      {!isDone && !trailingLabel && urgency === "normal" && (
         <>
           {isLastDayOfPeriod
             ? dueTime && <Text style={styles.timeLabel}>{dueTime}</Text>

@@ -159,4 +159,19 @@ describe("TodayTodoItem", () => {
       expect(screen.getByText("1분 지남")).toBeTruthy();
     });
   });
+
+  it("trailingLabel이 있으면 라벨을 보여주고 빨간 초과 배지는 숨긴다", async () => {
+    const overdue = { ...baseTodo, dueAt: new Date(2026, 5, 13, 9).toISOString() };
+    await render(
+      <TodayTodoItem
+        todo={overdue}
+        selectedDate="2026-06-15"
+        onToggleDone={jest.fn()}
+        onPress={jest.fn()}
+        trailingLabel="2일 전"
+      />,
+    );
+    expect(screen.getByText("2일 전")).toBeTruthy();
+    expect(screen.queryByTestId("due-badge-t1")).toBeNull();
+  });
 });

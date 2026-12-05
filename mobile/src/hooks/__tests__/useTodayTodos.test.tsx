@@ -97,4 +97,73 @@ describe("useTodayTodos", () => {
       title: "제목",
     });
   });
+
+  describe("놓친 일·날짜 종류", () => {
+    const missed = (id: string, day: number, extra: Partial<Todo> = {}) =>
+      makeTodo({ id, dueAt: new Date(2026, 5, day, 9).toISOString(), ...extra });
+
+    it("dateKind를 오늘/지난/미래로 나눈다", async () => {
+      mockUseTodos.mockReturnValue({ data: [], isLoading: false, isError: false });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      expect((await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"))).result.current.dateKind).toBe("today");
+      expect((await renderHook(() => useTodayTodos("2026-06-14", "2026-06-14"))).result.current.dateKind).toBe("past");
+      expect((await renderHook(() => useTodayTodos("2026-06-16", "2026-06-16"))).result.current.dateKind).toBe("future");
+    });
+
+    it("오늘에서만 놓친 일을 최근 것부터 채운다", async () => {
+      mockUseTodos.mockReturnValue({
+        data: [missed("old", 10), missed("recent", 14), missed("rec", 13, { recurrenceId: "r1" }), missed("arch", 12, { overdueArchived: true })],
+        isLoading: false,
+        isError: false,
+      });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      const today = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
+      expect(today.result.current.missedTodos.map((t) => t.id)).toEqual(["recent", "old"]);
+      const past = await renderHook(() => useTodayTodos("2026-06-14", "2026-06-14"));
+      expect(past.result.current.missedTodos).toEqual([]);
+    });
+
+    it("오늘 범위에 든 항목은 놓친 일에서 뺀다", async () => {
+      mockUseTodos.mockReturnValue({
+        data: [makeTodo({ id: "range", startAt: new Date(2026, 5, 13).toISOString(), dueAt: new Date(2026, 5, 16, 9).toISOString() })],
+        isLoading: false,
+        isError: false,
+      });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      const { result } = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
+      expect(result.current.missedTodos).toEqual([]);
+    });
+
+    it("오늘 끝낸 놓친 일은 완료·진행률에 합치고, 반복 회차는 합치지 않는다", async () => {
+      const doneToday = new Date(2026, 5, 15, 10).toISOString();
+      mockUseTodos.mockReturnValue({
+        data: [
+          missed("d1", 10, { status: "done", doneAt: doneToday }),
+          missed("d2", 10, { status: "done", doneAt: doneToday, recurrenceId: "r1" }),
+        ],
+        isLoading: false,
+        isError: false,
+      });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      const { result } = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
+      expect(result.current.doneTodos.map((t) => t.id)).toEqual(["d1"]);
+      expect(result.current.totalCount).toBe(1);
+      expect(result.current.doneCount).toBe(1);
+    });
+
+    it("자정을 넘겨 다시 렌더하면 놓친 일이 갱신된다", async () => {
+      mockUseTodos.mockReturnValue({ data: [missed("a", 15)], isLoading: false, isError: false });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      const { result, rerender } = await renderHook(
+        ({ d }: { d: string }) => useTodayTodos(d, d),
+        { initialProps: { d: "2026-06-15" } },
+      );
+      expect(result.current.missedTodos).toEqual([]);
+      jest.setSystemTime(new Date(2026, 5, 16, 0, 5));
+      await rerender({ d: "2026-06-15" });
+      expect(result.current.dateKind).toBe("past");
+      await rerender({ d: "2026-06-16" });
+      expect(result.current.missedTodos.map((t) => t.id)).toEqual(["a"]);
+    });
+  });
 });

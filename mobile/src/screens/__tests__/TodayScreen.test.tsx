@@ -1,9 +1,21 @@
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { AppState } from "react-native";
+import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 
 const mockUseTodayTodos = jest.fn();
 jest.mock("../../hooks/useTodayTodos", () => ({
   useTodayTodos: (...args: unknown[]) => mockUseTodayTodos(...args),
+}));
+
+const mockTodos = jest.fn();
+jest.mock("../../hooks/useTodos", () => ({ useTodos: () => mockTodos() }));
+
+const mockCreateMutate = jest.fn();
+const firstCallbacks = () =>
+  mockCreateMutate.mock.calls[0][1] as { onSuccess: () => void; onError: () => void; onSettled: () => void };
+let mockCreatePending = false;
+jest.mock("../../hooks/useCreateTodo", () => ({
+  useCreateTodo: () => ({ mutate: mockCreateMutate, isPending: mockCreatePending }),
 }));
 
 const mockNavigate = jest.fn();
@@ -26,10 +38,17 @@ const baseTodo = {
   updatedAt: "2026-06-01T00:00:00.000Z",
 };
 
+const hookResult = (overrides: Record<string, unknown> = {}) => ({
+  dateKind: "today", missedTodos: [], inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0,
+  markers: {}, isLoading: false, isError: false, toggleDone: jest.fn(), ...overrides,
+});
+
 describe("TodayScreen", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date(2026, 5, 15, 12, 0));
+    mockTodos.mockReturnValue({ data: [] });
+    mockCreatePending = false;
   });
 
   afterEach(() => {
@@ -38,52 +57,37 @@ describe("TodayScreen", () => {
   });
 
   it("로딩 중이면 스켈레톤을 보여준다", async () => {
-    mockUseTodayTodos.mockReturnValue({
-      inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0,
-      markers: {}, isLoading: true, isError: false, toggleDone: jest.fn(),
-    });
+    mockUseTodayTodos.mockReturnValue(hookResult({ inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0, isLoading: true, isError: false }));
     const { TodayScreen } = await import("../TodayScreen");
     await render(<TodayScreen />);
     expect(screen.getByTestId("list-skeleton")).toBeTruthy();
   });
 
   it("항목이 없으면 빈 상태를 보여준다", async () => {
-    mockUseTodayTodos.mockReturnValue({
-      inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0,
-      markers: {}, isLoading: false, isError: false, toggleDone: jest.fn(),
-    });
+    mockUseTodayTodos.mockReturnValue(hookResult({ inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0, isLoading: false, isError: false }));
     const { TodayScreen } = await import("../TodayScreen");
     await render(<TodayScreen />);
     expect(screen.getByText("오늘 할 일이 없습니다")).toBeTruthy();
   });
 
-  it("진행중 항목을 '진행 중' 섹션에 렌더링한다", async () => {
-    mockUseTodayTodos.mockReturnValue({
-      inProgressTodos: [baseTodo], doneTodos: [], doneCount: 0, totalCount: 1,
-      markers: {}, isLoading: false, isError: false, toggleDone: jest.fn(),
-    });
+  it("진행중 항목을 '남은 일' 섹션에 렌더링한다", async () => {
+    mockUseTodayTodos.mockReturnValue(hookResult({ inProgressTodos: [baseTodo], doneTodos: [], doneCount: 0, totalCount: 1, isLoading: false, isError: false }));
     const { TodayScreen } = await import("../TodayScreen");
     await render(<TodayScreen />);
-    expect(screen.getByText("진행 중")).toBeTruthy();
+    expect(screen.getByText("남은 일")).toBeTruthy();
     expect(screen.getByText("오늘 할 일")).toBeTruthy();
   });
 
   it("항목을 누르면 TodoDetail로 navigate한다", async () => {
-    mockUseTodayTodos.mockReturnValue({
-      inProgressTodos: [baseTodo], doneTodos: [], doneCount: 0, totalCount: 1,
-      markers: {}, isLoading: false, isError: false, toggleDone: jest.fn(),
-    });
+    mockUseTodayTodos.mockReturnValue(hookResult({ inProgressTodos: [baseTodo], doneTodos: [], doneCount: 0, totalCount: 1, isLoading: false, isError: false }));
     const { TodayScreen } = await import("../TodayScreen");
     await render(<TodayScreen />);
     fireEvent.press(screen.getByText("오늘 할 일"));
     expect(mockNavigate).toHaveBeenCalledWith("TodoDetail", { id: "a" });
   });
 
-  it("'할 일 추가' 버튼을 누르면 선택 날짜를 dueAt으로 채워 TodoForm으로 navigate한다", async () => {
-    mockUseTodayTodos.mockReturnValue({
-      inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0,
-      markers: {}, isLoading: false, isError: false, toggleDone: jest.fn(),
-    });
+  it("'할 일 추가' 버튼을 누르면 선택 날짜를 startAt으로 채워 TodoForm으로 navigate한다", async () => {
+    mockUseTodayTodos.mockReturnValue(hookResult({ inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0, isLoading: false, isError: false }));
     const { TodayScreen } = await import("../TodayScreen");
     await render(<TodayScreen />);
     fireEvent.press(screen.getByText("할 일 추가"));
@@ -91,17 +95,202 @@ describe("TodayScreen", () => {
     // toDateKey(new Date())로 "2026-06-15"가 된다. parseLocalDateOnly가 반환하는
     // 로컬 자정 Date를 실행 타임존 그대로 toISOString()한 값과 비교해야 한다
     // (UTC 리터럴을 하드코딩하면 타임존에 따라 하루 밀려 보일 수 있다).
-    const expectedDueAt = new Date(2026, 5, 15).toISOString();
-    expect(mockNavigate).toHaveBeenCalledWith("TodoForm", { dueAt: expectedDueAt });
+    const expectedStartAt = new Date(2026, 5, 15).toISOString();
+    expect(mockNavigate).toHaveBeenCalledWith("TodoForm", { startAt: expectedStartAt });
+    expect(mockNavigate.mock.calls[0][1]).not.toHaveProperty("dueAt");
   });
 
   it("불러오기 실패 시 에러 상태를 보여준다", async () => {
-    mockUseTodayTodos.mockReturnValue({
-      inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0,
-      markers: {}, isLoading: false, isError: true, toggleDone: jest.fn(),
-    });
+    mockUseTodayTodos.mockReturnValue(hookResult({ inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0, isLoading: false, isError: true }));
     const { TodayScreen } = await import("../TodayScreen");
     await render(<TodayScreen />);
     expect(screen.getByText("할 일을 불러오지 못했습니다")).toBeTruthy();
+  });
+
+  describe("섹션 제목", () => {
+    const item = (id: string, title: string) => ({ ...baseTodo, id, title });
+    const full = (dateKind: string) =>
+      hookResult({
+        dateKind,
+        missedTodos: [item("m", "놓친 항목")],
+        inProgressTodos: [item("p", "진행 항목")],
+        doneTodos: [{ ...item("d", "끝낸 항목"), status: "done" }],
+        totalCount: 2,
+        doneCount: 1,
+      });
+
+    it("오늘은 놓친 일·남은 일·완료", async () => {
+      mockUseTodayTodos.mockReturnValue(full("today"));
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      ["놓친 일", "남은 일", "완료"].forEach((t) => expect(screen.getByText(t)).toBeTruthy());
+    });
+
+    it("지난 날짜는 못 한 일·완료이고 빠른 입력이 없다", async () => {
+      mockUseTodayTodos.mockReturnValue(full("past"));
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      expect(screen.getByText("못 한 일")).toBeTruthy();
+      expect(screen.getByText("완료")).toBeTruthy();
+      expect(screen.queryByText("남은 일")).toBeNull();
+      expect(screen.queryByLabelText("빠른 할 일 추가")).toBeNull();
+    });
+
+    it("미래 날짜는 남은 일·완료이고 빠른 입력이 있다", async () => {
+      mockUseTodayTodos.mockReturnValue(full("future"));
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      expect(screen.getByText("남은 일")).toBeTruthy();
+      expect(screen.getByLabelText("빠른 할 일 추가")).toBeTruthy();
+    });
+  });
+
+  describe("놓친 일 목록", () => {
+    const seven = Array.from({ length: 7 }, (_, i) => ({
+      ...baseTodo, id: `m${i}`, title: `놓침${i}`, dueAt: new Date(2026, 5, 14, 9).toISOString(),
+    }));
+
+    it("7개면 5개와 '2개 더 보기'를 보이고, 누르면 모두 보인다", async () => {
+      mockUseTodayTodos.mockReturnValue(hookResult({ missedTodos: seven }));
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      expect(screen.getByText("놓침4")).toBeTruthy();
+      expect(screen.queryByText("놓침5")).toBeNull();
+      await fireEvent.press(screen.getByText("2개 더 보기"));
+      expect(screen.getByText("놓침6")).toBeTruthy();
+      expect(screen.queryByText("2개 더 보기")).toBeNull();
+    });
+
+    it("각 행에 '어제' 같은 라벨을 보이고 빨간 초과 배지는 없다", async () => {
+      mockUseTodayTodos.mockReturnValue(hookResult({ missedTodos: [seven[0]] }));
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      expect(screen.getByText("어제")).toBeTruthy();
+      expect(screen.queryByTestId("due-badge-m0")).toBeNull();
+    });
+  });
+
+  describe("빠른 입력", () => {
+    const setup = async () => {
+      mockUseTodayTodos.mockReturnValue(hookResult());
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      return screen.getByLabelText("빠른 할 일 추가");
+    };
+
+    it("제출하면 시작일만 채운 payload로 만든다(order는 루트 형제 최대+1)", async () => {
+      mockTodos.mockReturnValue({
+        data: [
+          { ...baseTodo, id: "r1", order: 4 },
+          { ...baseTodo, id: "c1", order: 9, parentId: "r1" },
+        ],
+      });
+      const input = await setup();
+      await fireEvent.changeText(input, "  새 일  ");
+      await fireEvent(input, "submitEditing");
+      expect(mockCreateMutate).toHaveBeenCalledTimes(1);
+      expect(mockCreateMutate.mock.calls[0][0]).toEqual({
+        title: "새 일",
+        description: "",
+        priority: "medium",
+        startAt: new Date(2026, 5, 15).toISOString(),
+        dueAt: null,
+        parentId: null,
+        order: 5,
+      });
+    });
+
+    it("공백만이면 만들지 않는다", async () => {
+      const input = await setup();
+      await fireEvent.changeText(input, "   ");
+      await fireEvent(input, "submitEditing");
+      expect(mockCreateMutate).not.toHaveBeenCalled();
+    });
+
+    it("저장 중 연속 제출은 1건만 만든다", async () => {
+      const input = await setup();
+      await fireEvent.changeText(input, "a");
+      await fireEvent(input, "submitEditing");
+      await fireEvent(input, "submitEditing");
+      expect(mockCreateMutate).toHaveBeenCalledTimes(1);
+    });
+
+    it("성공하면 비우고, 저장 중 새로 친 제목은 지우지 않는다", async () => {
+      const input = await setup();
+      await fireEvent.changeText(input, "첫째");
+      await fireEvent(input, "submitEditing");
+      await fireEvent.changeText(input, "둘째");
+      await act(async () => {
+        firstCallbacks().onSuccess();
+        firstCallbacks().onSettled();
+      });
+      expect(screen.getByLabelText("빠른 할 일 추가").props.value).toBe("둘째");
+    });
+
+    it("성공 시 입력이 그대로면 비운다", async () => {
+      const input = await setup();
+      await fireEvent.changeText(input, "첫째");
+      await fireEvent(input, "submitEditing");
+      await act(async () => {
+        firstCallbacks().onSuccess();
+        firstCallbacks().onSettled();
+      });
+      expect(screen.getByLabelText("빠른 할 일 추가").props.value).toBe("");
+    });
+
+    it("실패하면 제목을 남기고 안내하며, 다시 제출할 수 있다", async () => {
+      const input = await setup();
+      await fireEvent.changeText(input, "실패할 일");
+      await fireEvent(input, "submitEditing");
+      await act(async () => {
+        firstCallbacks().onError();
+        firstCallbacks().onSettled();
+      });
+      expect(screen.getByLabelText("빠른 할 일 추가").props.value).toBe("실패할 일");
+      expect(screen.getByText("할 일을 추가하지 못했어요. 다시 시도해 주세요")).toBeTruthy();
+      await fireEvent(screen.getByLabelText("빠른 할 일 추가"), "submitEditing");
+      expect(mockCreateMutate).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("자정 롤오버", () => {
+    let handler: (state: string) => void;
+    const remove = jest.fn();
+    beforeEach(() => {
+      jest.spyOn(AppState, "addEventListener").mockImplementation(((_: string, h: (s: string) => void) => {
+        handler = h;
+        return { remove };
+      }) as never);
+      mockUseTodayTodos.mockReturnValue(hookResult());
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    const lastArgs = () => mockUseTodayTodos.mock.calls[mockUseTodayTodos.mock.calls.length - 1];
+
+    it("오늘을 보던 중 날짜가 바뀐 채 active로 돌아오면 새 오늘로 옮긴다", async () => {
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      jest.setSystemTime(new Date(2026, 5, 16, 0, 10));
+      await act(async () => handler("active"));
+      expect(lastArgs()).toEqual(["2026-06-16", "2026-06-16"]);
+    });
+
+    it("직접 고른 다른 날짜는 유지한다", async () => {
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      await fireEvent.press(screen.getByLabelText(/^6월 17일/));
+      jest.setSystemTime(new Date(2026, 5, 16, 0, 10));
+      await act(async () => handler("active"));
+      expect(lastArgs()[0]).toBe("2026-06-17");
+    });
+
+    it("언마운트하면 리스너를 제거한다", async () => {
+      const { TodayScreen } = await import("../TodayScreen");
+      const view = await render(<TodayScreen />);
+      await view.unmount();
+      expect(remove).toHaveBeenCalled();
+    });
   });
 });
