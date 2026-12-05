@@ -110,6 +110,8 @@ const FeatureText = styled.span`
 const FeatureDescription = styled.span`
   font-size: 13px;
   color: ${colors.text.secondary};
+  /* 좁은 폰 폭에서 "(하 / 루 20회)"처럼 단어 중간에서 끊기지 않게 한국어도 단어 단위로 줄바꿈한다. */
+  word-break: keep-all;
 `;
 
 const PlanButton = styled.button<{ $variant: "primary" | "secondary" }>`
