@@ -30,9 +30,9 @@ const getEmptyMessage = (status: Status) => {
     case "todo":
       return "아직 할 일이 없습니다";
     case "doing":
-      return "진행 중인 작업이 없습니다";
+      return "진행 중인 할 일이 없습니다";
     case "done":
-      return "완료된 작업이 없습니다";
+      return "완료된 할 일이 없습니다";
   }
 };
 

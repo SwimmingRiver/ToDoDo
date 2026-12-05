@@ -7,7 +7,7 @@ const LOGIN_REQUIRED_BADGE = "로그인 후 이용 가능";
 const FEATURES = [
   {
     icon: Sun,
-    title: "Today",
+    title: "오늘",
     description: "오늘 할 일만 모아보고, 체크 한 번으로 완료",
   },
   {

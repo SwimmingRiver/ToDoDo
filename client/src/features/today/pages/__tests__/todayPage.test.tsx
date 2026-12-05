@@ -223,7 +223,7 @@ describe('TodayPage 컴포넌트', () => {
     expect(screen.queryByText('할 일 폼')).not.toBeInTheDocument()
   })
 
-  it('진행 중인 할 일이 있으면 "진행 중" 섹션에 표시해야 한다', () => {
+  it('진행 중인 할 일이 있으면 "남은 일" 섹션에 표시해야 한다', () => {
     const inProgress = makeTodo({ id: 'p1', title: '진행 중 할 일' })
     vi.mocked(useTodayTodos).mockReturnValue(
       makeTodayTodosResult({
@@ -234,7 +234,7 @@ describe('TodayPage 컴포넌트', () => {
 
     renderPage()
 
-    expect(screen.getByText('진행 중')).toBeInTheDocument()
+    expect(screen.getByText('남은 일')).toBeInTheDocument()
     expect(screen.getByText('진행 중 할 일')).toBeInTheDocument()
     expect(screen.queryByText('완료')).not.toBeInTheDocument()
   })
@@ -253,7 +253,7 @@ describe('TodayPage 컴포넌트', () => {
 
     expect(screen.getByText('완료')).toBeInTheDocument()
     expect(screen.getByText('완료된 할 일')).toBeInTheDocument()
-    expect(screen.queryByText('진행 중')).not.toBeInTheDocument()
+    expect(screen.queryByText('남은 일')).not.toBeInTheDocument()
   })
 
   it('진행 중/완료 할 일이 모두 있으면 두 섹션을 모두 표시해야 한다', () => {
@@ -270,7 +270,7 @@ describe('TodayPage 컴포넌트', () => {
 
     renderPage()
 
-    expect(screen.getByText('진행 중')).toBeInTheDocument()
+    expect(screen.getByText('남은 일')).toBeInTheDocument()
     expect(screen.getByText('완료')).toBeInTheDocument()
   })
 

@@ -53,7 +53,7 @@ vi.mock('../../hooks', async (importOriginal) => ({
   useDeleteRecurringSeries: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
-// Modal을 열었을 때(새 프로젝트 추가) TodoForm까지 렌더되면 그 자체의 훅 의존성이
+// Modal을 열었을 때(할 일 추가) TodoForm까지 렌더되면 그 자체의 훅 의존성이
 // 딸려오므로, 이 테스트가 보려는 것(부모 리렌더 시 ProjectCard로 내려가는 핸들러
 // prop의 참조 안정성)과 무관한 실패 지점을 늘린다. 최소 스텁으로 대체한다.
 vi.mock('../todoForm/todoForm', () => ({
@@ -117,10 +117,10 @@ describe('TodoList', () => {
     expect(projectCardCalls).toHaveLength(1)
     const before = projectCardCalls[0]
 
-    // "새 프로젝트 추가"는 projectCards(따라서 ProjectCard 목록)와는 무관한
+    // "할 일 추가"는 projectCards(따라서 ProjectCard 목록)와는 무관한
     // 모달 오픈 상태(isOpen)만 바꾼다 — 이 리렌더에서도 핸들러 참조가 안 바뀌어야
     // memo가 불필요한 행 리렌더를 실제로 걸러낸다.
-    await user.click(screen.getByLabelText('새 프로젝트 추가'))
+    await user.click(screen.getByRole('button', { name: '할 일 추가' }))
 
     expect(projectCardCalls.length).toBeGreaterThanOrEqual(2)
     const after = projectCardCalls[projectCardCalls.length - 1]
