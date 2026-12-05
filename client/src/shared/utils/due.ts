@@ -1,3 +1,4 @@
+import type { Todo } from "@/features/todo/types/todo.type";
 import { formatDueTime } from "./formatToday";
 
 export const DUE_SOON_DAYS = 3;
@@ -25,7 +26,9 @@ export function getDaysLeft(dueAt: string, now: Date = new Date()): number {
   today.setHours(0, 0, 0, 0);
   const due = new Date(dueAt);
   due.setHours(0, 0, 0, 0);
-  return Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  // 두 값 모두 로컬 자정이라 차이는 "정수 일 ±1시간(DST)"이다. ceil이면 봄 전환(23h)을
+  // 넘는 과거가 -0.958→0, 가을 전환(25h)을 넘는 미래가 +2로 틀어지므로 round로 맞춘다.
+  return Math.round((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 /**
@@ -55,7 +58,7 @@ export function isPastDateTodo(
 /** 완료·보관(overdueArchived)되지 않았고 날짜가 지난 todo = 놓친 일. */
 export function isTodoMissed(
   todo: {
-    status: "todo" | "doing" | "done";
+    status: Todo["status"];
     startAt: string | null;
     dueAt: string | null;
     overdueArchived?: boolean;

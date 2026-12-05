@@ -221,3 +221,33 @@ describe('놓친 일 판정', () => {
     expect(getMissedLabel(base({ startAt: iso(3, 0) }))).toBe('3일 전')
   })
 })
+
+describe('DST 경계의 날짜 차이', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('봄 전환(NY 2026-03-08) 다음 날: 어제 마감은 놓친 일이고 "어제"다', () => {
+    const now = new Date(2026, 2, 9, 9, 0)
+    vi.setSystemTime(now)
+    const due = new Date(2026, 2, 8, 23, 0)
+    expect(getDaysLeft(due.toISOString(), now)).toBe(-1)
+    expect(isPastDateTodo({ startAt: null, dueAt: due.toISOString() })).toBe(true)
+    expect(getMissedLabel({ startAt: null, dueAt: due.toISOString() })).toBe('어제')
+  })
+
+  it('봄 전환을 가로지르는 3일 전은 "3일 전"이다', () => {
+    vi.setSystemTime(new Date(2026, 2, 9, 9, 0))
+    const due = new Date(2026, 2, 6, 12, 0)
+    expect(getMissedLabel({ startAt: null, dueAt: due.toISOString() })).toBe('3일 전')
+  })
+
+  it('가을 전환(NY 2026-11-01): 내일은 1, 어제는 -1이다', () => {
+    const now = new Date(2026, 10, 1, 9, 0)
+    expect(getDaysLeft(new Date(2026, 10, 2, 9, 0).toISOString(), now)).toBe(1)
+    expect(getDaysLeft(new Date(2026, 9, 31, 9, 0).toISOString(), now)).toBe(-1)
+  })
+})
