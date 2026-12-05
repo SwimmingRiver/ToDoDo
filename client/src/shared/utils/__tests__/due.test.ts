@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { getDaysLeft, getDueBadgeLabel, getDueLabel, getUrgency, DUE_SOON_DAYS, isTodoOverdue } from '../due'
+import { getDaysLeft, getDueBadgeLabel, getDueLabel, getUrgency, DUE_SOON_DAYS, isTodoOverdue, isPastDateTodo, isTodoMissed, getMissedLabel } from '../due'
 
 describe('due 유틸 함수', () => {
   beforeEach(() => {
@@ -179,5 +179,45 @@ describe('due 유틸 함수', () => {
     it('자정이 지나면 어제 23:00 마감은 1일 초과다', () => {
       expect(getDueLabel(at(14, 23), new Date(2026, 5, 15, 0, 10))).toBe('1일 초과')
     })
+  })
+})
+
+describe('놓친 일 판정', () => {
+  // 로컬 생성자로 만든 ISO(UTC Z) — 어느 TZ에서도 같은 로컬 날짜를 가리킨다
+  const NOW = new Date(2026, 11, 6, 9, 0)
+  const iso = (d: number, h = 0) => new Date(2026, 11, d, h, 0).toISOString()
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  type T = { status: 'todo' | 'doing' | 'done'; startAt: string | null; dueAt: string | null; overdueArchived?: boolean }
+  const base = (o: Partial<T>): T => ({ status: 'todo', startAt: null, dueAt: null, ...o })
+
+  it.each<[string, T, boolean, boolean]>([
+    ['마감 어제 23:00', base({ dueAt: iso(5, 23) }), true, true],
+    ['마감 오늘 00:00', base({ dueAt: iso(6, 0) }), false, false],
+    ['마감 내일', base({ dueAt: iso(7, 12) }), false, false],
+    ['시작만 어제 00:00', base({ startAt: iso(5, 0) }), true, true],
+    ['시작만 오늘 00:00', base({ startAt: iso(6, 0) }), false, false],
+    ['시작 그저께 + 마감 내일', base({ startAt: iso(4, 0), dueAt: iso(7, 12) }), false, false],
+    ['마감 어제 + done', base({ dueAt: iso(5, 23), status: 'done' }), true, false],
+    ['마감 어제 + overdueArchived', base({ dueAt: iso(5, 23), overdueArchived: true }), true, false],
+    ['날짜 없음', base({}), false, false],
+  ])('%s', (_desc, todo, past, missed) => {
+    expect(isPastDateTodo(todo)).toBe(past)
+    expect(isTodoMissed(todo)).toBe(missed)
+  })
+
+  it('getMissedLabel: 마감 어제는 "어제"', () => {
+    expect(getMissedLabel(base({ dueAt: iso(5, 23) }))).toBe('어제')
+  })
+
+  it('getMissedLabel: 시작만 3일 전은 "3일 전"', () => {
+    expect(getMissedLabel(base({ startAt: iso(3, 0) }))).toBe('3일 전')
   })
 })

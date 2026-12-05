@@ -28,6 +28,54 @@ export function getDaysLeft(dueAt: string, now: Date = new Date()): number {
   return Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+/**
+ * 놓친 일 정렬·표시 기준 ISO. dueAt이 있으면 dueAt, 없으면 startAt.
+ * 시작~마감 기간 일정은 마감일이 지나야 "놓친" 것이므로 dueAt을 우선한다.
+ */
+export function getMissedBaseDate(todo: {
+  startAt: string | null;
+  dueAt: string | null;
+}): string | null {
+  return todo.dueAt ?? todo.startAt ?? null;
+}
+
+/**
+ * 기준 날짜(dueAt ?? startAt)의 로컬 날짜가 오늘보다 이전인지만 본다(상태는 보지 않음).
+ * 저장값은 UTC Z 문자열이므로 split("T")가 아니라 getDaysLeft(로컬 자정 기준)로 비교한다.
+ */
+export function isPastDateTodo(
+  todo: { startAt: string | null; dueAt: string | null },
+  now: Date = new Date(),
+): boolean {
+  const base = getMissedBaseDate(todo);
+  if (!base) return false;
+  return getDaysLeft(base, now) < 0;
+}
+
+/** 완료·보관(overdueArchived)되지 않았고 날짜가 지난 todo = 놓친 일. */
+export function isTodoMissed(
+  todo: {
+    status: "todo" | "doing" | "done";
+    startAt: string | null;
+    dueAt: string | null;
+    overdueArchived?: boolean;
+  },
+  now: Date = new Date(),
+): boolean {
+  return todo.status !== "done" && !todo.overdueArchived && isPastDateTodo(todo, now);
+}
+
+/** 기준 날짜와 오늘의 차이를 "어제"(1일) / "N일 전"으로 표시한다. */
+export function getMissedLabel(
+  todo: { startAt: string | null; dueAt: string | null },
+  now: Date = new Date(),
+): string {
+  const base = getMissedBaseDate(todo);
+  if (!base) return "";
+  const days = -getDaysLeft(base, now);
+  return days === 1 ? "어제" : `${days}일 전`;
+}
+
 export function getDueBadgeLabel(daysLeft: number): string {
   if (daysLeft < 0) return `${Math.abs(daysLeft)}일 초과`;
   if (daysLeft === 0) return "D-day";
