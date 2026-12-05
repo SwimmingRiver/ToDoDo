@@ -407,6 +407,17 @@ const TodoForm = ({ todo, parentId, initialDueAt, initialStartAt, onClose, onSub
           </span>
         )}
 
+        {/* 날짜는 "더보기" 밖에 둔다: 오늘 화면의 놓친 일·빠른 입력이 시작일 중심이라 바로 보여야 한다. */}
+        <InputLabel htmlFor="todo-start-at">시작일시</InputLabel>
+        <Input id="todo-start-at" type="datetime-local" {...register("startAt")} />
+
+        {!hideDueAt && (
+          <>
+            <InputLabel htmlFor="todo-due-at">마감일시</InputLabel>
+            <Input id="todo-due-at" type="datetime-local" {...register("dueAt")} />
+          </>
+        )}
+
         <DetailSection $isOpen={showMore}>
           <DetailContent>
             <InputLabel>설명</InputLabel>
@@ -428,16 +439,6 @@ const TodoForm = ({ todo, parentId, initialDueAt, initialStartAt, onClose, onSub
               <option value="medium">보통</option>
               <option value="high">높음</option>
             </Select>
-
-            <InputLabel>시작일시</InputLabel>
-            <Input type="datetime-local" {...register("startAt")} />
-
-            {!hideDueAt && (
-              <>
-                <InputLabel>마감일시</InputLabel>
-                <Input type="datetime-local" {...register("dueAt")} />
-              </>
-            )}
 
             <InputLabel htmlFor="todo-reminder">마감 알림</InputLabel>
             <Select

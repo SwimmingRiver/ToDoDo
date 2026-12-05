@@ -125,6 +125,17 @@ describe("TodoForm 기본 렌더링과 유효성 검사", () => {
     expect(screen.getByText("간단히")).toBeInTheDocument();
   });
 
+  it("더보기를 누르지 않아도 시작일시·마감일시 입력이 접히는 영역 밖에 있다", () => {
+    renderForm();
+
+    const startAt = screen.getByLabelText("시작일시");
+    const dueAt = screen.getByLabelText("마감일시");
+    // 설명 textarea의 부모가 접히는 DetailContent다. 날짜 칸이 그 안에 있으면 접힌다.
+    const detailContent = screen.getByPlaceholderText("상세 설명을 입력하세요").parentElement!;
+    expect(detailContent.contains(startAt)).toBe(false);
+    expect(detailContent.contains(dueAt)).toBe(false);
+  });
+
   it("설명이 최대 길이를 넘으면 에러 메시지가 뜨고 더보기 섹션이 자동으로 열린다", async () => {
     renderForm();
 
