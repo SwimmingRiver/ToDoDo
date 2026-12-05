@@ -1,11 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { DEFAULT_ENTITLEMENT, type Entitlement } from "@/features/entitlement/types";
 
 let entitlement: Entitlement | undefined = DEFAULT_ENTITLEMENT;
 vi.mock("@/features/entitlement/hooks/useEntitlement", () => ({
   useEntitlement: () => ({ data: entitlement, isLoading: entitlement === undefined }),
 }));
+
+// 환불 정책 링크(Link) 때문에 라우터가 필요하다. 실제 앱에서도 이 화면은 항상 라우터 안에 있다.
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 const checkout = { phase: "idle" as string, start: vi.fn() };
 const trial = { mutate: vi.fn(), isPending: false };
@@ -51,6 +56,13 @@ describe("PremiumPage", () => {
     expect(trial.mutate).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "바로 구독하기" }));
     expect(checkout.start).toHaveBeenCalled();
+  });
+
+  it("결제 전에 체험 후 자동 결제 없음과 해지·환불 안내를 보여준다", () => {
+    render(<PremiumPage />);
+    expect(screen.getByText(/체험이 끝나도 자동으로 결제되지 않아요/)).toBeInTheDocument();
+    expect(screen.getByText(/결제 후 14일 이내 전액 환불/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "환불 정책" })).toHaveAttribute("href", "/refund");
   });
 
   it("체험을 썼으면 체험 버튼이 없다", () => {

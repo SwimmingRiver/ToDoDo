@@ -186,6 +186,10 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
   const deleteTargetTodo = deleteTargetId
     ? todos.find((t) => t.id === deleteTargetId)
     : null;
+  // 루트 삭제는 하위 할 일도 함께 지운다(todoApi.deleteTodo). 되돌릴 수 없으니 확인 창에서 미리 알린다(앱 상세와 같은 취지).
+  const deleteTargetChildCount = deleteTargetId
+    ? todos.filter((t) => t.parentId === deleteTargetId).length
+    : 0;
 
   return (
     <TodoListContainer>
@@ -218,7 +222,9 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         message={
           deleteTargetTodo?.recurrenceId
             ? `"${deleteTargetTodo?.title ?? ""}"은(는) 반복 일정입니다.\n\n삭제하면 이 반복 시리즈의 모든 일정이 함께 삭제됩니다.`
-            : `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제하시겠습니까?`
+            : deleteTargetChildCount > 0
+              ? `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제하시겠습니까?\n\n하위 할 일 ${deleteTargetChildCount}개도 함께 삭제되며, 되돌릴 수 없습니다.`
+              : `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제하시겠습니까?\n\n삭제하면 되돌릴 수 없습니다.`
         }
         confirmText="삭제"
         cancelText="취소"

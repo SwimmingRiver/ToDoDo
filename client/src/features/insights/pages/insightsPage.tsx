@@ -14,6 +14,7 @@ import {
   StatusBreakdownCard,
 } from "../components";
 import { PageContainer, InsightsBody, SecondaryGrid } from "./insightsPage.styles";
+import { PREMIUM_TRIAL_HINT } from "@/features/billing/config";
 
 const InsightsPage = () => {
   const { isPremium, isLoading: isEntitlementLoading } = useIsPremium();
@@ -71,7 +72,7 @@ const InsightsPage = () => {
           fallback={
             <PremiumLockedNotice
               title="완료 통계는 프리미엄 기능입니다"
-              description="완료율, 연속 달성일, 우선순위별 분포 등 나만의 생산성 인사이트를 확인하려면 프리미엄 구독이 필요합니다"
+              description={`완료율, 연속 달성일, 우선순위별 분포 등 나만의 생산성 인사이트를 확인하려면 프리미엄 구독이 필요합니다.${PREMIUM_TRIAL_HINT}`}
               ctaLabel={premiumCta.ctaLabel}
               onCtaClick={premiumCta.onCtaClick}
             />

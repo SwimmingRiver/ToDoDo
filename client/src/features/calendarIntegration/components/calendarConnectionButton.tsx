@@ -11,6 +11,7 @@ import {
 import { auth } from "@/shared/lib/firebase";
 import { loadSnapshot, findOrphanGoogleEventIds } from "../hooks/syncSnapshot";
 import { Wrapper, ConnectButton, DisconnectButton, RevokedNotice } from "./calendarConnectionButton.styles";
+import { PREMIUM_TRIAL_HINT } from "@/features/billing/config";
 
 const CalendarConnectionButton = () => {
   const { isPremium, isLoading: isEntitlementLoading } = useIsPremium();
@@ -92,7 +93,7 @@ const CalendarConnectionButton = () => {
           <PremiumLockedNotice
             compact
             title="구글 캘린더 연동 (프리미엄)"
-            description="할 일을 구글 캘린더에 동기화하려면 프리미엄 구독이 필요합니다"
+            description={`할 일을 구글 캘린더로 보내려면 프리미엄 구독이 필요합니다.${PREMIUM_TRIAL_HINT}`}
             ctaLabel={premiumCta.ctaLabel}
             onCtaClick={premiumCta.onCtaClick}
           />

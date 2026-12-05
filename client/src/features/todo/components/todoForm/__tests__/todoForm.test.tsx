@@ -206,7 +206,7 @@ describe("TodoForm 기존 할 일 수정", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("반복 시리즈였던 할 일을 수정하면 먼저 확인 모달을 띄우고, '전체 적용'을 눌러야 실제로 반영된다", async () => {
+  it("반복 시리즈였던 할 일을 수정하면 먼저 확인 모달을 띄우고, '이후 일정에 적용'을 눌러야 실제로 반영된다", async () => {
     const user = setupUser();
     const recurringTodo = makeTodo({
       recurrence: { type: "daily", endType: "indefinite" },
@@ -223,7 +223,7 @@ describe("TodoForm 기존 할 일 수정", () => {
       screen.getByText("이 변경은 이 일정과 이후 일정에 적용됩니다.", { exact: false }),
     ).toHaveTextContent("이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다.");
 
-    await user.click(screen.getByText("전체 적용"));
+    await user.click(screen.getByText("이후 일정에 적용"));
 
     expect(mockTodo.useEditRecurringSeries.mutate).toHaveBeenCalledTimes(1);
     expect(await screen.findByText("수정 완료")).toBeInTheDocument();
@@ -450,7 +450,7 @@ describe("반복 회차 수정 시 시리즈 종료 조건", () => {
     await user.type(title, "바뀐 제목");
     fireEvent.submit(title.closest("form")!);
 
-    await user.click(await screen.findByText("전체 적용"));
+    await user.click(await screen.findByText("이후 일정에 적용"));
 
     expect(mockTodo.useEditRecurringSeries.mutate).toHaveBeenCalledTimes(1);
     const payload = mockTodo.useEditRecurringSeries.mutate.mock.calls[0][0] as Todo;
@@ -470,7 +470,7 @@ describe("반복 회차 수정 시 시리즈 종료 조건", () => {
     });
 
     fireEvent.submit(screen.getByDisplayValue("기존 할 일").closest("form")!);
-    await user.click(await screen.findByText("전체 적용"));
+    await user.click(await screen.findByText("이후 일정에 적용"));
 
     const payload = mockTodo.useEditRecurringSeries.mutate.mock.calls[0][0] as Todo;
     expect(payload.recurrence).toEqual({
@@ -545,7 +545,7 @@ describe("반복 종료 컨트롤과 만료일시 숨김", () => {
 
     await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
     expect(dueAtInput()).toBeNull();
-    expect(screen.queryByText("만료일시")).not.toBeInTheDocument();
+    expect(screen.queryByText("마감일시")).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
     expect((dueAtInput() as HTMLInputElement).value).toBe("2026-07-20T18:00");
@@ -609,7 +609,7 @@ describe("반복 종료 컨트롤과 만료일시 숨김", () => {
       await user.clear(title);
       await user.type(title, "바뀐 제목");
       fireEvent.submit(title.closest("form")!);
-      await user.click(await screen.findByText("전체 적용"));
+      await user.click(await screen.findByText("이후 일정에 적용"));
 
       const payload = mockTodo.useEditRecurringSeries.mutate.mock.calls[0][0] as Todo;
       expect(payload.recurrence).toMatchObject({ endType: "untilDate", endDate: "2026-12-31" });
@@ -621,7 +621,7 @@ describe("반복 종료 컨트롤과 만료일시 숨김", () => {
       await user.click(screen.getByText("더보기"));
       fireEvent.change(screen.getByLabelText("반복 종료일"), { target: { value: "2027-01-31" } });
       fireEvent.submit(screen.getByDisplayValue("기존 할 일").closest("form")!);
-      await user.click(await screen.findByText("전체 적용"));
+      await user.click(await screen.findByText("이후 일정에 적용"));
 
       const payload = mockTodo.useEditRecurringSeries.mutate.mock.calls[0][0] as Todo;
       expect(payload.recurrence).toMatchObject({ endType: "untilDate", endDate: "2027-01-31" });
@@ -643,7 +643,7 @@ describe("반복 종료 컨트롤과 만료일시 숨김", () => {
 
       fireEvent.submit(screen.getByDisplayValue("기존 할 일").closest("form")!);
       expect(await screen.findByText("종료일을 선택해주세요", { selector: "div,p,span" })).toBeInTheDocument();
-      expect(screen.queryByText("전체 적용")).not.toBeInTheDocument();
+      expect(screen.queryByText("이후 일정에 적용")).not.toBeInTheDocument();
       expect(mockTodo.useEditRecurringSeries.mutate).not.toHaveBeenCalled();
     });
   });

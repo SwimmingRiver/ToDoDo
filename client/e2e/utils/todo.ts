@@ -13,7 +13,7 @@ export function todayDateTimeLocal(): string {
 
 interface CreateTodoOptions {
   title: string
-  /** true면 "더보기"를 펼쳐 만료일시를 오늘 정오로 채운다(Today/캘린더 화면 노출용). */
+  /** true면 "더보기"를 펼쳐 마감일시를 오늘 정오로 채운다(Today/캘린더 화면 노출용). */
   dueToday?: boolean
 }
 
@@ -32,7 +32,7 @@ export async function createTodo(page: Page, { title, dueToday }: CreateTodoOpti
 
   if (dueToday) {
     await page.getByRole('button', { name: '더보기' }).click()
-    // 폼 순서상 시작일시(0) 다음이 만료일시(1)인 datetime-local 입력이다.
+    // 폼 순서상 시작일시(0) 다음이 마감일시(1)인 datetime-local 입력이다.
     const dueAtInput = page.locator('input[type="datetime-local"]').nth(1)
     await dueAtInput.fill(todayDateTimeLocal())
   }

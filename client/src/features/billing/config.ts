@@ -12,6 +12,13 @@ export const PADDLE_ENV: "sandbox" | "production" =
 /** 표시용. 실제 청구 금액은 billing-proxy의 PADDLE_PRICE_ID가 정한다 — Paddle 가격을 바꾸면 함께 바꾼다. */
 export const PREMIUM_MONTHLY_PRICE_LABEL = "월 4,900원";
 
+/**
+ * 잠금 안내(AI 플랜·캘린더 연동·통계) 끝에 붙이는 체험 안내. 기능을 눌러 본 순간이 관심이 가장 높을 때라
+ * 무료 체험을 알린다. 잠금 화면은 체험을 이미 썼는지 모르므로 "처음이라면"으로 조건을 밝히고,
+ * 결제가 꺼진 빌드(체험·결제 진입점 없음)에서는 붙이지 않는다.
+ */
+export const PREMIUM_TRIAL_HINT = BILLING_ENABLED ? " 처음이라면 7일 동안 무료로 써 볼 수 있어요." : "";
+
 /** 표시용 AI 플랜 하루 생성 한도. 실제 한도는 ai-proxy/wrangler.toml의 DAILY_LIMIT가 정한다 — 바꾸면 함께 바꾼다(테스트가 어긋남을 잡는다). */
 export const AI_PLAN_DAILY_LIMIT = 20;
 

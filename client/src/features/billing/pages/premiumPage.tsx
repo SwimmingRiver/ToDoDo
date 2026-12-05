@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEntitlement } from "@/features/entitlement/hooks/useEntitlement";
 import { DEFAULT_ENTITLEMENT } from "@/features/entitlement/types";
 import { PREMIUM_BENEFITS, PREMIUM_MONTHLY_PRICE_LABEL } from "../config";
@@ -55,7 +56,13 @@ const PremiumPage = () => {
                 구독하기
               </PrimaryButton>
             )}
-            {view.canTrial && <HintText>체험은 카드 등록 없이 계정당 한 번 쓸 수 있어요</HintText>}
+            {view.canTrial && (
+              <HintText>체험은 카드 등록 없이 계정당 한 번 쓸 수 있어요. 체험이 끝나도 자동으로 결제되지 않아요</HintText>
+            )}
+            {/* 결제를 결정하는 화면이라 랜딩 요금제의 해지·환불 안내를 같은 말로 둔다. */}
+            <HintText>
+              부가세 포함 · 언제든 해지할 수 있어요 · 결제 후 14일 이내 전액 환불 (<Link to="/refund">환불 정책</Link>)
+            </HintText>
           </Actions>
         );
       case "trialing":
@@ -64,6 +71,7 @@ const PremiumPage = () => {
             <StatusText>
               {formatMonthDay(view.until)}까지 체험 중 ({view.daysLeft}일 남음)
             </StatusText>
+            <HintText>체험이 끝나면 무료로 돌아가요. 구독하지 않으면 결제되지 않아요</HintText>
             <PrimaryButton type="button" disabled={busy} onClick={() => void checkout.start()}>
               구독하기
             </PrimaryButton>
