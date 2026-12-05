@@ -12,10 +12,9 @@ interface MissedSectionProps {
   todos: Todo[];
   selectedDate: string;
   onToggleDone: (todo: Todo) => void;
-  onOpen: (todo: Todo) => void;
 }
 
-const MissedSection = ({ todos, selectedDate, onToggleDone, onOpen }: MissedSectionProps) => {
+const MissedSection = ({ todos, selectedDate, onToggleDone }: MissedSectionProps) => {
   const [expanded, setExpanded] = useState(false);
 
   if (todos.length === 0) return null;
@@ -33,7 +32,6 @@ const MissedSection = ({ todos, selectedDate, onToggleDone, onOpen }: MissedSect
             todo={todo}
             selectedDate={selectedDate}
             onToggleDone={onToggleDone}
-            onItemClick={onOpen}
             trailingLabel={getMissedLabel(todo, now)}
           />
         ))}

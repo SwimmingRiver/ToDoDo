@@ -30,6 +30,7 @@ const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
     if (isEmpty || inFlightRef.current || createTodo.isPending) return;
 
     inFlightRef.current = true;
+    const submitted = title;
     createTodo.mutate(
       {
         title: title.trim(),
@@ -40,7 +41,8 @@ const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
       } as Todo,
       {
         // 입력 흐름을 끊지 않도록 성공 토스트는 띄우지 않고, 칸만 비운 채 포커스를 유지한다.
-        onSuccess: () => setTitle(""),
+        // 저장 중에 다음 제목을 치기 시작했다면 그 입력은 지우지 않는다.
+        onSuccess: () => setTitle((current) => (current === submitted ? "" : current)),
         onError: () => toast.error("추가 실패", "할 일을 추가하지 못했어요. 다시 시도해 주세요"),
         onSettled: () => {
           inFlightRef.current = false;

@@ -1,6 +1,5 @@
 import { useState, useCallback } from "react";
 import { Sun, Plus } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { useTodayTodos } from "../hooks/useTodayTodos";
 import { useGetTodos } from "@/features/todo/hooks";
 import { formatTodayLabel } from "@/shared/utils/formatToday";
@@ -16,7 +15,6 @@ import TodayTodoItem from "../components/todayTodoItem";
 import { TodayContainer, TodayBody, List, Fab } from "./todayPage.styles";
 
 const TodayPage = () => {
-  const navigate = useNavigate();
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
   const [windowStart, setWindowStart] = useState(() => toDateKey(new Date()));
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -98,7 +96,6 @@ const TodayPage = () => {
               todos={missedTodos}
               selectedDate={selectedDate}
               onToggleDone={toggleDone}
-              onOpen={(todo) => navigate(`/todo/${todo.id}`)}
             />
 
             {inProgressTodos.length > 0 && (

@@ -61,6 +61,14 @@ describe('TodayTodoItem 컴포넌트', () => {
     expect(screen.queryByLabelText('반복 할 일')).not.toBeInTheDocument()
   })
 
+  it('trailingLabel이 있으면 그 문구를 보여 주고 빨간 초과 배지는 그리지 않는다', () => {
+    const missed = makeTodo({ dueAt: '2026-06-12T09:00:00.000Z' })
+    renderWithRouter(<TodayTodoItem todo={missed} onToggleDone={vi.fn()} trailingLabel="2일 전" />)
+
+    expect(screen.getByText('2일 전')).toBeInTheDocument()
+    expect(screen.queryByText(/초과|지남/)).not.toBeInTheDocument()
+  })
+
   it('제목과 완료 체크박스, overdue 배지가 정상적으로 렌더링되어야 한다', () => {
     const overdueTodo = makeTodo({
       title: '기한 초과 할 일',

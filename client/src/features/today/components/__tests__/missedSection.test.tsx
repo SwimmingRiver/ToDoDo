@@ -29,7 +29,6 @@ const renderSection = (todos: Todo[]) =>
         todos={todos}
         selectedDate="2026-07-31"
         onToggleDone={vi.fn()}
-        onOpen={vi.fn()}
       />
     </MemoryRouter>,
   )

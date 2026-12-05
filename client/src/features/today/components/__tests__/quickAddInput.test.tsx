@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import { setupUser } from "@/test/setupUser";
 import { parseLocalDateOnly } from "@/shared/utils/date";
 import QuickAddInput from "../quickAddInput";
@@ -87,5 +87,25 @@ describe("QuickAddInput", () => {
 
     expect(input).toHaveValue("장보기");
     expect(toastError).toHaveBeenCalledWith("추가 실패", "할 일을 추가하지 못했어요. 다시 시도해 주세요");
+  });
+
+  it("저장 중에 다음 제목을 치기 시작했다면 성공해도 그 입력을 지우지 않는다", async () => {
+    let options: MutateOptions | undefined;
+    mutate.mockImplementation((_todo: unknown, o?: MutateOptions) => {
+      options = o;
+    });
+    const user = setupUser();
+    render(<QuickAddInput dateKey={DATE_KEY} />);
+    const input = screen.getByLabelText("빠른 할 일 추가");
+
+    await user.type(input, "장보기{Enter}");
+    await user.clear(input);
+    await user.type(input, "세탁");
+    act(() => {
+      options?.onSuccess?.();
+      options?.onSettled?.();
+    });
+
+    expect(input).toHaveValue("세탁");
   });
 });
