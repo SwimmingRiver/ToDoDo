@@ -149,7 +149,7 @@ describe('TodayPage 컴포넌트', () => {
 
     renderPage()
 
-    expect(screen.getByText('새 할일')).toBeInTheDocument()
+    expect(screen.getByText('할 일 추가')).toBeInTheDocument()
   })
 
   it('할 일이 있어도 하단 고정 추가 버튼이 계속 노출되어야 한다', () => {
@@ -161,7 +161,7 @@ describe('TodayPage 컴포넌트', () => {
     renderPage()
 
     expect(screen.getByText('진행 중 할 일')).toBeInTheDocument()
-    expect(screen.getByText('새 할일')).toBeInTheDocument()
+    expect(screen.getByText('할 일 추가')).toBeInTheDocument()
   })
 
   it('로딩 중에도 하단 고정 추가 버튼은 노출되어야 한다', () => {
@@ -171,7 +171,7 @@ describe('TodayPage 컴포넌트', () => {
 
     renderPage()
 
-    expect(screen.getByText('새 할일')).toBeInTheDocument()
+    expect(screen.getByText('할 일 추가')).toBeInTheDocument()
   })
 
   it('에러 상태에서도 하단 고정 추가 버튼은 노출되어야 한다', () => {
@@ -181,14 +181,14 @@ describe('TodayPage 컴포넌트', () => {
 
     renderPage()
 
-    expect(screen.getByText('새 할일')).toBeInTheDocument()
+    expect(screen.getByText('할 일 추가')).toBeInTheDocument()
   })
 
   it('하단 고정 추가 버튼 클릭 시 할 일 추가 모달이 열려야 한다', () => {
     vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
 
     renderPage()
-    fireEvent.click(screen.getByText('새 할일'))
+    fireEvent.click(screen.getByText('할 일 추가'))
 
     expect(screen.getByText('할 일 폼')).toBeInTheDocument()
   })
@@ -197,7 +197,7 @@ describe('TodayPage 컴포넌트', () => {
     vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
 
     renderPage()
-    fireEvent.click(screen.getByText('새 할일'))
+    fireEvent.click(screen.getByText('할 일 추가'))
 
     expect(screen.getByText('초기 마감일: 2026-07-31T00:00')).toBeInTheDocument()
   })
@@ -207,7 +207,7 @@ describe('TodayPage 컴포넌트', () => {
 
     renderPage()
     fireEvent.click(screen.getByLabelText('8월 1일 토요일, 일정 없음'))
-    fireEvent.click(screen.getByText('새 할일'))
+    fireEvent.click(screen.getByText('할 일 추가'))
 
     expect(screen.getByText('초기 마감일: 2026-08-01T00:00')).toBeInTheDocument()
   })
@@ -216,7 +216,7 @@ describe('TodayPage 컴포넌트', () => {
     vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
 
     renderPage()
-    fireEvent.click(screen.getByText('새 할일'))
+    fireEvent.click(screen.getByText('할 일 추가'))
     expect(screen.getByText('할 일 폼')).toBeInTheDocument()
 
     fireEvent.click(screen.getByText('폼 닫기'))

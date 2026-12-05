@@ -332,15 +332,16 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
       </ListWrapper>
 
       {tab === "active" && (
+        // 순서·이름은 앱 목록 화면(TodoListScreen)과 같다: 보조(AI) 왼쪽, 주 동작(추가) 오른쪽.
         <AddButtonRow>
-          <AddButton onClick={() => setIsOpen(true)}>
-            <Plus size={16} />
-            새 할일
-          </AddButton>
           <AiPlanButton onClick={() => setIsAiPlanOpen(true)}>
             <Sparkles size={16} aria-hidden="true" />
             AI로 계획
           </AiPlanButton>
+          <AddButton onClick={() => setIsOpen(true)}>
+            <Plus size={16} />
+            할 일 추가
+          </AddButton>
         </AddButtonRow>
       )}
       {isAiPlanOpen && (

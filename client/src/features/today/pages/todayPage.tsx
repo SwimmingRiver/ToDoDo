@@ -121,7 +121,7 @@ const TodayPage = () => {
 
       <Fab onClick={() => setIsAddOpen(true)}>
         <Plus size={16} aria-hidden="true" />
-        새 할일
+        할 일 추가
       </Fab>
 
       <Modal

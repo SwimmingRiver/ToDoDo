@@ -489,16 +489,23 @@ describe('TodoList', () => {
       expect(getDocs).toHaveBeenCalledTimes(1)
     })
 
+    it('하단 버튼은 앱과 같은 순서다: AI로 계획(보조) 다음에 할 일 추가(주 동작)', () => {
+      renderWithClient([makeTodo()])
+      const ai = screen.getByRole('button', { name: 'AI로 계획' })
+      const add = screen.getByRole('button', { name: '할 일 추가' })
+      expect(ai.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('완료 탭에서는 새 할 일·AI 버튼이 없고 검색창·칩은 그대로 있다', async () => {
       const user = setupUser()
       renderWithClient([makeTodo()])
-      expect(screen.getByRole('button', { name: /새 할일/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '할 일 추가' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'AI로 계획' })).toBeInTheDocument()
 
       await user.click(screen.getByRole('tab', { name: '완료' }))
 
       expect(screen.getByRole('tab', { name: '완료' })).toHaveAttribute('aria-selected', 'true')
-      expect(screen.queryByRole('button', { name: /새 할일/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '할 일 추가' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'AI로 계획' })).not.toBeInTheDocument()
       expect(screen.getByPlaceholderText('할 일 검색...')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '높음' })).toBeInTheDocument()
