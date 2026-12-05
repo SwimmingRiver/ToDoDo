@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
 import { useCreateTodo } from "../../../hooks/useCreateTodo";
 import { useTodos } from "../../../hooks/useTodos";
 import { parseLocalDateOnly } from "../../utils/dateRange";
@@ -27,7 +27,13 @@ export const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
 
   const handleSubmit = () => {
     const trimmed = title.trim();
-    if (!trimmed || inFlightRef.current || isPending) return;
+    // 제출해도 키보드가 안 닫히는 설정이라, 빈 칸에서 완료를 누르면 직접 닫아 준다.
+    // 빈 날은 EmptyState가 목록을 대신해 달리 키보드를 닫을 방법이 없고 탭바·FAB를 가린다.
+    if (!trimmed) {
+      Keyboard.dismiss();
+      return;
+    }
+    if (inFlightRef.current || isPending) return;
 
     inFlightRef.current = true;
     setError(null);
@@ -47,7 +53,7 @@ export const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
         order,
       },
       {
-        // 입력 흐름을 끊지 않도록 칸만 비우고 포커스를 유지한다(blurOnSubmit=false).
+        // 입력 흐름을 끊지 않도록 칸만 비우고 포커스를 유지한다(submitBehavior="submit").
         // 저장 중에 다음 제목을 치기 시작했다면 그 입력은 지우지 않는다.
         onSuccess: () => setTitle((current) => (current === submitted ? "" : current)),
         onError: () => setError(ERROR_MESSAGE),
@@ -68,7 +74,7 @@ export const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
         placeholderTextColor={colors.text.tertiary}
         accessibilityLabel="빠른 할 일 추가"
         returnKeyType="done"
-        blurOnSubmit={false}
+        submitBehavior="submit"
         maxLength={MAX_TITLE_LENGTH}
         style={styles.input}
       />

@@ -1,4 +1,4 @@
-import { AppState } from "react-native";
+import { AppState, Keyboard } from "react-native";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 
@@ -250,6 +250,43 @@ describe("TodayScreen", () => {
       expect(screen.getByText("할 일을 추가하지 못했어요. 다시 시도해 주세요")).toBeTruthy();
       await fireEvent(screen.getByLabelText("빠른 할 일 추가"), "submitEditing");
       expect(mockCreateMutate).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("빠른 입력 키보드 처리", () => {
+    it("빈 칸에서 완료를 누르면 키보드를 닫는다(빈 날엔 달리 닫을 곳이 없다)", async () => {
+      const dismiss = jest.spyOn(Keyboard, "dismiss");
+      mockUseTodayTodos.mockReturnValue(hookResult());
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      const input = screen.getByLabelText("빠른 할 일 추가");
+      await fireEvent.changeText(input, "   ");
+      await fireEvent(input, "submitEditing");
+      expect(dismiss).toHaveBeenCalledTimes(1);
+      expect(mockCreateMutate).not.toHaveBeenCalled();
+      dismiss.mockRestore();
+    });
+
+    it("제목이 있으면 키보드를 닫지 않고 연속 입력을 이어간다", async () => {
+      const dismiss = jest.spyOn(Keyboard, "dismiss");
+      mockUseTodayTodos.mockReturnValue(hookResult());
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      const input = screen.getByLabelText("빠른 할 일 추가");
+      await fireEvent.changeText(input, "할 일");
+      await fireEvent(input, "submitEditing");
+      expect(dismiss).not.toHaveBeenCalled();
+      expect(input.props.submitBehavior).toBe("submit");
+      dismiss.mockRestore();
+    });
+
+    it("목록은 탭을 살리고 드래그하면 키보드를 닫는다", async () => {
+      mockUseTodayTodos.mockReturnValue(hookResult({ inProgressTodos: [baseTodo], totalCount: 1 }));
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+      const list = screen.getByTestId("today-list");
+      expect(list.props.keyboardShouldPersistTaps).toBe("handled");
+      expect(list.props.keyboardDismissMode).toBe("on-drag");
     });
   });
 

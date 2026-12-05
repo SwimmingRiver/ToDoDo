@@ -106,7 +106,13 @@ export const TodayScreen = () => {
           description="여유로운 하루네요. 새로운 할 일을 추가해보세요"
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.listContent}>
+        // 연속 입력 중에도 행·체크박스 탭이 먹고(handled), 스크롤하면 키보드가 닫히게 한다.
+        <ScrollView
+          testID="today-list"
+          contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
           {missedTodos.length > 0 && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>놓친 일</Text>
