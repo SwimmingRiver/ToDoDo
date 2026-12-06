@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
 import TodoDetail from '../todoDetail'
 import type { Todo } from '../../../types/todo.type'
@@ -44,6 +45,9 @@ const mockState = vi.hoisted(() => ({
   createRecurringTodo: vi.fn(),
   /** true면 요청받은 id에 맞는 todo를 만들어 반환한다(다른 todo로 이동하는 시나리오용). */
   byId: false,
+  /** useGetTodos가 돌려줄 전체 목록(하위 할 일 렌더용). */
+  allTodos: [] as unknown[],
+  updateTodo: vi.fn(),
 }))
 
 vi.mock('../../../hooks', () => ({
@@ -68,12 +72,15 @@ vi.mock('../../../hooks', () => ({
         }
       : mockState.todo,
   }),
-  useUpdateTodo: () => ({ mutate: vi.fn() }),
+  useUpdateTodo: () => ({ mutate: mockState.updateTodo }),
   useCreateRecurringTodo: () => ({ mutate: mockState.createRecurringTodo }),
   useEditRecurringSeries: () => ({ mutate: mockState.editRecurringSeries, isPending: false }),
   useDeleteTodo: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteRecurringSeries: () => ({ mutate: vi.fn(), isPending: false }),
-  useGetTodos: () => ({ data: [] }),
+  useGetTodos: () => ({ data: mockState.allTodos }),
+  // 하위 카드 "편집"이 여는 TodoForm 모달용
+  useCreateTodo: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateChildTodo: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
 /**
@@ -96,6 +103,8 @@ const renderDetail = () => render(detailUi())
 beforeEach(() => {
   mockState.todo = makeTodo()
   mockState.byId = false
+  mockState.allTodos = []
+  mockState.updateTodo.mockReset()
   mockState.editRecurringSeries.mockReset()
   mockState.createRecurringTodo.mockReset()
 })
@@ -367,5 +376,57 @@ describe('반복 종료 컨트롤과 마감일시 숨김', () => {
     expect(await screen.findByText('입력 확인')).toBeInTheDocument()
     expect(screen.queryByText('이후 일정에 적용')).not.toBeInTheDocument()
     expect(mockState.editRecurringSeries).not.toHaveBeenCalled()
+  })
+})
+
+describe('하위 할 일 카드의 버튼은 상세 폼을 제출하지 않는다', () => {
+  // 하위 카드는 상세 <form> 안에 렌더된다. 카드 버튼에 type이 없으면 기본값 submit이라
+  // 상태 배지 클릭이 곧 상위 할 일 "저장"이 되던 버그의 회귀 테스트.
+  beforeEach(() => {
+    mockState.allTodos = [
+      makeTodo({ id: 'child-1', title: '하위 할 일', parentId: 'todo-1', description: '' }),
+    ]
+  })
+
+  // 하위 카드 "편집"이 여는 TodoForm이 React Query 훅(알림 기본값)을 쓴다.
+  const renderWithQuery = () =>
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        {detailUi()}
+      </QueryClientProvider>,
+    )
+
+  const watchSubmit = () => {
+    const form = screen.getByPlaceholderText('할 일 제목').closest('form')!
+    const onSubmit = vi.fn((e: Event) => e.preventDefault())
+    form.addEventListener('submit', onSubmit)
+    return onSubmit
+  }
+
+  it('상태 배지를 눌러 상태를 바꾸면 폼은 제출되지 않고 하위 할 일만 바뀐다', async () => {
+    const user = setupUser()
+    renderWithQuery()
+    const onSubmit = watchSubmit()
+
+    await user.click(screen.getByRole('button', { name: '상태 변경' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: /진행 중/ }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(mockState.updateTodo).toHaveBeenCalledTimes(1)
+    expect(mockState.updateTodo.mock.calls[0][0]).toMatchObject({ id: 'child-1', status: 'doing' })
+  })
+
+  it('편집·삭제 버튼도 폼을 제출하지 않는다', async () => {
+    const user = setupUser()
+    renderWithQuery()
+    const onSubmit = watchSubmit()
+
+    // 푸터의 "할 일 삭제"(폼 밖)와 구분하려고 폼 안으로 범위를 좁힌다.
+    const form = within(screen.getByPlaceholderText('할 일 제목').closest('form')!)
+    await user.click(form.getByRole('button', { name: '할 일 편집' }))
+    await user.click(form.getByRole('button', { name: '할 일 삭제' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(mockState.updateTodo).not.toHaveBeenCalled()
   })
 })
