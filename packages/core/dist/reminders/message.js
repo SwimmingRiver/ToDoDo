@@ -17,6 +17,14 @@ export const REMINDER_SITUATION_LINES = {
     inProgress: ["하고 있는 거 알아요. 마무리만 남았어요!", "잘하고 있어요. 이제 끝내러 가 봐요!"],
     notStarted: ["이거 잊으신 건 아니죠?", "슬슬 시작해 볼까요?", "도도가 살짝 알려 드려요. 시작해 볼까요?"],
 };
+/**
+ * 시점 문구와 붙으면 앞뒤가 안 맞는 후보(12-06 사용자 확정). 정각에 "시작해 볼까요?",
+ * 하루 전에 "오늘 끝내 봐요!"는 어색하므로 그 시점에서만 뺀다.
+ */
+const EXCLUDED_LINES_BY_OFFSET = {
+    0: ["슬슬 시작해 볼까요?", "도도가 살짝 알려 드려요. 시작해 볼까요?"],
+    1440: ["{days}일 동안 함께한 일이에요. 오늘 끝내 봐요!"],
+};
 const DAY_MS = 24 * 60 * 60000;
 /** 시작(없으면 생성)부터 마감까지 일수. 날짜를 모르거나 시작이 마감보다 뒤면 null. ms 차이라 타임존과 무관하다. */
 const taskDays = (input) => {
@@ -52,7 +60,8 @@ export const buildReminderMessage = (args) => {
     const timing = reminderBody(args.offset);
     if (args.situation === "none")
         return timing;
-    const lines = REMINDER_SITUATION_LINES[args.situation];
+    const excluded = EXCLUDED_LINES_BY_OFFSET[args.offset] ?? [];
+    const lines = REMINDER_SITUATION_LINES[args.situation].filter((line) => !excluded.includes(line));
     const line = lines[hash(args.seed) % lines.length].replace("{days}", String(args.days ?? ""));
     return `${line} ${timing}`;
 };

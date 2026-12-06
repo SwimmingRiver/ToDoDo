@@ -5,6 +5,7 @@ import {
   classifyReminderSituation,
   type SituationInput,
 } from "../message";
+import { REMINDER_OFFSETS, reminderBody } from "../index";
 
 const DAY = 24 * 60 * 60_000;
 const BASE = Date.parse("2026-10-01T09:00:00.000Z");
@@ -101,6 +102,38 @@ describe("buildReminderMessage", () => {
       expect(body).toContain("10일");
       expect(body).not.toContain("{");
     }
+  });
+
+  it("정각 알림의 시작 전 문구는 \"이거 잊으신 건 아니죠?\"만 쓴다", () => {
+    for (let i = 0; i < 30; i++) {
+      expect(buildReminderMessage({ situation: "notStarted", days: null, offset: 0, seed: `t${i}:1` })).toBe(
+        "이거 잊으신 건 아니죠? 지금 마감이에요",
+      );
+    }
+  });
+
+  it("하루 전 알림에는 \"오늘 끝내 봐요!\" 문구를 쓰지 않는다", () => {
+    for (let i = 0; i < 30; i++) {
+      const body = buildReminderMessage({ situation: "inProgressLong", days: 10, offset: 1440, seed: `t${i}:1` });
+      expect(body).not.toContain("오늘 끝내 봐요");
+    }
+  });
+
+  it("모든 상황·시점 조합에서 문구가 비지 않는다", () => {
+    for (const situation of Object.keys(REMINDER_SITUATION_LINES) as (keyof typeof REMINDER_SITUATION_LINES)[]) {
+      for (const offset of REMINDER_OFFSETS) {
+        const body = buildReminderMessage({ situation, days: 10, offset, seed: "t1:1" });
+        expect(body).not.toContain("undefined");
+        expect(body.length).toBeGreaterThan(reminderBody(offset).length + 1);
+      }
+    }
+  });
+
+  it("다른 시점에서는 빠진 후보도 여전히 쓴다", () => {
+    const bodies = new Set(
+      Array.from({ length: 30 }, (_, i) => buildReminderMessage({ situation: "notStarted", days: null, offset: 30, seed: `t${i}:1` })),
+    );
+    expect([...bodies].some((b) => b.includes("시작해 볼까요?"))).toBe(true);
   });
 
   it("같은 seed면 같은 문구, seed가 다르면 여러 문구가 고루 나온다", () => {
