@@ -1,4 +1,4 @@
-// client/src/features/todo/utils/projectUtils.ts를 로직 변경 없이 그대로 포팅한 것.
+// client/src/features/todo/utils/projectUtils.ts를 그대로 포팅한 것(#287 변경 포함).
 // (design/spec.md "projectUtils.ts" 절 참고) — 순수 함수, Todo[] 인자만 받는다.
 import type { Todo } from "@tododo/core";
 import { isTodoOverdue } from "./due";
@@ -61,28 +61,40 @@ export function getProjectProgress(allTodos: Todo[], projectId: string): number 
   return Math.round((doneCount / subtasks.length) * 100);
 }
 
-// "N개 할일 · 진행 중" 형태 정보 반환
-// statusText: 모두 done → "완료", done이 하나도 없으면 "시작 전", 그 외 "진행 중"
+/** 할 일 자기 상태의 목록 표시 문구. 웹 projectUtils OWN_STATUS_TEXT와 같다. */
+export const STATUS_TEXT: Record<Todo["status"], string> = {
+  todo: "시작 전",
+  doing: "진행 중",
+  done: "완료",
+};
+
+// "하위 할 일 N개 · 진행 중" 형태의 요약(웹 #287과 같은 규칙).
+// - 하위가 없으면 자기 상태(ownStatus)를 그대로 쓴다. 예전에는 하위가 없으면 상태와 무관하게
+//   "시작 전"을 돌려줘서, 진행 중·완료로 바꾼 할 일도 목록에서 "시작 전"으로 보였다.
+// - 하위가 있으면 모두 done → "완료", 상위나 하위 중 하나라도 손을 댔으면(doing/done) "진행 중",
+//   아무것도 시작하지 않았으면 "시작 전".
 export function getProjectSubtaskInfo(
   allTodos: Todo[],
   projectId: string,
+  ownStatus: Todo["status"] = "todo",
 ): { total: number; statusText: string } {
   const subtasks = allTodos.filter((t) => t.parentId === projectId);
   const total = subtasks.length;
 
   if (total === 0) {
-    return { total, statusText: "시작 전" };
+    return { total, statusText: STATUS_TEXT[ownStatus] };
   }
 
   const doneCount = subtasks.filter((t) => t.status === "done").length;
+  const started = ownStatus !== "todo" || subtasks.some((t) => t.status !== "todo");
 
   let statusText: string;
   if (doneCount === total) {
     statusText = "완료";
-  } else if (doneCount === 0) {
-    statusText = "시작 전";
-  } else {
+  } else if (started) {
     statusText = "진행 중";
+  } else {
+    statusText = "시작 전";
   }
 
   return { total, statusText };

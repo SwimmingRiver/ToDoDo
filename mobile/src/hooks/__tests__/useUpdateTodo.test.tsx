@@ -108,6 +108,30 @@ describe("useUpdateTodo", () => {
     expect(updateTodo).not.toHaveBeenCalled();
   });
 
+  it("실패하면 reportError로 한 번 보고한다(호출부가 따로 보고하지 않아도 되게)", async () => {
+    const { updateTodo } = await import("@tododo/core");
+    const Sentry = jest.requireMock<{ captureException: jest.Mock }>("@sentry/react-native");
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const failure = new Error("permission-denied");
+    (updateTodo as jest.Mock).mockImplementationOnce(() => Promise.reject(failure));
+    const { useUpdateTodo } = await import("../useUpdateTodo");
+
+    const client = createTestClient();
+    client.setQueryData(["todos", "u1"], []);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+
+    const { result } = await renderHook(() => useUpdateTodo(), { wrapper });
+
+    result.current.mutate({ id: "root-1", fields: { status: "doing" } });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    expect(Sentry.captureException).toHaveBeenCalledWith(failure, undefined);
+    warnSpy.mockRestore();
+  });
+
   it("does not schedule local notification", async () => {
     const Notifications = await import("expo-notifications");
     const { useUpdateTodo } = await import("../useUpdateTodo");

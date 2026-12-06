@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -54,6 +54,10 @@ const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
 ];
 
 const EMPTY_IDS: ReadonlySet<string> = new Set();
+
+// 상태 변경 실패 안내. 오류 원문(Firestore 영문 메시지 등)은 보여 주지 않는다.
+const STATUS_ERROR_TITLE = "상태를 바꾸지 못했어요";
+const STATUS_ERROR_MESSAGE = "잠시 후 다시 시도해주세요";
 
 /** "YYYY-MM" → "YYYY년 M월" */
 const formatMonth = (monthKey: string) => {
@@ -118,7 +122,7 @@ export const TodoListScreen = () => {
         todo: root,
         childTodos: allTodos.filter((todo) => todo.parentId === root.id),
         progress: getProjectProgress(allTodos, root.id),
-        subtaskInfo: getProjectSubtaskInfo(allTodos, root.id),
+        subtaskInfo: getProjectSubtaskInfo(allTodos, root.id, root.status),
         overdueInfo: getProjectOverdue(allTodos, root),
         recurringMissedCount: getRecurringMissedCount(allTodos, root),
       })),
@@ -156,10 +160,14 @@ export const TodoListScreen = () => {
 
   const handleSelectStatus = (status: Status) => {
     if (!statusSheetTodo) return;
-    updateTodoMutate({
-      id: statusSheetTodo.id,
-      fields: { status, doneAt: status === "done" ? new Date().toISOString() : null },
-    });
+    updateTodoMutate(
+      {
+        id: statusSheetTodo.id,
+        fields: { status, doneAt: status === "done" ? new Date().toISOString() : null },
+      },
+      // 보고(reportError)는 useUpdateTodo가 한다. 여기서는 사용자에게만 알린다.
+      { onError: () => Alert.alert(STATUS_ERROR_TITLE, STATUS_ERROR_MESSAGE) },
+    );
   };
 
   // 펼침 = 사용자가 직접 펼침 || (검색으로 자동 펼침 && 사용자가 접지 않음). 검색을 지우면
@@ -243,7 +251,7 @@ export const TodoListScreen = () => {
     }
     return (
       <>
-        <Text style={styles.countText}>프로젝트 {projectCards.length}개</Text>
+        <Text style={styles.countText}>할 일 {projectCards.length}개</Text>
         {projectCards.map((card) => (
           <ProjectCard
             key={card.todo.id}
@@ -288,7 +296,7 @@ export const TodoListScreen = () => {
       return (
         <EmptyState
           icon={CheckCircle2}
-          title="완료한 프로젝트가 아직 없어요"
+          title="완료한 할 일이 아직 없어요"
           description="할 일을 완료하면 여기에 월별로 모여요"
         />
       );
@@ -432,7 +440,7 @@ const styles = StyleSheet.create({
   },
   countText: {
     fontSize: 12,
-    color: colors.text.tertiary,
+    color: colors.text.secondary,
     marginBottom: spacing.xs,
   },
   footer: {
