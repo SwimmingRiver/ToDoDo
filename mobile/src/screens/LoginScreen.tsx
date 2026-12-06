@@ -40,8 +40,9 @@ const APPLE_HINT = "이전에 Google로 가입했다면 Google로 로그인해 �
 // 캘린더 연동을 켤 때 따로 묻는다. 웹과 같은 문구이고, 마지막 단어만 떨어지지 않게 문장 사이에서 나눈다.
 const PRIVACY_NOTE = "로그인할 때는 이름과 이메일만 받아요.\n메일이나 캘린더는 보지 않아요.";
 const TAGLINE = "오늘 할 일, 도도랑 가볍게 끝내요";
-// 스플래시와 같은 그림(배경 투명)이라 스플래시 → 로그인으로 도도가 이어진다.
-const DODO_IMAGE = require("../../assets/splash-icon.png");
+// 스플래시 그림(splash-icon.png)에서 부리 위 1px 선만 지운 로그인 전용 512px 사본.
+// splash-icon.png는 app.json 스플래시가 쓰므로 따로 둔다.
+const DODO_IMAGE = require("../../assets/login-dodo.png");
 const DODO_SIZE = 124;
 
 export const LoginScreen = () => {
