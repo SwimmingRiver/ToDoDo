@@ -38,7 +38,21 @@ describe("toReminderTodo", () => {
       archived: false,
       dueAt: "2026-10-01T09:00:00.000Z",
       reminderOffsetMinutes: 60,
+      startAt: null,
+      createdAt: null,
+      parentId: null,
     });
+  });
+
+  it("startAt·createdAt은 문자열(타임스탬프 포함)만 보존하고 없으면 null", () => {
+    const todo = toReminderTodo("t", {
+      ...fields,
+      startAt: { stringValue: "2026-09-21T09:00:00.000Z" },
+      createdAt: { timestampValue: "2026-09-20T00:00:00Z" },
+    });
+    expect(todo.startAt).toBe("2026-09-21T09:00:00.000Z");
+    expect(todo.createdAt).toBe("2026-09-20T00:00:00Z");
+    expect(toReminderTodo("t", { ...fields, startAt: { nullValue: null } }).startAt).toBeNull();
   });
 
   it("reminderOffsetMinutes 문자열 off와 누락을 보존한다", () => {
@@ -90,6 +104,45 @@ describe("FirestoreClient", () => {
         },
       },
     });
+  });
+
+  it("getChildProgress는 userId + parentId로 조회해 전체·완료 수를 센다", async () => {
+    const child = (id: string, status: string) => ({
+      document: { name: `projects/p1/databases/(default)/documents/todos/${id}`, fields: { ...fields, status: { stringValue: status } } },
+    });
+    const fetchFn = vi.fn().mockResolvedValue(
+      json([child("c1", "done"), child("c2", "done"), child("c3", "todo"), { readTime: "2026-10-01T00:00:00Z" }]),
+    );
+    expect(await client(fetchFn).getChildProgress("u1", "p1")).toEqual({ total: 3, done: 2 });
+    const [url, init] = fetchFn.mock.calls[0];
+    expect(url).toBe(`${BASE}:runQuery`);
+    expect(JSON.parse(init.body).structuredQuery.where.compositeFilter.filters).toEqual([
+      { fieldFilter: { field: { fieldPath: "userId" }, op: "EQUAL", value: { stringValue: "u1" } } },
+      { fieldFilter: { field: { fieldPath: "parentId" }, op: "EQUAL", value: { stringValue: "p1" } } },
+    ]);
+  });
+
+  it("getChildProgress는 끝내지 못하고 보관된 하위 할 일을 세지 않는다", async () => {
+    const child = (id: string, status: string, archived: boolean) => ({
+      document: {
+        name: `projects/p1/databases/(default)/documents/todos/${id}`,
+        fields: { ...fields, status: { stringValue: status }, archived: { booleanValue: archived } },
+      },
+    });
+    const fetchFn = vi.fn().mockResolvedValue(
+      json([child("c1", "done", false), child("c2", "done", true), child("c3", "todo", true), child("c4", "doing", true)]),
+    );
+    expect(await client(fetchFn).getChildProgress("u1", "p1")).toEqual({ total: 2, done: 2 });
+  });
+
+  it("toReminderTodo는 parentId를 문자열일 때만 보존한다", () => {
+    expect(toReminderTodo("t", { ...fields, parentId: { stringValue: "p1" } }).parentId).toBe("p1");
+    expect(toReminderTodo("t", { ...fields, parentId: { nullValue: null } }).parentId).toBeNull();
+  });
+
+  it("getChildProgress는 실패 응답이면 FirestoreError", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(json({}, 500));
+    await expect(client(fetchFn).getChildProgress("u1", "p1")).rejects.toBeInstanceOf(FirestoreError);
   });
 
   it("getTodo는 404면 null, 다른 사용자 문서면 null", async () => {

@@ -1,4 +1,4 @@
-import { reminderBody } from "@tododo/core/dist/reminders/index.js";
+import { buildReminderMessage, classifyReminderSituation, type ChildProgress } from "@tododo/core/dist/reminders/index.js";
 import type { FirestoreClient } from "./firestore";
 import type { PushMessage, SendResult } from "./fcm";
 import { computeSchedule, shouldSend, LATE_GRACE_MS, QUERY_SPAN_MS, WINDOW_MS, type ReminderTodo, type ScheduleEntry } from "./schedule";
@@ -11,7 +11,7 @@ export interface AlarmDeps {
   store: ReminderStore;
   now: () => number;
   uid: string;
-  firestore: Pick<FirestoreClient, "queryUpcomingTodos" | "getTodo" | "getReminderDefault">;
+  firestore: Pick<FirestoreClient, "queryUpcomingTodos" | "getTodo" | "getReminderDefault" | "getChildProgress">;
   sendPush: (message: PushMessage) => Promise<SendResult>;
   appUrl: string;
 }
@@ -26,6 +26,27 @@ export const REFRESH_RETRY_MS = 5_000;
  * 계속 실패하는 예약은 마감 + 유예가 지나면 버려지므로 재시도가 무한히 이어지지 않는다.
  */
 export const ALARM_RETRY_MS = 60_000;
+
+/**
+ * 하위 할 일 조회 제한 시간. 예약은 차례로 처리되므로 이 조회가 멈추면 같은 실행의 뒤 알림까지
+ * 늦어진다. 넘기면 진행도 없이 문구를 정한다(문구 한 줄보다 알림이 제때 가는 게 중요하다).
+ */
+export const CHILD_PROGRESS_TIMEOUT_MS = 2_000;
+
+const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${ms}ms 초과`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 
 /**
  * Firestore에서 창 안의 할 일과 기본값을 읽어 예약표를 통째로 교체한다.
@@ -72,7 +93,32 @@ export const refreshSchedule = async (
  * 재시도 때 그 기기에 중복으로 간다. 그래서 개별 토큰 에러는 항상 로그만 남기고
  * 삼키며, 한 기기도 받지 못했을 때만 첫 에러를 던져 runAlarm이 그 예약만 남겨 재시도하게 한다.
  */
-const deliver = async (deps: AlarmDeps, entry: ScheduleEntry, title: string): Promise<void> => {
+/**
+ * 알림 본문 = 도도 상황 문구 + 시점 문구. 하위 할 일 조회가 실패해도 알림을 막지 않고
+ * 진행도 없이 판단한다(문구 한 줄보다 알림이 제때 가는 게 중요하다).
+ * seed가 todoId:fireAt이라 같은 알림을 재시도해도 같은 문구가 간다.
+ */
+const composeBody = async (deps: AlarmDeps, entry: ScheduleEntry, todo: ReminderTodo): Promise<string> => {
+  let children: ChildProgress | null = null;
+  if (todo.parentId === null) {
+    try {
+      children = await withTimeout(deps.firestore.getChildProgress(deps.uid, entry.todoId), CHILD_PROGRESS_TIMEOUT_MS);
+    } catch (error) {
+      console.error(`하위 할 일 조회 실패, 진행도 없이 문구 결정 (todo ${entry.todoId}):`, error);
+    }
+  }
+  const { situation, days } = classifyReminderSituation({
+    status: todo.status,
+    dueAt: entry.dueAt,
+    fireAt: entry.fireAt,
+    startAt: todo.startAt,
+    createdAt: todo.createdAt,
+    children,
+  });
+  return buildReminderMessage({ situation, days, offset: entry.offsetMinutes, seed: `${entry.todoId}:${entry.fireAt}` });
+};
+
+const deliver = async (deps: AlarmDeps, entry: ScheduleEntry, title: string, body: string): Promise<void> => {
   // 서버가 보내기 전에 적용하는 "마감 + 유예 이후는 버린다"(shouldSend) 규칙을 FCM 보관 구간에도
   // 똑같이 적용한다. shouldSend를 통과했으므로 음수가 되지 않지만 방어적으로 0에서 자른다.
   const ttlSeconds = Math.max(0, Math.floor((Date.parse(entry.dueAt) + LATE_GRACE_MS - deps.now()) / 1000));
@@ -83,7 +129,7 @@ const deliver = async (deps: AlarmDeps, entry: ScheduleEntry, title: string): Pr
       const result = await deps.sendPush({
         token,
         title,
-        body: reminderBody(entry.offsetMinutes),
+        body,
         link: `${deps.appUrl}/todo/${encodeURIComponent(entry.todoId)}`,
         todoId: entry.todoId,
         ttlSeconds,
@@ -131,7 +177,7 @@ export const runAlarm = async (deps: AlarmDeps): Promise<number | null> => {
         const current = await deps.firestore.getTodo(deps.uid, entry.todoId);
         const decision = shouldSend(entry, current, now);
         if (decision.send && current) {
-          await deliver(deps, entry, current.title);
+          await deliver(deps, entry, current.title, await composeBody(deps, entry, current));
           store.markSent(entry.todoId, entry.fireAt, Date.parse(entry.dueAt));
           // 벨 메뉴 기록. deliver가 성공(한 기기 이상 수락)했을 때만 여기 온다.
           store.addHistory(

@@ -91,3 +91,4 @@ export const buildReminderFingerprint = (todos: ReminderFingerprintTodo[]): stri
     .map((t) => [t.id, t.dueAt, t.status, t.archived ? 1 : 0, t.reminderOffsetMinutes ?? "default"].join("|"))
     .sort()
     .join(";");
+export * from "./message";
