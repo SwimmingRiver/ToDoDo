@@ -88,6 +88,23 @@ describe('LoginPage 컴포넌트', () => {
     expect(screen.getByText('오늘 할 일, 도도랑 가볍게 끝내요')).toBeInTheDocument()
   })
 
+  it('도도 뒤 흰 배경은 다크 모드에서만 깔린다(라이트는 지금 모습 그대로)', () => {
+    const { container, unmount } = renderLogin()
+    const frameBg = () => getComputedStyle(container.querySelector('img')!.parentElement!).backgroundColor
+    expect(frameBg()).not.toBe('rgb(255, 255, 255)')
+    unmount()
+
+    document.documentElement.setAttribute('data-theme', 'dark')
+    try {
+      const dark = renderLogin()
+      expect(
+        getComputedStyle(dark.container.querySelector('img')!.parentElement!).backgroundColor,
+      ).toBe('rgb(255, 255, 255)')
+    } finally {
+      document.documentElement.removeAttribute('data-theme')
+    }
+  })
+
   it('로그인 없이 체험하기 링크는 /guest로 간다(랜딩과 같은 문구)', () => {
     renderLogin()
     expect(screen.getByRole('link', { name: '로그인 없이 체험하기' })).toHaveAttribute('href', '/guest')

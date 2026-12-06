@@ -18,6 +18,7 @@ import dodo from "@/assets/dodo.webp";
 import {
   Container,
   Content,
+  DodoFrame,
   Dodo,
   Title,
   Tagline,
@@ -109,7 +110,9 @@ const LoginPage = () => {
       {/* 랜딩·게스트 헤더의 도도를 로그인 화면에서도 크게 보여 줘 브랜드가 끊기지 않게 한다.
           이미지는 장식이라 alt=""(바로 아래 h1이 이름을 말한다). */}
       <Content>
-        <Dodo src={dodo} alt="" width={128} height={128} />
+        <DodoFrame>
+          <Dodo src={dodo} alt="" width={128} height={128} />
+        </DodoFrame>
         <Title>ToDoDo</Title>
         <Tagline>오늘 할 일, 도도랑 가볍게 끝내요</Tagline>
         {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}

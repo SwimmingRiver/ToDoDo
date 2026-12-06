@@ -28,15 +28,35 @@ export const Content = styled.div`
   text-align: center;
 `;
 
-export const Dodo = styled.img`
+// eslint-disable-next-line no-restricted-syntax -- 도도 그림의 흰 날개(#FDFDFD)와 같은 순백이어야 얼굴·날개가 한 색으로 보인다
+const DODO_BACKDROP_WHITE = "#ffffff";
+
+/* 도도 그림은 얼굴이 투명이라(원본 아트) 다크 바탕에선 얼굴이 배경색으로 비친다.
+   다크에서만 흰 둥근 사각을 깔아 라이트와 같은 모습(흰 얼굴)을 만든다. 모양은 헤더 로고
+   (logo.png: 흰 둥근 사각 안 초록 도도)와 같은 비율(모서리 약 22%)로 맞춰, 로그인 화면의 도도가
+   헤더 로고를 크게 키운 것처럼 보이게 한다. 라이트는 배경 없음이라 지금 모습 그대로다. */
+export const DodoFrame = styled.div`
   align-self: center;
+  box-sizing: border-box;
   width: 128px;
   height: 128px;
+  border-radius: 22%;
 
   ${media.mobile} {
     width: 112px;
     height: 112px;
   }
+
+  [data-theme="dark"] & {
+    padding: 10px;
+    background-color: ${DODO_BACKDROP_WHITE};
+  }
+`;
+
+export const Dodo = styled.img`
+  display: block;
+  width: 100%;
+  height: 100%;
 `;
 
 export const Title = styled.h1`
