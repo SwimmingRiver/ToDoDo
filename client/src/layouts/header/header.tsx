@@ -1,4 +1,5 @@
 import { styled } from "styled-components";
+import BrandLogoMark from "@/shared/ui/logoMark/logoMark";
 import { media } from "../../styles/breakpoints";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/useAuth";
@@ -10,7 +11,6 @@ import ThemeMenu from "@/layouts/themeMenu/themeMenu";
 import NotificationMenu from "@/layouts/notificationMenu/notificationMenu";
 import UserAvatar from "@/layouts/userAvatar/userAvatar";
 import { userLabel } from "@/layouts/userAvatar/userLabel";
-import logo from "@/assets/logo.png";
 
 interface HeaderProps {
   onMenuOpen: () => void;
@@ -43,7 +43,7 @@ const Header = ({
           <MenuIcon size={20} />
         </SidebarToggleButton>
         <LogoGroup onClick={() => navigate("/today")}>
-          <LogoMark src={logo} alt="" />
+          <LogoMark />
           <HeaderTitle>ToDoDo</HeaderTitle>
         </LogoGroup>
       </LeftGroup>
@@ -110,10 +110,9 @@ const LogoGroup = styled.div`
   }
 `;
 
-const LogoMark = styled.img`
+const LogoMark = styled(BrandLogoMark)`
   width: 32px;
   height: 32px;
-  border-radius: ${radius.md};
 `;
 
 const HeaderTitle = styled.h1`
