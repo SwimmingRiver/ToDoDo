@@ -27,17 +27,17 @@ vi.mock('@/features/todo/hooks', () => ({
 vi.mock('@/features/todo/components/todoForm/todoForm', () => ({
   default: ({
     initialDueAt,
-    initialStartAt,
+    initialStartDate,
     onClose,
   }: {
     initialDueAt?: string
-    initialStartAt?: string
+    initialStartDate?: string
     onClose: () => void
   }) => (
     <div>
       <span>할 일 폼</span>
       <span>초기 마감일: {initialDueAt ?? '없음'}</span>
-      <span>초기 시작일: {initialStartAt ?? '없음'}</span>
+      <span>초기 시작일: {initialStartDate ?? '없음'}</span>
       <button onClick={onClose}>폼 닫기</button>
     </div>
   ),
@@ -217,7 +217,7 @@ describe('TodayPage 컴포넌트', () => {
     renderPage()
     fireEvent.click(screen.getByText('할 일 추가'))
 
-    expect(screen.getByText('초기 시작일: 2026-07-31T00:00')).toBeInTheDocument()
+    expect(screen.getByText('초기 시작일: 2026-07-31')).toBeInTheDocument()
     expect(screen.getByText('초기 마감일: 없음')).toBeInTheDocument()
   })
 
@@ -244,7 +244,7 @@ describe('TodayPage 컴포넌트', () => {
     fireEvent.click(screen.getByLabelText('8월 1일 토요일, 일정 없음'))
     fireEvent.click(screen.getByText('할 일 추가'))
 
-    expect(screen.getByText('초기 시작일: 2026-08-01T00:00')).toBeInTheDocument()
+    expect(screen.getByText('초기 시작일: 2026-08-01')).toBeInTheDocument()
   })
 
   it('모달의 닫기 콜백 호출 시 모달이 닫혀야 한다', () => {

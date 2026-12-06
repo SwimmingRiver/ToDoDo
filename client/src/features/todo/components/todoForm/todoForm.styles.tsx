@@ -29,9 +29,23 @@ const Input = styled.input`
     border-color: ${colors.brand.strong};
   }
 
-  &[type="datetime-local"] {
+  &[type="datetime-local"],
+  &[type="date"],
+  &[type="time"] {
     ${nativeDateInputReset}
   }
+`;
+
+/** 미리 채운 시작일을 날짜·시각 두 칸으로 나눠 보여줄 때 쓴다. 시각 칸이 비어 있는 게 보여야 한다. */
+const DateTimeRow = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+`;
+
+const FieldHint = styled.span`
+  font-size: 12px;
+  color: ${colors.danger.text};
 `;
 
 const TextArea = styled.textarea`
@@ -127,6 +141,8 @@ export {
   FormContainer,
   InputLabel,
   Input,
+  DateTimeRow,
+  FieldHint,
   TextArea,
   MoreButton,
   MoreButtonContainer,

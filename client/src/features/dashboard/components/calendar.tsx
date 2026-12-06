@@ -540,7 +540,7 @@ const Calendar = () => {
 
       <Modal isOpen={isCreateModalOpen} setIsOpen={setIsCreateModalOpen} disabled={isCreateSubmitting} submitLabel="추가">
         <TodoForm
-          initialStartAt={selectedDate ? `${selectedDate}T00:00` : undefined}
+          initialStartDate={selectedDate ?? undefined}
           onClose={() => setIsCreateModalOpen(false)}
           onSubmittingChange={setIsCreateSubmitting}
         />

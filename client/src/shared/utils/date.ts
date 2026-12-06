@@ -42,7 +42,7 @@ export const toDatetimeLocalValue = (iso: string): string => {
 
 /**
  * "yyyy-MM-dd" 날짜 키를 저장용 UTC ISO로 바꾼다. 로컬 자정을 기준으로 해서
- * todayPage·calendar가 TodoForm에 넘기는 `${date}T00:00` 시작일 관례와 같은 값이 된다.
+ * 시작 시각을 비운 채 저장한 할 일(TodoForm initialStartDate)의 시작일과 같은 값이 된다.
  * `new Date("yyyy-MM-dd")`(UTC 자정 해석)를 쓰면 음수 오프셋에서 하루 당겨진다.
  */
 export const localDateKeyToISO = (dateKey: string | null): string | null =>
