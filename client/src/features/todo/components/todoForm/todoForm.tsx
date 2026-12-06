@@ -64,18 +64,19 @@ interface TodoFormProps {
   todo?: Todo;
   parentId?: string;
   initialDueAt?: string;
+  initialStartAt?: string;
   onClose?: () => void;
   onSubmittingChange?: (isSubmitting: boolean) => void;
 }
 
-const TodoForm = ({ todo, parentId, initialDueAt, onClose, onSubmittingChange }: TodoFormProps) => {
+const TodoForm = ({ todo, parentId, initialDueAt, initialStartAt, onClose, onSubmittingChange }: TodoFormProps) => {
   const [showMore, setShowMore] = useState(false);
   const toast = useToast();
   const {
     register,
     handleSubmit,
     watch,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<TodoFormData>({
     defaultValues: todo
       ? {
@@ -86,9 +87,11 @@ const TodoForm = ({ todo, parentId, initialDueAt, onClose, onSubmittingChange }:
           dueAt: todo.dueAt ? toDatetimeLocalValue(todo.dueAt) : undefined,
           reminder: toReminderChoice(todo.reminderOffsetMinutes),
         }
-      : initialDueAt
-        ? { dueAt: initialDueAt, reminder: "default" }
-        : { reminder: "default" },
+      : {
+          reminder: "default",
+          ...(initialStartAt && { startAt: initialStartAt }),
+          ...(initialDueAt && { dueAt: initialDueAt }),
+        },
   });
   const createTodo = useCreateTodo();
   const updateTodo = useUpdateTodo();
@@ -208,6 +211,13 @@ const TodoForm = ({ todo, parentId, initialDueAt, onClose, onSubmittingChange }:
     );
     if (dateValidationError) {
       toast.error("입력 확인", dateValidationError);
+      return;
+    }
+
+    // 오늘 화면이 시작일을 00:00으로 미리 채워 준다. 반복은 시각이 매 회차 마감이 되므로
+    // 사용자가 시각을 직접 고르지 않은 채 반복을 켜면 00:00 마감 회차가 쌓인다.
+    if (!todo && initialStartAt && recurrenceValue !== null && !dirtyFields.startAt) {
+      toast.error("입력 확인", "반복할 시각을 정해 주세요");
       return;
     }
 
@@ -404,6 +414,17 @@ const TodoForm = ({ todo, parentId, initialDueAt, onClose, onSubmittingChange }:
           </span>
         )}
 
+        {/* 날짜는 "더보기" 밖에 둔다: 오늘 화면의 놓친 일·빠른 입력이 시작일 중심이라 바로 보여야 한다. */}
+        <InputLabel htmlFor="todo-start-at">시작일시</InputLabel>
+        <Input id="todo-start-at" type="datetime-local" {...register("startAt")} />
+
+        {!hideDueAt && (
+          <>
+            <InputLabel htmlFor="todo-due-at">마감일시</InputLabel>
+            <Input id="todo-due-at" type="datetime-local" {...register("dueAt")} />
+          </>
+        )}
+
         <DetailSection $isOpen={showMore}>
           <DetailContent>
             <InputLabel>설명</InputLabel>
@@ -425,16 +446,6 @@ const TodoForm = ({ todo, parentId, initialDueAt, onClose, onSubmittingChange }:
               <option value="medium">보통</option>
               <option value="high">높음</option>
             </Select>
-
-            <InputLabel>시작일시</InputLabel>
-            <Input type="datetime-local" {...register("startAt")} />
-
-            {!hideDueAt && (
-              <>
-                <InputLabel>마감일시</InputLabel>
-                <Input type="datetime-local" {...register("dueAt")} />
-              </>
-            )}
 
             <InputLabel htmlFor="todo-reminder">마감 알림</InputLabel>
             <Select

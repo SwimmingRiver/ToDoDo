@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ToastProvider } from "@/shared/ui/toast/toastContext";
 import { setupUser } from "@/test/setupUser";
 import TodoForm from "../todoForm";
@@ -125,6 +125,17 @@ describe("TodoForm 기본 렌더링과 유효성 검사", () => {
     expect(screen.getByText("간단히")).toBeInTheDocument();
   });
 
+  it("더보기를 누르지 않아도 시작일시·마감일시 입력이 접히는 영역 밖에 있다", () => {
+    renderForm();
+
+    const startAt = screen.getByLabelText("시작일시");
+    const dueAt = screen.getByLabelText("마감일시");
+    // 설명 textarea의 부모가 접히는 DetailContent다. 날짜 칸이 그 안에 있으면 접힌다.
+    const detailContent = screen.getByPlaceholderText("상세 설명을 입력하세요").parentElement!;
+    expect(detailContent.contains(startAt)).toBe(false);
+    expect(detailContent.contains(dueAt)).toBe(false);
+  });
+
   it("설명이 최대 길이를 넘으면 에러 메시지가 뜨고 더보기 섹션이 자동으로 열린다", async () => {
     renderForm();
 
@@ -160,6 +171,48 @@ describe("TodoForm 신규 생성", () => {
     expect(await screen.findByText("추가 완료")).toBeInTheDocument();
     expect(mockTodo.useCreateTodo.mutate).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("initialStartAt만 주고 제목만 넣어 저장하면 시작일은 채워지고 마감은 비어 있다", async () => {
+    const user = setupUser();
+    renderForm({ initialStartAt: "2026-12-06T00:00" });
+
+    await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "새 할 일");
+    fireEvent.submit(screen.getByPlaceholderText("무엇을 해야 하나요?").closest("form")!);
+
+    expect(await screen.findByText("추가 완료")).toBeInTheDocument();
+    const payload = mockTodo.useCreateTodo.mutate.mock.calls[0][0];
+    expect(payload.startAt).toBe(new Date("2026-12-06T00:00").toISOString());
+    expect(payload.dueAt).toBeNull();
+  });
+
+  it("미리 채운 시작일(00:00) 그대로 반복을 켜고 저장하면 막고 시각을 정하라고 안내한다", async () => {
+    const user = setupUser();
+    renderForm({ initialStartAt: "2026-12-06T00:00" });
+
+    await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "반복 할 일");
+    await user.click(screen.getByText("더보기"));
+    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    fireEvent.submit(screen.getByPlaceholderText("무엇을 해야 하나요?").closest("form")!);
+
+    expect(await screen.findByText("반복할 시각을 정해 주세요")).toBeInTheDocument();
+    expect(mockTodo.useCreateTodo.mutate).not.toHaveBeenCalled();
+    expect(mockTodo.useCreateRecurringTodo.mutate).not.toHaveBeenCalled();
+  });
+
+  it("시작 시각을 직접 바꾸면 반복 저장이 통과한다", async () => {
+    const user = setupUser();
+    renderForm({ initialStartAt: "2026-12-06T00:00" });
+
+    await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "반복 할 일");
+    await user.click(screen.getByText("더보기"));
+    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    fireEvent.change(document.querySelector('input[name="startAt"]')!, {
+      target: { value: "2026-12-06T09:00" },
+    });
+    fireEvent.submit(screen.getByPlaceholderText("무엇을 해야 하나요?").closest("form")!);
+
+    await waitFor(() => expect(mockTodo.useCreateRecurringTodo.mutate).toHaveBeenCalledTimes(1));
   });
 
   it("생성이 실패하면 실패 토스트를 보여주고 onClose는 호출하지 않는다", async () => {

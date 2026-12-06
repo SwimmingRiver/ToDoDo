@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TodayPage from '../todayPage'
 import { useTodayTodos } from '../../hooks/useTodayTodos'
@@ -25,12 +25,28 @@ vi.mock('@/features/todo/hooks', () => ({
 }))
 
 vi.mock('@/features/todo/components/todoForm/todoForm', () => ({
-  default: ({ initialDueAt, onClose }: { initialDueAt?: string; onClose: () => void }) => (
+  default: ({
+    initialDueAt,
+    initialStartAt,
+    onClose,
+  }: {
+    initialDueAt?: string
+    initialStartAt?: string
+    onClose: () => void
+  }) => (
     <div>
       <span>할 일 폼</span>
       <span>초기 마감일: {initialDueAt ?? '없음'}</span>
+      <span>초기 시작일: {initialStartAt ?? '없음'}</span>
       <button onClick={onClose}>폼 닫기</button>
     </div>
+  ),
+}))
+
+// 빠른 입력칸은 자체 테스트가 있으므로 여기서는 렌더 여부만 확인한다.
+vi.mock('../../components/quickAddInput', () => ({
+  default: ({ dateKey }: { dateKey: string }) => (
+    <input aria-label="빠른 할 일 추가" data-date-key={dateKey} />
   ),
 }))
 
@@ -65,6 +81,8 @@ const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
 const makeTodayTodosResult = (
   overrides: Partial<UseTodayTodosResult> = {},
 ): UseTodayTodosResult => ({
+  dateKind: 'today',
+  missedTodos: [],
   inProgressTodos: [],
   doneTodos: [],
   doneCount: 0,
@@ -193,23 +211,40 @@ describe('TodayPage 컴포넌트', () => {
     expect(screen.getByText('할 일 폼')).toBeInTheDocument()
   })
 
-  it('하단 고정 추가 버튼 클릭 시 현재 선택된 날짜가 초기 마감일로 전달되어야 한다', () => {
+  it('하단 고정 추가 버튼 클릭 시 선택된 날짜가 시작일로만 전달되고 마감일은 비어 있어야 한다', () => {
     vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
 
     renderPage()
     fireEvent.click(screen.getByText('할 일 추가'))
 
-    expect(screen.getByText('초기 마감일: 2026-07-31T00:00')).toBeInTheDocument()
+    expect(screen.getByText('초기 시작일: 2026-07-31T00:00')).toBeInTheDocument()
+    expect(screen.getByText('초기 마감일: 없음')).toBeInTheDocument()
   })
 
-  it('날짜 셀 클릭 후 하단 추가 버튼을 누르면 새로 선택된 날짜가 초기 마감일로 전달되어야 한다', () => {
+  it('오늘과 미래 날짜에는 빠른 입력칸이 보이고 지난 날짜에는 숨겨야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult({ dateKind: 'today' }))
+    const { unmount } = renderPage()
+    expect(screen.getByLabelText('빠른 할 일 추가')).toBeInTheDocument()
+    unmount()
+
+    vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult({ dateKind: 'future' }))
+    const future = renderPage()
+    expect(screen.getByLabelText('빠른 할 일 추가')).toBeInTheDocument()
+    future.unmount()
+
+    vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult({ dateKind: 'past' }))
+    renderPage()
+    expect(screen.queryByLabelText('빠른 할 일 추가')).not.toBeInTheDocument()
+  })
+
+  it('날짜 셀 클릭 후 하단 추가 버튼을 누르면 새로 선택된 날짜가 시작일로 전달되어야 한다', () => {
     vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
 
     renderPage()
     fireEvent.click(screen.getByLabelText('8월 1일 토요일, 일정 없음'))
     fireEvent.click(screen.getByText('할 일 추가'))
 
-    expect(screen.getByText('초기 마감일: 2026-08-01T00:00')).toBeInTheDocument()
+    expect(screen.getByText('초기 시작일: 2026-08-01T00:00')).toBeInTheDocument()
   })
 
   it('모달의 닫기 콜백 호출 시 모달이 닫혀야 한다', () => {
@@ -328,5 +363,95 @@ describe('TodayPage 컴포넌트', () => {
 
     const lastCallArgs = vi.mocked(useTodayTodos).mock.calls.at(-1)
     expect(lastCallArgs?.[1]).toBe('2026-08-07')
+  })
+
+  it('오늘이면 "놓친 일"·"남은 일"·"완료" 섹션을 모두 표시해야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(
+      makeTodayTodosResult({
+        missedTodos: [makeTodo({ id: 'm1', title: '놓친 것', dueAt: new Date(2026, 6, 30, 12, 0).toISOString() })],
+        inProgressTodos: [makeTodo({ id: 'p1', title: '남은 것' })],
+        doneTodos: [makeTodo({ id: 'd1', title: '끝낸 것', status: 'done' })],
+        totalCount: 3,
+      }),
+    )
+    renderPage()
+    expect(screen.getByRole('heading', { name: '놓친 일' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '남은 일' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '완료' })).toBeInTheDocument()
+  })
+
+  it('지난 날짜면 미완료 섹션 제목이 "못 한 일"이고 "놓친 일"은 없어야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(
+      makeTodayTodosResult({
+        dateKind: 'past',
+        inProgressTodos: [makeTodo({ id: 'p1', title: '못 한 것' })],
+        totalCount: 1,
+      }),
+    )
+    renderPage()
+    expect(screen.getByRole('heading', { name: '못 한 일' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '놓친 일' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '남은 일' })).not.toBeInTheDocument()
+  })
+
+  it('미래 날짜면 "남은 일"을 표시해야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(
+      makeTodayTodosResult({
+        dateKind: 'future',
+        inProgressTodos: [makeTodo({ id: 'p1', title: '앞으로' })],
+        totalCount: 1,
+      }),
+    )
+    renderPage()
+    expect(screen.getByRole('heading', { name: '남은 일' })).toBeInTheDocument()
+  })
+
+  it('놓친 일만 있고 나머지가 비어도 빈 상태 문구는 보이지 않아야 한다', () => {
+    vi.mocked(useTodayTodos).mockReturnValue(
+      makeTodayTodosResult({
+        missedTodos: [makeTodo({ id: 'm1', title: '놓친 것', dueAt: new Date(2026, 6, 30, 12, 0).toISOString() })],
+      }),
+    )
+    renderPage()
+    expect(screen.queryByText('오늘 할 일이 없습니다')).not.toBeInTheDocument()
+    expect(screen.getByText('놓친 것')).toBeInTheDocument()
+  })
+
+  describe('자정을 넘긴 채 화면을 열어 둔 경우', () => {
+    const goPastMidnight = (event: 'focus' | 'visibilitychange') => {
+      act(() => {
+        vi.setSystemTime(new Date(2026, 7, 1, 0, 5))
+        if (event === 'focus') window.dispatchEvent(new Event('focus'))
+        else document.dispatchEvent(new Event('visibilitychange'))
+      })
+    }
+    const selected = () => screen.getByLabelText('빠른 할 일 추가').getAttribute('data-date-key')
+
+    it.each(['focus', 'visibilitychange'] as const)(
+      '오늘을 보고 있었다면 %s 때 새 오늘로 옮겨 간다',
+      (event) => {
+        vi.setSystemTime(new Date(2026, 6, 31, 23, 55))
+        vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
+        renderPage()
+        expect(selected()).toBe('2026-07-31')
+
+        goPastMidnight(event)
+
+        expect(selected()).toBe('2026-08-01')
+        expect(vi.mocked(useTodayTodos).mock.calls.at(-1)).toEqual(['2026-08-01', '2026-08-01'])
+      },
+    )
+
+    it('다른 날짜를 골라 둔 상태면 자정을 넘겨도 그대로 둔다', () => {
+      vi.setSystemTime(new Date(2026, 6, 31, 23, 55))
+      vi.mocked(useTodayTodos).mockReturnValue(makeTodayTodosResult())
+      renderPage()
+      fireEvent.click(screen.getByLabelText('8월 2일 일요일, 일정 없음'))
+      expect(selected()).toBe('2026-08-02')
+
+      goPastMidnight('focus')
+
+      expect(selected()).toBe('2026-08-02')
+    })
   })
 })
