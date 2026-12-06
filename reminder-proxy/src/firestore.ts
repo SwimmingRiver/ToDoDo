@@ -1,4 +1,5 @@
 import type { ReminderTodo } from "./schedule";
+import type { ChildProgress } from "@tododo/core/dist/reminders/index.js";
 
 export type FirestoreValue = {
   stringValue?: string;
@@ -48,6 +49,9 @@ export const toReminderTodo = (id: string, fields: Record<string, FirestoreValue
     archived: data.archived === true,
     dueAt: typeof data.dueAt === "string" ? data.dueAt : null,
     reminderOffsetMinutes: data.reminderOffsetMinutes,
+    startAt: typeof data.startAt === "string" ? data.startAt : null,
+    createdAt: typeof data.createdAt === "string" ? data.createdAt : null,
+    parentId: typeof data.parentId === "string" ? data.parentId : null,
   };
 };
 
@@ -108,6 +112,41 @@ export class FirestoreClient {
     return rows
       .filter((row): row is { document: FirestoreDocument } => !!row.document)
       .map(({ document }) => toReminderTodo(docId(document.name), document.fields ?? {}));
+  }
+
+  /**
+   * 하위 할 일 진행도(알림 상황 문구용). 보관된 하위 할 일은 완료된 것만 센다 — 완료 후 보관은
+   * 끝낸 일이지만, 끝내지 못하고 보관(기한 지남 등)된 일은 사용자 화면에서 사라진 일이라 남은 일로
+   * 세면 "거의 다 했어요"가 가려진다. 등호 필터 2개라 복합 색인이 필요 없다.
+   */
+  async getChildProgress(uid: string, parentId: string): Promise<ChildProgress> {
+    const res = await this.request(":runQuery", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: "todos" }],
+          where: {
+            compositeFilter: {
+              op: "AND",
+              filters: [
+                fieldFilter("userId", "EQUAL", { stringValue: uid }),
+                fieldFilter("parentId", "EQUAL", { stringValue: parentId }),
+              ],
+            },
+          },
+        },
+      }),
+    });
+    if (!res.ok) throw new FirestoreError(res.status, ":runQuery");
+    const rows = (await res.json()) as { document?: FirestoreDocument }[];
+    const counted = rows.flatMap(({ document }) => {
+      if (!document) return [];
+      const data = decodeFields(document.fields ?? {});
+      const done = data.status === "done";
+      return data.archived === true && !done ? [] : [done];
+    });
+    return { total: counted.length, done: counted.filter(Boolean).length };
   }
 
   async getTodo(uid: string, todoId: string): Promise<ReminderTodo | null> {
