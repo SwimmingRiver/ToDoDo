@@ -14,15 +14,20 @@ import {
 } from "../api/signIn";
 import { warmUpPopupResolver } from "../api/warmUpPopup";
 import { isAppleLoginOpen } from "../config";
+import dodo from "@/assets/dodo.png";
 import {
   Container,
-  Card,
+  Content,
+  Dodo,
   Title,
+  Tagline,
   GoogleButton,
   AppleButton,
   ErrorMessage,
+  Hints,
   Hint,
   Buttons,
+  GuestLink,
 } from "./loginPage.styles";
 
 const GoogleIcon = () => (
@@ -101,8 +106,12 @@ const LoginPage = () => {
 
   return (
     <Container>
-      <Card>
+      {/* 랜딩·게스트 헤더의 도도를 로그인 화면에서도 크게 보여 줘 브랜드가 끊기지 않게 한다.
+          이미지는 장식이라 alt=""(바로 아래 h1이 이름을 말한다). */}
+      <Content>
+        <Dodo src={dodo} alt="" width={128} height={128} />
         <Title>ToDoDo</Title>
+        <Tagline>오늘 할 일, 도도랑 가볍게 끝내요</Tagline>
         {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
         <Buttons>
           <GoogleButton
@@ -122,13 +131,17 @@ const LoginPage = () => {
             </AppleButton>
           )}
         </Buttons>
-        {appleOpen && (
-          <Hint>이전에 Google로 가입했다면 Google로 로그인해 주세요.</Hint>
-        )}
-        {/* "구글 로그인 = 메일·캘린더 접근"이라는 오해를 푼다. 로그인은 기본 프로필만 받고,
-            캘린더 권한은 프리미엄 캘린더 연동을 켤 때 따로 묻는다(calendar-proxy oauthStart). */}
-        <Hint>로그인할 때는 이름과 이메일만 받아요. 메일이나 캘린더는 보지 않아요.</Hint>
-      </Card>
+        <Hints>
+          {appleOpen && (
+            <Hint>이전에 Google로 가입했다면 Google로 로그인해 주세요.</Hint>
+          )}
+          {/* "구글 로그인 = 메일·캘린더 접근"이라는 오해를 푼다. 로그인은 기본 프로필만 받고,
+              캘린더 권한은 프리미엄 캘린더 연동을 켤 때 따로 묻는다(calendar-proxy oauthStart). */}
+          <Hint>로그인할 때는 이름과 이메일만 받아요. 메일이나 캘린더는 보지 않아요.</Hint>
+        </Hints>
+        {/* 문구는 랜딩 CTA와 같게 맞춘다(ctaButtons.tsx). 게스트 모드는 웹에만 있다. */}
+        <GuestLink to="/guest">로그인 없이 체험하기</GuestLink>
+      </Content>
     </Container>
   );
 };

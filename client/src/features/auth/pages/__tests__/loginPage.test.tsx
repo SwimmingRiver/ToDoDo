@@ -80,6 +80,19 @@ describe('LoginPage 컴포넌트', () => {
     expect(screen.getByText('Google로 로그인')).toBeInTheDocument()
   })
 
+  it('도도 이미지(장식)·ToDoDo 제목·소개말을 순서대로 보여 준다', () => {
+    const { container } = renderLogin()
+    const dodo = container.querySelector('img')
+    expect(dodo).toHaveAttribute('alt', '')
+    expect(screen.getByRole('heading', { level: 1, name: 'ToDoDo' })).toBeInTheDocument()
+    expect(screen.getByText('오늘 할 일, 도도랑 가볍게 끝내요')).toBeInTheDocument()
+  })
+
+  it('로그인 없이 체험하기 링크는 /guest로 간다(랜딩과 같은 문구)', () => {
+    renderLogin()
+    expect(screen.getByRole('link', { name: '로그인 없이 체험하기' })).toHaveAttribute('href', '/guest')
+  })
+
   it('인증 로딩 중에는 아무것도 렌더링하지 않아야 한다', () => {
     const { container } = renderLogin(null, true)
     expect(container.firstChild).toBeNull()
