@@ -105,6 +105,24 @@ describe("deleteAccount", () => {
     }
   });
 
+  it("단계가 바뀔 때마다 onStep으로 알린다(각 단계 호출 직전)", async () => {
+    const order: string[] = [];
+    fetchMock.mockImplementation(async (url) => {
+      order.push(String(url));
+      return new Response(null, { status: 204 });
+    });
+    const { deleteAccount } = await import("../deleteAccount");
+    await deleteAccount((step) => order.push(`step:${step}`));
+    expect(order).toEqual([
+      "step:calendar",
+      "https://cal.example/disconnect",
+      "step:reminders",
+      "https://rem.example/account",
+      "step:account",
+      "https://bill.example/account/delete",
+    ]);
+  });
+
   it("deleteAccount deletes device token", async () => {
     const order: string[] = [];
     fetchMock.mockImplementation(async (url) => {
@@ -257,6 +275,17 @@ describe("deleteAccount", () => {
         idToken: "id-token",
       });
       expect(urls).toHaveLength(4);
+    });
+
+    it("Apple 해지 전에 onStep(\"apple\")을 먼저 알린다", async () => {
+      const order: string[] = [];
+      fetchMock.mockImplementation(async (url) => {
+        order.push(isRevokeCall(url) ? "revoke" : "worker");
+        return new Response(null, { status: 204 });
+      });
+      const { deleteAccount } = await import("../deleteAccount");
+      await deleteAccount((step) => order.push(`step:${step}`));
+      expect(order.slice(0, 3)).toEqual(["step:apple", "revoke", "step:calendar"]);
     });
 
     it("해지가 실패하면 아무 단계도 부르지 않고 AppleRevokeError를 던진다", async () => {

@@ -50,9 +50,9 @@ export const RecurrenceSection = ({
   const rangeText =
     value?.endType === "untilDate"
       ? value.endDate
-        ? `${value.endDate}까지 반복됩니다`
+        ? `${value.endDate}까지 반복돼요`
         : null
-      : "계속 반복됩니다";
+      : "계속 반복돼요";
 
   const handleEndTypeChange = (endType: RecurrenceFormValue["endType"]) => {
     if (!value || value.endType === endType) return;
@@ -89,13 +89,13 @@ export const RecurrenceSection = ({
     <View style={styles.container}>
       <View style={styles.switchRow}>
         <Text style={[styles.switchLabel, disabled && styles.textDisabled]}>
-          이 할 일을 반복합니다
+          이 할 일을 반복해요
         </Text>
         <Switch
           value={checked}
           disabled={disabled}
           onValueChange={handleToggle}
-          accessibilityLabel="이 할 일을 반복합니다"
+          accessibilityLabel="이 할 일을 반복해요"
           trackColor={{ false: colors.border.secondary, true: colors.brand.strong }}
         />
       </View>
@@ -103,8 +103,8 @@ export const RecurrenceSection = ({
       {disabled && (
         <Text style={styles.disabledHint}>
           {disabledReason === "hasChildren"
-            ? "하위 할 일이 있는 항목은 반복을 설정할 수 없습니다"
-            : "반복 설정은 시작일시를 입력해야 사용할 수 있습니다"}
+            ? "하위 할 일이 있는 항목은 반복을 설정할 수 없어요"
+            : "반복은 시작일시를 입력해야 설정할 수 있어요"}
         </Text>
       )}
 
@@ -171,10 +171,10 @@ export const RecurrenceSection = ({
 
           {value.type === "monthly" && startDay !== null && (
             <View style={styles.infoBox}>
-              <Text style={styles.infoText}>{`매월 ${startDay}일에 반복됩니다 (시작일시 기준)`}</Text>
+              <Text style={styles.infoText}>{`매월 ${startDay}일에 반복돼요 (시작일시 기준)`}</Text>
               {startDay >= 29 && (
                 <Text style={styles.subCaption}>
-                  31일이 없는 달은 해당 월 마지막 날에 생성됩니다
+                  31일이 없는 달은 그달 마지막 날에 만들어져요
                 </Text>
               )}
             </View>

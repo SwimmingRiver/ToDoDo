@@ -144,7 +144,7 @@ describe("CalendarScreen", () => {
     });
     const { CalendarScreen } = await import("../CalendarScreen");
     await render(<CalendarScreen />);
-    expect(screen.getByText("할 일을 불러오지 못했습니다")).toBeTruthy();
+    expect(screen.getByText("할 일을 불러오지 못했어요")).toBeTruthy();
   });
 
   it("날짜를 탭하면 시트가 열리고 그 날짜의 항목만 보여준다", async () => {
@@ -283,7 +283,7 @@ describe("CalendarScreen", () => {
 
       expect(screen.getByTestId("calendar-day-2026-06-20")).toBeTruthy();
       expect(screen.getByTestId("calendar-connection-bar")).toBeTruthy();
-      expect(screen.queryByText("할 일을 불러오지 못했습니다")).toBeNull();
+      expect(screen.queryByText("할 일을 불러오지 못했어요")).toBeNull();
     });
 
     it("오류로 달력이 내려갔다 다시 올라와도 사용자가 보던 달을 유지하고 그 달을 조회한다", async () => {

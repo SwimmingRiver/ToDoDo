@@ -123,7 +123,7 @@ describe("TodoListScreen", () => {
 
     fireEvent.press(screen.getByTestId("toggle-expand-chevron-root-1"));
 
-    expect(await screen.findByText("하위 항목이 없습니다")).toBeTruthy();
+    expect(await screen.findByText("하위 항목이 없어요")).toBeTruthy();
   });
 
   it("루트가 done이면 목록에서 완전히 숨겨진다", async () => {

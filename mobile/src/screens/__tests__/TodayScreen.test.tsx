@@ -67,7 +67,7 @@ describe("TodayScreen", () => {
     mockUseTodayTodos.mockReturnValue(hookResult({ inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0, isLoading: false, isError: false }));
     const { TodayScreen } = await import("../TodayScreen");
     await render(<TodayScreen />);
-    expect(screen.getByText("오늘 할 일이 없습니다")).toBeTruthy();
+    expect(screen.getByText("오늘 할 일이 없어요")).toBeTruthy();
   });
 
   it("진행중 항목을 '남은 일' 섹션에 렌더링한다", async () => {
@@ -104,7 +104,7 @@ describe("TodayScreen", () => {
     mockUseTodayTodos.mockReturnValue(hookResult({ inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0, isLoading: false, isError: true }));
     const { TodayScreen } = await import("../TodayScreen");
     await render(<TodayScreen />);
-    expect(screen.getByText("할 일을 불러오지 못했습니다")).toBeTruthy();
+    expect(screen.getByText("할 일을 불러오지 못했어요")).toBeTruthy();
   });
 
   describe("섹션 제목", () => {

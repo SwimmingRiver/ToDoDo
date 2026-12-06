@@ -154,7 +154,7 @@ export const NotificationsScreen = () => {
         </View>
       )}
       <View style={styles.card}>
-        <Text style={styles.label}>기본 알림 시점</Text>
+        <Text style={styles.label}>기본 알림</Text>
         <ReminderChips
           options={REMINDER_SETTING_OPTIONS}
           value={selectedValue}
@@ -162,7 +162,7 @@ export const NotificationsScreen = () => {
             const setting = parseReminderSetting(value);
             if (setting !== null) setDefault.mutate(setting);
           }}
-          accessibilityPrefix="기본 알림 시점"
+          accessibilityPrefix="기본 알림"
         />
       </View>
       <Text style={styles.sectionTitle}>받은 알림</Text>

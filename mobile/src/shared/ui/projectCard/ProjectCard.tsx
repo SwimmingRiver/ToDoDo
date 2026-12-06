@@ -104,7 +104,7 @@ export const ProjectCard = ({
       {isExpanded && (
         <View style={styles.expandedArea}>
           {childTodos.length === 0 ? (
-            <Text style={styles.emptyChild}>하위 항목이 없습니다</Text>
+            <Text style={styles.emptyChild}>하위 항목이 없어요</Text>
           ) : (
             childTodos.map((child) => (
               <ChildTodoCard

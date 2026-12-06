@@ -15,6 +15,7 @@ import { RecurrenceSection } from "../shared/ui/recurrenceSection/RecurrenceSect
 import { ReminderField } from "../shared/ui/reminderField/ReminderField";
 import { useReminderDefault, useReminderPrompt } from "../reminders";
 import { getTodoDateValidationError } from "../shared/utils/todoDateValidation";
+import { reportError } from "../shared/lib/sentry";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/spacing";
 
@@ -129,7 +130,9 @@ export const TodoFormScreen = () => {
       if (dueAt) maybePrompt();
       navigation.goBack();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "할 일 추가에 실패했습니다");
+      // 오류 원문(Firestore 영문 메시지 등)은 보이지 않고 reportError로만 보낸다.
+      reportError(e);
+      setError("할 일을 추가하지 못했어요. 다시 시도해주세요");
     } finally {
       submitInFlightRef.current = false;
     }
@@ -178,16 +181,13 @@ export const TodoFormScreen = () => {
               <Text style={styles.label}>우선순위</Text>
               <PriorityChips value={priority} onChange={setPriority} />
 
-              {showReminder && (
-                <>
-                  <Text style={styles.label}>마감 알림</Text>
-                  <ReminderField
-                    value={reminderChoice}
-                    onChange={setReminderChoice}
-                    defaultSetting={reminderDefault}
-                  />
-                </>
-              )}
+              <Text style={styles.label}>마감 알림</Text>
+              <ReminderField
+                value={reminderChoice}
+                onChange={setReminderChoice}
+                defaultSetting={reminderDefault}
+                disabled={!showReminder}
+              />
               {!parentId && (
                 <RecurrenceSection
                   disabled={!startAt}

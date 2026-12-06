@@ -14,7 +14,7 @@ describe("RecurrenceSection", () => {
     await render(
       <RecurrenceSection disabled={false} startAt={START} value={null} onChange={onChange} />,
     );
-    expect(screen.getByText("이 할 일을 반복합니다")).toBeTruthy();
+    expect(screen.getByText("이 할 일을 반복해요")).toBeTruthy();
     await fireEvent(screen.getByRole("switch"), "valueChange", true);
     expect(onChange).toHaveBeenCalledWith({ type: "daily", endType: "indefinite", endDate: null });
   });
@@ -33,7 +33,7 @@ describe("RecurrenceSection", () => {
     await render(
       <RecurrenceSection disabled disabledReason="noStartAt" startAt={null} value={null} onChange={onChange} />,
     );
-    expect(screen.getByText("반복 설정은 시작일시를 입력해야 사용할 수 있습니다")).toBeTruthy();
+    expect(screen.getByText("반복은 시작일시를 입력해야 설정할 수 있어요")).toBeTruthy();
     const sw = screen.getByRole("switch");
     expect(sw.props.disabled || sw.props.accessibilityState?.disabled).toBeTruthy();
     await fireEvent(sw, "valueChange", true);
@@ -44,7 +44,7 @@ describe("RecurrenceSection", () => {
     await render(
       <RecurrenceSection disabled disabledReason="hasChildren" startAt={START} value={null} onChange={jest.fn()} />,
     );
-    expect(screen.getByText("하위 할 일이 있는 항목은 반복을 설정할 수 없습니다")).toBeTruthy();
+    expect(screen.getByText("하위 할 일이 있는 항목은 반복을 설정할 수 없어요")).toBeTruthy();
   });
 
   it("매주 + 빈 요일이면 에러가 보인다", async () => {
@@ -93,8 +93,8 @@ describe("RecurrenceSection", () => {
     await render(
       <RecurrenceSection disabled={false} startAt={startAt} value={{ type: "monthly", endType: "indefinite", endDate: null }} onChange={jest.fn()} />,
     );
-    expect(screen.getByText("매월 30일에 반복됩니다 (시작일시 기준)")).toBeTruthy();
-    expect(screen.getByText("31일이 없는 달은 해당 월 마지막 날에 생성됩니다")).toBeTruthy();
+    expect(screen.getByText("매월 30일에 반복돼요 (시작일시 기준)")).toBeTruthy();
+    expect(screen.getByText("31일이 없는 달은 그달 마지막 날에 만들어져요")).toBeTruthy();
   });
 
   it("종료 컨트롤: 라벨, 없음(선택됨)/날짜 지정 라디오 칩, 안내 문구가 보인다", async () => {
@@ -104,7 +104,7 @@ describe("RecurrenceSection", () => {
     const until = screen.getByRole("radio", { name: "반복 종료 날짜 지정" });
     expect(none.props.accessibilityState.selected).toBe(true);
     expect(until.props.accessibilityState.selected).toBe(false);
-    expect(screen.getByText("계속 반복됩니다")).toBeTruthy();
+    expect(screen.getByText("계속 반복돼요")).toBeTruthy();
     expect(screen.queryByLabelText(/^반복 종료일/)).toBeNull();
     const style = StyleSheet.flatten(none.props.style);
     expect(style.minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
@@ -167,7 +167,7 @@ describe("RecurrenceSection", () => {
         onChange={jest.fn()}
       />,
     );
-    expect(screen.getByText("2026-12-31까지 반복됩니다")).toBeTruthy();
+    expect(screen.getByText("2026-12-31까지 반복돼요")).toBeTruthy();
     expect(screen.getByLabelText("반복 종료일, 2026-12-31")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });

@@ -60,7 +60,7 @@ describe("CalendarConnectionBar 상태별 렌더", () => {
     mockPremium = { isPremium: false, isLoading: false };
     await render(<CalendarConnectionBar todos={[]} />);
     expect(screen.getByText("구글 캘린더 연동 (프리미엄)")).toBeTruthy();
-    expect(screen.getByText("할 일을 구글 캘린더에 동기화하려면 프리미엄 구독이 필요합니다")).toBeTruthy();
+    expect(screen.getByText("할 일을 구글 캘린더로 보내려면 프리미엄 구독이 필요해요")).toBeTruthy();
     expect(screen.queryByText("구글 캘린더 연동")).toBeNull();
     await fireEvent.press(screen.getByText("구독 알아보기"));
     expect(mockNavigate).toHaveBeenCalledWith("Account");
@@ -84,21 +84,21 @@ describe("CalendarConnectionBar 상태별 렌더", () => {
     mockStatus = { data: { connected: true, status: "active" }, isLoading: false };
     await render(<CalendarConnectionBar todos={[]} />);
     expect(screen.getByText("연동 해제")).toBeTruthy();
-    expect(screen.queryByText("연동이 끊겼습니다. 다시 연결해주세요")).toBeNull();
+    expect(screen.queryByText("연동이 끊겼어요. 다시 연결해주세요")).toBeNull();
   });
 
   it("revoked면 안내 문구와 '연동 해제' 버튼", async () => {
     mockStatus = { data: { connected: true, status: "revoked" }, isLoading: false };
     await render(<CalendarConnectionBar todos={[]} />);
-    expect(screen.getByText("연동이 끊겼습니다. 다시 연결해주세요")).toBeTruthy();
+    expect(screen.getByText("연동이 끊겼어요. 다시 연결해주세요")).toBeTruthy();
     expect(screen.getByText("연동 해제")).toBeTruthy();
   });
 });
 
 describe("CalendarConnectionBar 연결", () => {
   it.each([
-    ["connected", ["연동 완료", "구글 캘린더 연동이 완료됐습니다"]],
-    ["error", ["연동 실패", "구글 캘린더 연동 중 오류가 발생했습니다"]],
+    ["connected", ["연동 완료", "구글 캘린더 연동을 마쳤어요"]],
+    ["error", ["연동 실패", "구글 캘린더를 연동하지 못했어요. 다시 시도해주세요"]],
     ["saveFailed", ["연동 상태 저장 실패", "구글 캘린더를 다시 연결해주세요"]],
   ])("결과가 %s면 해당 Alert를 띄운다", async (result, args) => {
     mockConnect.mockResolvedValue(result);
@@ -156,7 +156,7 @@ describe("CalendarConnectionBar 해제", () => {
     await render(<CalendarConnectionBar todos={todos} />);
     await fireEvent.press(screen.getByText("연동 해제"));
     await waitFor(() =>
-      expect(Alert.alert).toHaveBeenCalledWith("연동 해제 완료", "구글 캘린더 연동이 해제되었습니다"),
+      expect(Alert.alert).toHaveBeenCalledWith("연동 해제 완료", "구글 캘린더 연동을 해제했어요"),
     );
     expect(mockLoadSnapshot).toHaveBeenCalledWith("uid-1");
     expect(mockDisconnect).toHaveBeenCalledWith([{ id: "a", googleEventId: "ev-a" }], ["ev-gone"]);
@@ -168,8 +168,8 @@ describe("CalendarConnectionBar 해제", () => {
     await fireEvent.press(screen.getByText("연동 해제"));
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith(
-        "일부 이벤트가 남아있습니다",
-        "연동은 해제됐지만 일부 이벤트가 구글 캘린더에 그대로 남아있을 수 있습니다. 직접 삭제해주세요",
+        "일부 일정이 남아 있어요",
+        "연동은 해제했지만 일부 일정이 구글 캘린더에 남아 있을 수 있어요. 구글 캘린더에서 직접 삭제해주세요",
       ),
     );
   });
