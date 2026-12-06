@@ -88,6 +88,34 @@ describe("ChildTodoCard 기본 렌더링", () => {
     expect(navigateSpy).toHaveBeenCalledWith("/todo/child-42");
   });
 
+  it("제목은 type=button 버튼이라 키보드로 상세에 들어갈 수 있고 폼을 제출하지 않는다", async () => {
+    const user = setupUser();
+    renderCard(makeTodo({ id: "child-9", title: "키보드" }));
+
+    const title = screen.getByRole("button", { name: "키보드" });
+    expect(title).toHaveAttribute("type", "button");
+    title.focus();
+    await user.keyboard("{Enter}");
+
+    expect(navigateSpy).toHaveBeenCalledWith("/todo/child-9");
+  });
+
+  it("완료한 하위 할 일은 제목에 취소선을 긋는다(색만으로 구분하지 않음)", () => {
+    renderCard(makeTodo({ title: "끝낸 일", status: "done" }));
+    expect(screen.getByRole("button", { name: "끝낸 일" })).toHaveStyle({
+      textDecoration: "line-through",
+    });
+  });
+
+  it("우선순위가 높으면 색 말고도 '우선순위 높음' 표식을 보여준다", () => {
+    const { unmount } = renderCard(makeTodo({ priority: "high" }));
+    expect(screen.getByLabelText("우선순위 높음")).toBeInTheDocument();
+    unmount();
+
+    renderCard(makeTodo({ priority: "medium" }));
+    expect(screen.queryByLabelText("우선순위 높음")).not.toBeInTheDocument();
+  });
+
   it("편집 버튼을 클릭하면 onEdit이 해당 todo와 함께 호출된다", async () => {
     const user = setupUser();
     const onEdit = vi.fn();

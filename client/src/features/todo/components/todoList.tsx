@@ -177,7 +177,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
       todo: rootTodo,
       childTodos: rootTodo.childTodos,
       progress: getProjectProgress(todos, rootTodo.id),
-      subtaskInfo: getProjectSubtaskInfo(todos, rootTodo.id),
+      subtaskInfo: getProjectSubtaskInfo(todos, rootTodo.id, rootTodo.status),
       overdueInfo: getProjectOverdue(todos, rootTodo),
       recurringMissedCount: getRecurringMissedCount(todos, rootTodo),
     }));
@@ -219,7 +219,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
       />
       <ConfirmModal
         isOpen={deleteTargetId !== null}
-        title="프로젝트 삭제"
+        title="할 일 삭제"
         message={
           deleteTargetTodo?.recurrenceId
             ? `"${deleteTargetTodo?.title ?? ""}"은(는) 반복 일정이에요.\n\n삭제하면 이 반복의 모든 일정이 함께 삭제돼요.`
@@ -239,7 +239,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
               });
             } else {
               deleteTodo.mutate(deleteTargetId, {
-                onSuccess: () => toast.success("삭제 완료", `"${title}" 프로젝트가 삭제됐어요`),
+                onSuccess: () => toast.success("삭제 완료", `"${title}" 할 일이 삭제됐어요`),
                 onError: () => toast.error("삭제 실패", "삭제 중 오류가 생겼어요"),
               });
             }
@@ -303,7 +303,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
             icon={ClipboardList}
             title="할 일이 없어요"
             description="새로운 할 일을 추가하고 생산적인 하루를 시작해보세요!"
-            actionLabel="새 할일 추가"
+            actionLabel="새 할 일 추가"
             actionIcon={Plus}
             onAction={() => setIsOpen(true)}
           />
@@ -311,7 +311,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
           <>
             <ProjectListToolbar>
               <ProjectCountText>
-                프로젝트 {projectCards.length}개
+                할 일 {projectCards.length}개
               </ProjectCountText>
             </ProjectListToolbar>
             {projectCards.map((card) => (

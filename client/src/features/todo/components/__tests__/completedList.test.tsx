@@ -176,13 +176,13 @@ describe('CompletedList (완료 탭)', () => {
     authMock.currentUser = null
     renderList([])
 
-    expect(await screen.findByText('완료한 프로젝트가 아직 없어요')).toBeInTheDocument()
+    expect(await screen.findByText('완료한 할 일이 아직 없어요')).toBeInTheDocument()
     expect(screen.queryByText('지난 기록을 불러오는 중…')).not.toBeInTheDocument()
   })
 
   it('완료한 것이 없으면 빈 상태를 보여준다', async () => {
     renderList([makeTodo({ id: 'active', status: 'todo', doneAt: null })])
-    expect(await screen.findByText('완료한 프로젝트가 아직 없어요')).toBeInTheDocument()
+    expect(await screen.findByText('완료한 할 일이 아직 없어요')).toBeInTheDocument()
   })
 
   it('필터 결과가 없으면 검색 빈 상태를 재사용한다', async () => {
@@ -191,7 +191,7 @@ describe('CompletedList (완료 탭)', () => {
       priorities: [],
     })
     expect(await screen.findByText('검색 결과가 없어요')).toBeInTheDocument()
-    expect(screen.queryByText('완료한 프로젝트가 아직 없어요')).not.toBeInTheDocument()
+    expect(screen.queryByText('완료한 할 일이 아직 없어요')).not.toBeInTheDocument()
   })
 
   it('하위만 걸린 카드는 자동으로 펼쳐지고, 안 걸린 하위는 흐리게 보인다', async () => {

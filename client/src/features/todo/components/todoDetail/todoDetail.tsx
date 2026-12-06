@@ -186,7 +186,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
     [allTodos, todo],
   );
   const subtaskInfo = useMemo(
-    () => (todo ? getProjectSubtaskInfo(allTodos ?? [], todo.id) : { total: 0, statusText: "" }),
+    () => (todo ? getProjectSubtaskInfo(allTodos ?? [], todo.id, todo.status) : { total: 0, statusText: "" }),
     [allTodos, todo],
   );
 

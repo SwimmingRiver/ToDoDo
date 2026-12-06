@@ -88,7 +88,7 @@ const CompletedList = ({
     return (
       <EmptyState
         icon={CheckCircle2}
-        title="완료한 프로젝트가 아직 없어요"
+        title="완료한 할 일이 아직 없어요"
         description="할 일을 완료하면 여기에 월별로 모여요"
       />
     );
