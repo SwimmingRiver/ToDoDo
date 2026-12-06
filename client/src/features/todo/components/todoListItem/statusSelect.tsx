@@ -43,7 +43,7 @@ const StatusSelect = ({ value, onChange }: StatusSelectProps) => {
       <BottomSheet
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        title="상태 선택"
+        title="상태 변경"
         options={statusOptions}
         selectedValue={value}
         onSelect={onChange}

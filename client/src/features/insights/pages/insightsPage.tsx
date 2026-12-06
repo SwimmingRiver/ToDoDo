@@ -40,7 +40,7 @@ const InsightsPage = () => {
       return (
         <EmptyState
           icon={AlertCircle}
-          title="통계를 불러오지 못했습니다"
+          title="통계를 불러오지 못했어요"
           description="네트워크 연결을 확인하고 다시 시도해주세요"
         />
       );
@@ -71,8 +71,8 @@ const InsightsPage = () => {
           isPremium={isPremium}
           fallback={
             <PremiumLockedNotice
-              title="완료 통계는 프리미엄 기능입니다"
-              description={`완료율, 연속 달성일, 우선순위별 분포 등 나만의 생산성 인사이트를 확인하려면 프리미엄 구독이 필요합니다.${PREMIUM_TRIAL_HINT}`}
+              title="완료 통계는 프리미엄 기능이에요"
+              description={`완료율, 연속 달성일, 우선순위별 분포 등 나만의 생산성 인사이트를 확인하려면 프리미엄 구독이 필요해요.${PREMIUM_TRIAL_HINT}`}
               ctaLabel={premiumCta.ctaLabel}
               onCtaClick={premiumCta.onCtaClick}
             />

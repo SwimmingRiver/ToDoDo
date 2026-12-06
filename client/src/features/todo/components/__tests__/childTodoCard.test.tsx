@@ -107,7 +107,7 @@ describe("ChildTodoCard 삭제", () => {
 
     await user.click(screen.getByLabelText("할 일 삭제"));
     expect(
-      screen.getByText('"지울 항목"을(를) 삭제하시겠습니까?'),
+      screen.getByText('"지울 항목"을(를) 삭제할까요?'),
     ).toBeInTheDocument();
     expect(deleteMutate).not.toHaveBeenCalled();
 

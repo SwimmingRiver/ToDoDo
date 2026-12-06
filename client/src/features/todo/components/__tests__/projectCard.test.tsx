@@ -169,7 +169,7 @@ describe("ProjectCard 상태 변경", () => {
       expect.objectContaining({ status: "done" }),
       expect.any(Object),
     );
-    expect(await screen.findByText('"프로젝트 A" 상태가 변경되었습니다')).toBeInTheDocument();
+    expect(await screen.findByText('"프로젝트 A" 상태가 변경됐어요')).toBeInTheDocument();
   });
 
   it("상태 점 클릭은 카드 클릭(onCardClick)으로 전파되지 않는다", async () => {
@@ -226,7 +226,7 @@ describe("ProjectCard 삭제/하위 추가 (데스크톱)", () => {
 
   it("펼쳐진 상태에서 하위 항목이 없으면 안내 문구를 보여준다", () => {
     renderCard({ data: makeData(), isExpanded: true });
-    expect(screen.getByText("하위 항목이 없습니다")).toBeInTheDocument();
+    expect(screen.getByText("하위 항목이 없어요")).toBeInTheDocument();
   });
 
   it("펼쳐진 상태에서 하위 항목이 있으면 각 항목을 렌더링한다", () => {
@@ -234,7 +234,7 @@ describe("ProjectCard 삭제/하위 추가 (데스크톱)", () => {
     renderCard({ data: makeData({ childTodos: [child] }), isExpanded: true });
 
     expect(screen.getByText("하위 작업 1")).toBeInTheDocument();
-    expect(screen.queryByText("하위 항목이 없습니다")).not.toBeInTheDocument();
+    expect(screen.queryByText("하위 항목이 없어요")).not.toBeInTheDocument();
   });
 });
 

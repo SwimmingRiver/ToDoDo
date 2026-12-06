@@ -66,7 +66,7 @@ describe("AccountDeletionDialog", () => {
 
   it("삭제 안내를 보여주고 구독이 없으면 구독 안내는 없다", async () => {
     await renderDialog();
-    expect(screen.getByText(/할 일·설정·구글 캘린더 연동이 모두 삭제되며 복구할 수 없습니다\./)).toBeInTheDocument();
+    expect(screen.getByText(/할 일·설정·구글 캘린더 연동이 모두 삭제되고 복구할 수 없어요\./)).toBeInTheDocument();
     expect(screen.queryByText(/구독이 즉시 해지되고/)).not.toBeInTheDocument();
   });
 
@@ -74,7 +74,7 @@ describe("AccountDeletionDialog", () => {
     entitlement = { sources: { paddle } };
     await renderDialog();
     expect(
-      screen.getByText(/구독이 즉시 해지되고 남은 기간은 사라집니다\. 결제 14일 이내라면 환불을 요청할 수 있습니다\./),
+      screen.getByText(/구독이 즉시 해지되고 남은 기간은 사라져요\. 결제 14일 이내라면 환불을 요청할 수 있어요\./),
     ).toBeInTheDocument();
   });
 
@@ -131,7 +131,7 @@ describe("AccountDeletionDialog", () => {
     const { clear } = await renderDialog();
     await user.click(screen.getByRole("button", { name: "탈퇴하기" }));
 
-    await waitFor(() => expect(mockSuccess).toHaveBeenCalledWith("탈퇴가 완료되었습니다"));
+    await waitFor(() => expect(mockSuccess).toHaveBeenCalledWith("탈퇴가 완료됐어요"));
     expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
     expect(mockClearSnapshot).toHaveBeenCalledWith("u1");
     expect(mockLogout).toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe("AccountDeletionDialog", () => {
     await renderDialog();
     await user.click(screen.getByRole("button", { name: "탈퇴하기" }));
 
-    expect(await screen.findByText(/일부만 처리되었습니다\. 다시 시도해 주세요\./)).toBeInTheDocument();
+    expect(await screen.findByText(/일부만 처리됐어요\. 다시 시도해 주세요\./)).toBeInTheDocument();
     expect(mockLogout).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "탈퇴하기" }));
@@ -174,7 +174,7 @@ describe("AccountDeletionDialog", () => {
     const { clear } = await renderDialog();
     await user.click(screen.getByRole("button", { name: "탈퇴하기" }));
 
-    await waitFor(() => expect(mockSuccess).toHaveBeenCalledWith("탈퇴가 완료되었습니다"));
+    await waitFor(() => expect(mockSuccess).toHaveBeenCalledWith("탈퇴가 완료됐어요"));
     expect(consoleError).toHaveBeenCalled();
     expect(clear).toHaveBeenCalled();
     expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
@@ -218,7 +218,7 @@ describe("AccountDeletionDialog", () => {
       await user.click(screen.getByRole("button", { name: "탈퇴하기" }));
 
       await waitFor(() => expect(screen.getByRole("button", { name: "탈퇴하기" })).toBeEnabled());
-      expect(screen.queryByText(/일부만 처리되었습니다/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/일부만 처리됐어요/)).not.toBeInTheDocument();
       expect(consoleError).not.toHaveBeenCalled();
       expect(mockLogout).not.toHaveBeenCalled();
     });
@@ -236,7 +236,7 @@ describe("AccountDeletionDialog", () => {
       expect(
         await screen.findByText(/Apple 확인에 실패해 아무것도 삭제되지 않았어요\. 다시 시도해 주세요\./),
       ).toBeInTheDocument();
-      expect(screen.queryByText(/일부만 처리되었습니다/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/일부만 처리됐어요/)).not.toBeInTheDocument();
       expect(mockLogout).not.toHaveBeenCalled();
     });
 
@@ -251,7 +251,7 @@ describe("AccountDeletionDialog", () => {
       await renderDialog();
       await user.click(screen.getByRole("button", { name: "탈퇴하기" }));
 
-      expect(await screen.findByText(/일부만 처리되었습니다\. 다시 시도해 주세요\./)).toBeInTheDocument();
+      expect(await screen.findByText(/일부만 처리됐어요\. 다시 시도해 주세요\./)).toBeInTheDocument();
       expect(screen.queryByText(/Apple 확인에 실패해/)).not.toBeInTheDocument();
     });
   });
@@ -294,7 +294,7 @@ describe("AccountDeletionDialog", () => {
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "탈퇴하기" }));
-      await screen.findByText(/일부만 처리되었습니다/);
+      await screen.findByText(/일부만 처리됐어요/);
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
   });
@@ -322,7 +322,7 @@ describe("AccountDeletionDialog", () => {
       const user = setupUser();
       await renderDialog();
       await user.click(screen.getByRole("button", { name: "탈퇴하기" }));
-      await screen.findByText(/일부만 처리되었습니다/);
+      await screen.findByText(/일부만 처리됐어요/);
       expect(fireBeforeUnload().defaultPrevented).toBe(false);
     });
   });

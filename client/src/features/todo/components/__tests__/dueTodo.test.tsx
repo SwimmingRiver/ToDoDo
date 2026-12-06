@@ -51,7 +51,7 @@ describe('DueTodo 컴포넌트', () => {
 
   it('마감 임박 할 일이 없으면 빈 상태 메시지를 표시해야 한다', () => {
     renderWithRouter(<DueTodo todos={[]} />)
-    expect(screen.getByText('3일 내 마감 예정이 없습니다')).toBeInTheDocument()
+    expect(screen.getByText('3일 내 마감 예정이 없어요')).toBeInTheDocument()
   })
 
   it('완료된 할 일은 마감 임박 목록에 표시되지 않아야 한다', () => {
@@ -64,7 +64,7 @@ describe('DueTodo 컴포넌트', () => {
     renderWithRouter(<DueTodo todos={[doneTodo]} />)
 
     expect(screen.queryByText('완료된 할 일')).not.toBeInTheDocument()
-    expect(screen.getByText('3일 내 마감 예정이 없습니다')).toBeInTheDocument()
+    expect(screen.getByText('3일 내 마감 예정이 없어요')).toBeInTheDocument()
   })
 
   it('3일 이내 마감 할 일이 표시되어야 한다', () => {
@@ -114,7 +114,7 @@ describe('DueTodo 컴포넌트', () => {
     renderWithRouter(<DueTodo todos={[farTodo]} />)
 
     expect(screen.queryByText('먼 미래 할 일')).not.toBeInTheDocument()
-    expect(screen.getByText('3일 내 마감 예정이 없습니다')).toBeInTheDocument()
+    expect(screen.getByText('3일 내 마감 예정이 없어요')).toBeInTheDocument()
   })
 
   it('여러 마감 임박 할 일이 모두 표시되어야 한다', () => {

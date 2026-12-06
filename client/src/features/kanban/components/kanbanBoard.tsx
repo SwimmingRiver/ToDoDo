@@ -67,7 +67,7 @@ const KanbanBoard = () => {
   }, [resetFilter]);
 
   const notifyStatusChangeError = () =>
-    toast.error("상태 변경 실패", "할 일 상태 변경 중 오류가 발생했습니다");
+    toast.error("상태 변경 실패", "할 일 상태 변경 중 오류가 생겼어요");
 
   const { sensors, activeId, activeTodo, handleDragStart, handleDragEnd } =
     useKanbanDrag({
@@ -78,7 +78,7 @@ const KanbanBoard = () => {
       onReorderTodos: (updates) =>
         reorderTodos.mutate(updates, {
           onError: () => {
-            toast.error("순서 변경 실패", "할 일 순서 변경 중 오류가 발생했습니다");
+            toast.error("순서 변경 실패", "할 일 순서 변경 중 오류가 생겼어요");
           },
         }),
     });
@@ -171,7 +171,7 @@ const KanbanBoard = () => {
     return (
       <EmptyState
         icon={AlertCircle}
-        title="보드를 불러오지 못했습니다"
+        title="보드를 불러오지 못했어요"
         description="네트워크 연결을 확인하고 다시 시도해주세요"
       />
     );

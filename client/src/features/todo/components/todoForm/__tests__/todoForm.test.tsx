@@ -192,7 +192,7 @@ describe("TodoForm 신규 생성", () => {
 
     await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "반복 할 일");
     await user.click(screen.getByText("더보기"));
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     fireEvent.submit(screen.getByPlaceholderText("무엇을 해야 하나요?").closest("form")!);
 
     expect(await screen.findByText("반복할 시각을 정해 주세요")).toBeInTheDocument();
@@ -206,7 +206,7 @@ describe("TodoForm 신규 생성", () => {
 
     await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "반복 할 일");
     await user.click(screen.getByText("더보기"));
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     fireEvent.change(document.querySelector('input[name="startAt"]')!, {
       target: { value: "2026-12-06T09:00" },
     });
@@ -233,7 +233,7 @@ describe("TodoForm 신규 생성", () => {
     renderForm({ parentId: "parent-1" });
 
     await user.click(screen.getByText("더보기"));
-    expect(screen.queryByText("이 할 일을 반복합니다")).not.toBeInTheDocument();
+    expect(screen.queryByText("이 할 일을 반복해요")).not.toBeInTheDocument();
 
     await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "하위 할 일");
     fireEvent.submit(screen.getByPlaceholderText("무엇을 해야 하나요?").closest("form")!);
@@ -273,8 +273,8 @@ describe("TodoForm 기존 할 일 수정", () => {
     expect(await screen.findByText("반복 일정 수정")).toBeInTheDocument();
     // 시리즈 수정은 이 회차와 이후 회차에만 적용된다(core editRecurringSeries 계약과 같은 안내).
     expect(
-      screen.getByText("이 변경은 이 일정과 이후 일정에 적용됩니다.", { exact: false }),
-    ).toHaveTextContent("이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다.");
+      screen.getByText("이 변경은 이 일정과 이후 일정에 적용돼요.", { exact: false }),
+    ).toHaveTextContent("이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 둬요.");
 
     await user.click(screen.getByText("이후 일정에 적용"));
 
@@ -293,10 +293,10 @@ describe("TodoForm 기존 할 일 수정", () => {
 
     await user.click(screen.getByText("더보기"));
 
-    const checkbox = screen.getByLabelText("이 할 일을 반복합니다");
+    const checkbox = screen.getByLabelText("이 할 일을 반복해요");
     expect(checkbox).toBeDisabled();
     expect(
-      screen.getByText("하위 할 일이 있는 항목은 반복을 설정할 수 없습니다"),
+      screen.getByText("하위 할 일이 있는 항목은 반복을 설정할 수 없어요"),
     ).toBeInTheDocument();
   });
 
@@ -306,10 +306,10 @@ describe("TodoForm 기존 할 일 수정", () => {
 
     await user.click(screen.getByText("더보기"));
 
-    const checkbox = screen.getByLabelText("이 할 일을 반복합니다");
+    const checkbox = screen.getByLabelText("이 할 일을 반복해요");
     expect(checkbox).toBeDisabled();
     expect(
-      screen.getByText("반복 설정은 시작일시를 입력해야 사용할 수 있습니다"),
+      screen.getByText("반복은 시작일시를 입력해야 설정할 수 있어요"),
     ).toBeInTheDocument();
   });
 
@@ -322,7 +322,7 @@ describe("TodoForm 기존 할 일 수정", () => {
     });
 
     await user.click(screen.getByText("더보기"));
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
 
     fireEvent.submit(screen.getByDisplayValue("기존 할 일").closest("form")!);
 
@@ -342,7 +342,7 @@ describe("TodoForm 반복 유효성 검사", () => {
     renderForm({ todo: makeTodo({ startAt: "2026-06-01T09:00:00.000Z" }) });
 
     await user.click(screen.getByText("더보기"));
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     await user.click(screen.getByRole("tab", { name: "매주" }));
 
     fireEvent.submit(screen.getByDisplayValue("기존 할 일").closest("form")!);
@@ -366,7 +366,7 @@ describe("TodoForm 날짜 유효성 검사", () => {
 
     expect(await screen.findByText("입력 확인")).toBeInTheDocument();
     expect(
-      await screen.findByText("시작일시는 마감일시보다 늦을 수 없습니다"),
+      await screen.findByText("시작일시는 마감일시보다 늦을 수 없어요"),
     ).toBeInTheDocument();
     expect(mockTodo.useUpdateTodo.mutate).not.toHaveBeenCalled();
   });
@@ -378,6 +378,7 @@ describe("마감 알림 선택", () => {
     fireEvent.click(screen.getByRole("button", { name: "더보기" }));
     const select = screen.getByLabelText("마감 알림") as HTMLSelectElement;
     expect(select).toBeDisabled();
+    expect(select).toHaveAccessibleDescription("마감일시를 정하면 알림을 고를 수 있어요");
     expect(screen.getByRole("option", { name: "기본값 (30분 전)" })).toBeInTheDocument();
   });
 
@@ -547,7 +548,7 @@ describe("반복 회차 수정 시 시리즈 종료 조건", () => {
 
     await user.click(screen.getByText("더보기"));
 
-    expect(screen.getByText("2026-12-31까지 반복됩니다")).toBeInTheDocument();
+    expect(screen.getByText("2026-12-31까지 반복돼요")).toBeInTheDocument();
   });
 
   it("비반복 할 일을 반복으로 전환하면 dueAt이 있어도 무기한으로 시작한다 (종료는 폼 값에서 온다)", async () => {
@@ -556,7 +557,7 @@ describe("반복 회차 수정 시 시리즈 종료 조건", () => {
     renderForm({ todo: makeTodo({ startAt: occurrenceIso(1), dueAt }) });
 
     await user.click(screen.getByText("더보기"));
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     fireEvent.submit(screen.getByDisplayValue("기존 할 일").closest("form")!);
 
     expect(await screen.findByText("반복 설정 완료")).toBeInTheDocument();
@@ -596,34 +597,35 @@ describe("반복 종료 컨트롤과 만료일시 숨김", () => {
     await openNewWithDates(user, "2026-07-20T18:00");
     expect((dueAtInput() as HTMLInputElement).value).toBe("2026-07-20T18:00");
 
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     expect(dueAtInput()).toBeNull();
     expect(screen.queryByText("마감일시")).not.toBeInTheDocument();
 
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     expect((dueAtInput() as HTMLInputElement).value).toBe("2026-07-20T18:00");
   });
 
   it("만료일시가 시작일시보다 앞서도 반복을 켜고 저장하면 무기한 반복으로 생성되고 날짜 오류 토스트는 없다", async () => {
     const user = setupUser();
     await openNewWithDates(user, "2026-07-05T09:00");
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     fireEvent.submit(document.getElementById("todo-form")!);
 
     await vi.waitFor(() => expect(mockTodo.useCreateRecurringTodo.mutate).toHaveBeenCalled());
     const payload = mockTodo.useCreateRecurringTodo.mutate.mock.calls[0][0] as Todo;
     expect(payload.recurrence).toEqual({ type: "daily", endType: "indefinite", endDate: null });
-    expect(screen.queryByText("시작일시는 마감일시보다 늦을 수 없습니다")).not.toBeInTheDocument();
+    expect(screen.queryByText("시작일시는 마감일시보다 늦을 수 없어요")).not.toBeInTheDocument();
   });
 
-  it("반복이 켜져 있으면 만료일시 없이도 마감 알림이 활성화되고 고른 값이 저장된다", async () => {
+  it("반복이 켜져 있으면 마감일시 없이도 마감 알림이 활성화되고 고른 값이 저장된다", async () => {
     const user = setupUser();
     await openNewWithDates(user, "");
     const select = screen.getByLabelText("마감 알림");
     expect(select).toBeDisabled();
 
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     expect(select).not.toBeDisabled();
+    expect(screen.queryByText("마감일시를 정하면 알림을 고를 수 있어요")).not.toBeInTheDocument();
     await user.selectOptions(select, "60");
     fireEvent.submit(document.getElementById("todo-form")!);
 
@@ -635,7 +637,7 @@ describe("반복 종료 컨트롤과 만료일시 숨김", () => {
   it("반복 시작 시 알림 권한 안내를 시작일시 기준으로 띄운다", async () => {
     const user = setupUser();
     await openNewWithDates(user, "");
-    await user.click(screen.getByLabelText("이 할 일을 반복합니다"));
+    await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     fireEvent.submit(document.getElementById("todo-form")!);
     await vi.waitFor(() => expect(offerRemindersMock).toHaveBeenCalled());
   });

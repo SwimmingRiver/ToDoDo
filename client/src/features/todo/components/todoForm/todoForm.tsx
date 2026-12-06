@@ -48,7 +48,10 @@ import {
   DetailSection,
   DetailContent,
   Select,
+  ReminderHint,
 } from "./todoForm.styles";
+
+const REMINDER_DISABLED_HINT = "마감일시를 정하면 알림을 고를 수 있어요";
 
 interface TodoFormData {
   title: string;
@@ -149,6 +152,8 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
   const [recurrenceValue, setRecurrenceValue] = useState<RecurrenceFormValue | null>(
     () => toFormValue(todo?.recurrence ?? null),
   );
+  // 마감이 없고 반복도 아니면 알림을 걸 수 없다. 숨기지 않고 비활성+이유 안내(앱과 같게).
+  const reminderDisabled = !(dueAtWatch || (recurrenceValue && startAtWatch));
 
   // 반복의 시작 앵커는 startAt이다. startAt이 지워지면(반복이 이미 켜진 상태) 반복
   // 체크박스를 강제 OFF하고 value를 리셋한다.
@@ -182,13 +187,13 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
     if (!pendingSeriesUpdate) return;
     editRecurringSeries.mutate(pendingSeriesUpdate, {
       onSuccess: () => {
-        toast.success("수정 완료", `"${pendingSeriesUpdate.title}" 반복 일정이 수정되었습니다`);
+        toast.success("수정 완료", `"${pendingSeriesUpdate.title}" 반복 일정이 수정됐어요`);
         closeSeriesConfirm();
         offerIfDue(pendingSeriesUpdate.recurrence ? pendingSeriesUpdate.startAt : pendingSeriesUpdate.dueAt);
         onClose?.();
       },
       onError: () => {
-        toast.error("수정 실패", "반복 일정 수정 중 오류가 발생했습니다");
+        toast.error("수정 실패", "반복 일정 수정 중 오류가 생겼어요");
         // 실패 시 모달만 닫고 폼은 유지(재시도 가능하도록) — pendingSeriesUpdate는 비운다
         closeSeriesConfirm();
       },
@@ -275,7 +280,7 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
               onSuccess: () => {
                 toast.success(
                   "반복 설정 완료",
-                  `"${data.title}" 할 일이 반복 일정으로 전환되었습니다`,
+                  `"${data.title}" 할 일이 반복 일정으로 전환됐어요`,
                 );
                 offerIfDue(offerTarget);
                 onClose?.();
@@ -283,14 +288,14 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
               onError: () => {
                 toast.error(
                   "정리 실패",
-                  "새 반복 일정은 생성되었지만 기존 항목 정리에 실패했습니다. 목록을 확인해주세요",
+                  "새 반복 일정은 만들었지만 기존 항목을 정리하지 못했어요. 목록을 확인해주세요",
                 );
                 onClose?.();
               },
             });
           },
           onError: () => {
-            toast.error("수정 실패", "할 일 수정 중 오류가 발생했습니다");
+            toast.error("수정 실패", "할 일 수정 중 오류가 생겼어요");
           },
         });
         return;
@@ -299,12 +304,12 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
       // 일반(비반복) 수정
       updateTodo.mutate(updatedFields, {
         onSuccess: () => {
-          toast.success("수정 완료", `"${data.title}" 할 일이 수정되었습니다`);
+          toast.success("수정 완료", `"${data.title}" 할 일이 수정됐어요`);
           offerIfDue(offerTarget);
           onClose?.();
         },
         onError: () => {
-          toast.error("수정 실패", "할 일 수정 중 오류가 발생했습니다");
+          toast.error("수정 실패", "할 일 수정 중 오류가 생겼어요");
         },
       });
     } else if (parentId) {
@@ -323,12 +328,12 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
         },
         {
           onSuccess: () => {
-            toast.success("추가 완료", `"${data.title}" 하위 할 일이 추가되었습니다`);
+            toast.success("추가 완료", `"${data.title}" 하위 할 일이 추가됐어요`);
             offerIfDue(offerTarget);
             onClose?.();
           },
           onError: () => {
-            toast.error("추가 실패", "하위 할 일 추가 중 오류가 발생했습니다");
+            toast.error("추가 실패", "하위 할 일 추가 중 오류가 생겼어요");
           },
         }
       );
@@ -345,12 +350,12 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
         } as Todo,
         {
           onSuccess: () => {
-            toast.success("추가 완료", `"${data.title}" 반복 할 일이 추가되었습니다`);
+            toast.success("추가 완료", `"${data.title}" 반복 할 일이 추가됐어요`);
             offerIfDue(offerTarget);
             onClose?.();
           },
           onError: () => {
-            toast.error("추가 실패", "반복 할 일 추가 중 오류가 발생했습니다");
+            toast.error("추가 실패", "반복 할 일 추가 중 오류가 생겼어요");
           },
         }
       );
@@ -364,12 +369,12 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
           reminderOffsetMinutes,
         } as Todo, {
         onSuccess: () => {
-          toast.success("추가 완료", `"${data.title}" 할 일이 추가되었습니다`);
+          toast.success("추가 완료", `"${data.title}" 할 일이 추가됐어요`);
           offerIfDue(offerTarget);
           onClose?.();
         },
         onError: () => {
-          toast.error("추가 실패", "할 일 추가 중 오류가 발생했습니다");
+          toast.error("추가 실패", "할 일 추가 중 오류가 생겼어요");
         },
       });
     }
@@ -449,8 +454,9 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
             <Select
               id="todo-reminder"
               aria-label="마감 알림"
+              aria-describedby={reminderDisabled ? "todo-reminder-hint" : undefined}
               {...register("reminder")}
-              disabled={!(dueAtWatch || (recurrenceValue && startAtWatch))}
+              disabled={reminderDisabled}
             >
               <option value="default">기본값 ({reminderSettingLabel(reminderDefault)})</option>
               {REMINDER_SETTING_OPTIONS.map(({ value, label }) => (
@@ -459,6 +465,7 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
                 </option>
               ))}
             </Select>
+            {reminderDisabled && <ReminderHint id="todo-reminder-hint">{REMINDER_DISABLED_HINT}</ReminderHint>}
 
             {showRecurrenceSection && (
               <RecurrenceFields
@@ -483,7 +490,7 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
         isOpen={isSeriesConfirmOpen}
         title="반복 일정 수정"
         message={
-          "이 변경은 이 일정과 이후 일정에 적용됩니다.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다."
+          "이 변경은 이 일정과 이후 일정에 적용돼요.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 둬요."
         }
         confirmText="이후 일정에 적용"
         cancelText="취소"

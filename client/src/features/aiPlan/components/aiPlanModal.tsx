@@ -129,8 +129,8 @@ const AiPlanModal = ({ onClose }: { onClose: () => void }) => {
     if (!isPremium || serverLocked) {
       return (
         <PremiumLockedNotice
-          title="AI 할 일 플랜은 프리미엄 기능입니다"
-          description={`목표를 적으면 AI가 실행 단계와 날짜를 나눠 제안해요. 프리미엄 구독이 필요합니다.${PREMIUM_TRIAL_HINT}`}
+          title="AI 할 일 플랜은 프리미엄 기능이에요"
+          description={`목표를 적으면 AI가 실행 단계와 날짜를 나눠 제안해요. 프리미엄 구독이 필요해요.${PREMIUM_TRIAL_HINT}`}
           ctaLabel={premiumCta.ctaLabel}
           onCtaClick={premiumCta.onCtaClick}
         />

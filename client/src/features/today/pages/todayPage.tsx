@@ -102,7 +102,7 @@ const TodayPage = () => {
         {!isLoading && isError && (
           <EmptyState
             icon={Sun}
-            title="할 일을 불러오지 못했습니다"
+            title="할 일을 불러오지 못했어요"
             description="잠시 후 다시 시도해주세요"
             actionLabel="다시 시도"
             onAction={() => getTodos.refetch()}
@@ -112,7 +112,7 @@ const TodayPage = () => {
         {!isLoading && !isError && !hasTodos && (
           <EmptyState
             icon={Sun}
-            title="오늘 할 일이 없습니다"
+            title="오늘 할 일이 없어요"
             description="여유로운 하루네요. 새로운 할 일을 추가해보세요"
           />
         )}
@@ -168,6 +168,7 @@ const TodayPage = () => {
         isOpen={isAddOpen}
         setIsOpen={setIsAddOpen}
         disabled={isAddSubmitting}
+        submitLabel="추가"
         children={
           <TodoForm
             // 마감일을 미리 채우면 00:00 마감이 되어 곧바로 놓친 일로 보이므로 시작일만 채운다.

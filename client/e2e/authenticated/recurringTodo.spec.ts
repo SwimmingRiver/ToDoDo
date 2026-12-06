@@ -26,12 +26,12 @@ test.describe('반복 할 일 생성', () => {
     await page.getByLabel('시작일시').fill(todayDateTimeLocal())
     await page.getByRole('button', { name: '더보기' }).click()
 
-    const recurrenceCheckbox = page.getByRole('checkbox', { name: '이 할 일을 반복합니다' })
+    const recurrenceCheckbox = page.getByRole('checkbox', { name: '이 할 일을 반복해요' })
     await expect(recurrenceCheckbox).toBeEnabled()
     await recurrenceCheckbox.check()
 
     // 반복 주기는 기본값(매일)을 그대로 사용한다.
-    await page.getByRole('button', { name: '저장' }).click()
+    await page.getByRole('button', { name: '추가', exact: true }).click()
     await expect(titleInput).not.toBeVisible({ timeout: 10000 })
 
     await expect(page.getByText(title, { exact: true })).toBeVisible({ timeout: 10000 })

@@ -190,7 +190,7 @@ describe('CompletedList (완료 탭)', () => {
       query: '없는검색어',
       priorities: [],
     })
-    expect(await screen.findByText('검색 결과가 없습니다')).toBeInTheDocument()
+    expect(await screen.findByText('검색 결과가 없어요')).toBeInTheDocument()
     expect(screen.queryByText('완료한 프로젝트가 아직 없어요')).not.toBeInTheDocument()
   })
 

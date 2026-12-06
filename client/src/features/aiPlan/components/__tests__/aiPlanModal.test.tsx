@@ -78,7 +78,7 @@ describe("AiPlanModal", () => {
   it("무료 사용자에게는 잠금 안내를 보여주고 입력칸은 없다", () => {
     vi.mocked(useIsPremium).mockReturnValue({ isPremium: false, isLoading: false });
     renderModal();
-    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능입니다")).toBeInTheDocument();
+    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능이에요")).toBeInTheDocument();
     expect(screen.queryByLabelText("목표")).not.toBeInTheDocument();
   });
 
@@ -253,7 +253,7 @@ describe("AiPlanModal", () => {
       onSettled?.();
     });
     fireEvent.click(screen.getByRole("button", { name: "계획 만들기" }));
-    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능입니다")).toBeInTheDocument();
+    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능이에요")).toBeInTheDocument();
   });
 
   it("저장 실패면 에러 토스트를 띄우고 초안을 유지한다", () => {

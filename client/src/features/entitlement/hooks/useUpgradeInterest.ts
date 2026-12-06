@@ -17,7 +17,7 @@ export const useUpgradeInterest = (featureLabel: string) => {
   const submitInterest = () => {
     if (isPending) return;
     mutate(`[프리미엄 관심] ${featureLabel}을 구독하고 싶어요`, {
-      onSuccess: () => toast.success("문의가 접수되었습니다", "출시되면 안내해드릴게요"),
+      onSuccess: () => toast.success("문의를 받았어요", "출시되면 안내해드릴게요"),
       onError: () => toast.error("문의 접수 실패", "잠시 후 다시 시도해주세요"),
     });
   };

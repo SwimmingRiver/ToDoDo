@@ -27,7 +27,7 @@ export default function DueTodo({ todos }: { todos: Todo[] }) {
         마감 임박
       </Header>
       {dueSoonTodos.length === 0 ? (
-        <Empty>3일 내 마감 예정이 없습니다</Empty>
+        <Empty>3일 내 마감 예정이 없어요</Empty>
       ) : (
         <List>
           {dueSoonTodos.map((todo) => {

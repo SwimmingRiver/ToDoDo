@@ -28,11 +28,11 @@ interface KanbanColumnProps {
 const getEmptyMessage = (status: Status) => {
   switch (status) {
     case "todo":
-      return "아직 할 일이 없습니다";
+      return "아직 할 일이 없어요";
     case "doing":
-      return "진행 중인 할 일이 없습니다";
+      return "진행 중인 할 일이 없어요";
     case "done":
-      return "완료된 할 일이 없습니다";
+      return "완료된 할 일이 없어요";
   }
 };
 

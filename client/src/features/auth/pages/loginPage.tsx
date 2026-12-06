@@ -51,7 +51,7 @@ const ACCOUNT_EXISTS_MESSAGE =
 const POPUP_BLOCKED_MESSAGE =
   "로그인 창이 열리지 않았어요. 한 번 더 눌러 주세요.";
 const GENERIC_ERROR_MESSAGE =
-  "로그인 중 오류가 발생했습니다. 다시 시도해주세요.";
+  "로그인하지 못했어요. 다시 시도해주세요.";
 
 const LoginPage = () => {
   const navigate = useNavigate();
