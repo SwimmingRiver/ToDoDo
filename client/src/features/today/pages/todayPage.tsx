@@ -172,7 +172,7 @@ const TodayPage = () => {
         children={
           <TodoForm
             // 마감일을 미리 채우면 00:00 마감이 되어 곧바로 놓친 일로 보이므로 시작일만 채운다.
-            initialStartAt={`${selectedDate}T00:00`}
+            initialStartDate={selectedDate}
             onClose={() => setIsAddOpen(false)}
             onSubmittingChange={setIsAddSubmitting}
           />

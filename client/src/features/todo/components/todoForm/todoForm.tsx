@@ -42,6 +42,8 @@ import {
   FormContainer,
   InputLabel,
   Input,
+  DateTimeRow,
+  FieldHint,
   TextArea,
   MoreButton,
   MoreButtonContainer,
@@ -66,19 +68,24 @@ interface TodoFormData {
 interface TodoFormProps {
   todo?: Todo;
   parentId?: string;
-  initialStartAt?: string;
+  /**
+   * 오늘·캘린더에서 고른 날짜("yyyy-MM-dd"). 주면 시작일시를 날짜·시각 두 칸으로 나눠
+   * 날짜만 채우고 시각은 비워 둔다. 시각을 비운 채 저장하면 그날 0시가 시작일이다.
+   */
+  initialStartDate?: string;
   onClose?: () => void;
   onSubmittingChange?: (isSubmitting: boolean) => void;
 }
 
-const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange }: TodoFormProps) => {
+const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChange }: TodoFormProps) => {
   const [showMore, setShowMore] = useState(false);
   const toast = useToast();
   const {
     register,
     handleSubmit,
     watch,
-    formState: { errors, dirtyFields },
+    setValue,
+    formState: { errors },
   } = useForm<TodoFormData>({
     defaultValues: todo
       ? {
@@ -91,7 +98,7 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
         }
       : {
           reminder: "default",
-          ...(initialStartAt && { startAt: initialStartAt }),
+          ...(initialStartDate && { startAt: `${initialStartDate}T00:00` }),
         },
   });
   const createTodo = useCreateTodo();
@@ -113,6 +120,18 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
     onSubmittingChange?.(isSubmitting);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSubmitting]);
+
+  // 날짜만 미리 채운 새 할 일은 시작일시를 두 칸으로 나눈다. 00:00을 채워 보여주면
+  // 사용자가 시각을 이미 정한 것으로 읽기 때문이다. 시각은 사용자가 고를 때까지 비어 있다.
+  const splitStart = !todo && !!initialStartDate;
+  const [startDate, setStartDate] = useState(initialStartDate ?? "");
+  const [startTime, setStartTime] = useState("");
+  const updateSplitStart = (date: string, time: string) => {
+    setStartDate(date);
+    setStartTime(time);
+    setValue("startAt", date ? `${date}T${time || "00:00"}` : "");
+  };
+  const startTimeUnset = splitStart && !!startDate && !startTime;
 
   const startAtWatch = watch("startAt");
   const dueAtWatch = watch("dueAt");
@@ -217,9 +236,9 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
       return;
     }
 
-    // 오늘 화면이 시작일을 00:00으로 미리 채워 준다. 반복은 시각이 매 회차 마감이 되므로
-    // 사용자가 시각을 직접 고르지 않은 채 반복을 켜면 00:00 마감 회차가 쌓인다.
-    if (!todo && initialStartAt && recurrenceValue !== null && !dirtyFields.startAt) {
+    // 반복은 시작 시각이 매 회차 마감이 된다. 시각을 고르지 않은 채 반복을 켜면
+    // 0시 마감 회차가 쌓이므로 막는다(직접 고른 00:00은 통과).
+    if (startTimeUnset && recurrenceValue !== null) {
       toast.error("입력 확인", "반복할 시각을 정해 주세요");
       return;
     }
@@ -418,8 +437,34 @@ const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange 
         )}
 
         {/* 날짜는 "더보기" 밖에 둔다: 오늘 화면의 놓친 일·빠른 입력이 시작일 중심이라 바로 보여야 한다. */}
-        <InputLabel htmlFor="todo-start-at">시작일시</InputLabel>
-        <Input id="todo-start-at" type="datetime-local" {...register("startAt")} />
+        {splitStart ? (
+          <>
+            <InputLabel as="span">시작일시</InputLabel>
+            <DateTimeRow>
+              <Input
+                type="date"
+                aria-label="시작 날짜"
+                value={startDate}
+                onChange={(e) => updateSplitStart(e.target.value, e.target.value ? startTime : "")}
+              />
+              <Input
+                type="time"
+                aria-label="시작 시각"
+                value={startTime}
+                disabled={!startDate}
+                onChange={(e) => updateSplitStart(startDate, e.target.value)}
+              />
+            </DateTimeRow>
+            {startTimeUnset && recurrenceValue !== null && (
+              <FieldHint>반복하려면 시작 시각을 정해 주세요</FieldHint>
+            )}
+          </>
+        ) : (
+          <>
+            <InputLabel htmlFor="todo-start-at">시작일시</InputLabel>
+            <Input id="todo-start-at" type="datetime-local" {...register("startAt")} />
+          </>
+        )}
 
         {!hideDueAt && (
           <>

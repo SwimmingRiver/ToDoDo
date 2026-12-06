@@ -62,9 +62,9 @@ const { mockTodos } = vi.hoisted(() => {
 vi.mock('@/features/todo', () => ({
   useGetTodos: () => ({ data: mockTodos, isLoading: false, isError: false }),
   useUpdateTodoDueAt: () => ({ mutate: vi.fn() }),
-  TodoForm: (props: { initialStartAt?: string; initialDueAt?: string }) => (
+  TodoForm: (props: { initialStartDate?: string; initialDueAt?: string }) => (
     <span data-testid="todo-form-props">
-      {`start=${props.initialStartAt ?? ''};due=${props.initialDueAt ?? ''}`}
+      {`start=${props.initialStartDate ?? ''};due=${props.initialDueAt ?? ''}`}
     </span>
   ),
 }))
@@ -290,7 +290,7 @@ describe('Calendar 모바일 이벤트 탭 → 날짜 바텀시트', () => {
     )
 
     expect(await screen.findByTestId('todo-form-props')).toHaveTextContent(
-      `start=${todayKey()}T00:00;due=`,
+      `start=${todayKey()};due=`,
     )
   })
 
