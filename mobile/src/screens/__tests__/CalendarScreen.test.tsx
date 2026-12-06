@@ -185,7 +185,7 @@ describe("CalendarScreen", () => {
     });
   });
 
-  it("시트의 '할 일 추가'를 누르면 탭한 날짜를 dueAt으로 채워 TodoForm으로 navigate한다", async () => {
+  it("시트의 '할 일 추가'를 누르면 탭한 날짜를 startAt으로만 채워 TodoForm으로 navigate한다", async () => {
     mockUseCalendarTodos.mockReturnValue({
       todos: [],
       markedDates: {},
@@ -200,8 +200,8 @@ describe("CalendarScreen", () => {
     await waitFor(() => screen.getByText("할 일 추가"));
     fireEvent.press(screen.getByText("할 일 추가"));
 
-    const expectedDueAt = new Date(2026, 5, 20).toISOString();
-    expect(mockNavigate).toHaveBeenCalledWith("TodoForm", { dueAt: expectedDueAt });
+    const expectedStartAt = new Date(2026, 5, 20).toISOString();
+    expect(mockNavigate).toHaveBeenCalledWith("TodoForm", { startAt: expectedStartAt });
   });
 
   it("시트의 항목을 누르면 TodoDetail로 navigate한다", async () => {

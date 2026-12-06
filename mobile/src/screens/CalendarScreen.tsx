@@ -190,7 +190,7 @@ export const CalendarScreen = () => {
   const handleAddTodo = () => {
     if (!selectedDate) return;
     setIsSheetOpen(false);
-    navigation.navigate("TodoForm", { dueAt: parseLocalDateOnly(selectedDate).toISOString() });
+    navigation.navigate("TodoForm", { startAt: parseLocalDateOnly(selectedDate).toISOString() });
   };
 
   const handleLayout = (event: LayoutChangeEvent) => {
