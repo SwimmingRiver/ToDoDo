@@ -36,6 +36,9 @@ const LINKED_NOTICE = "이제 Google·Apple 둘 다로 로그인할 수 있어�
 const ACCOUNT_EXISTS_MESSAGE = "이미 다른 방법으로 가입된 이메일이에요. 그 방법으로 로그인해 주세요.";
 const GENERIC_ERROR_MESSAGE = "로그인하지 못했어요. 다시 시도해주세요.";
 const APPLE_HINT = "이전에 Google로 가입했다면 Google로 로그인해 주세요.";
+// "구글 로그인 = 메일·캘린더 접근" 오해를 푼다. 로그인은 기본 프로필만 받고, 캘린더 권한은
+// 캘린더 연동을 켤 때 따로 묻는다. 웹과 같은 문구이고, 마지막 단어만 떨어지지 않게 문장 사이에서 나눈다.
+const PRIVACY_NOTE = "로그인할 때는 이름과 이메일만 받아요.\n메일이나 캘린더는 보지 않아요.";
 const TAGLINE = "오늘 할 일, 도도랑 가볍게 끝내요";
 // 스플래시와 같은 그림(배경 투명)이라 스플래시 → 로그인으로 도도가 이어진다.
 const DODO_IMAGE = require("../../assets/splash-icon.png");
@@ -131,7 +134,10 @@ export const LoginScreen = () => {
             />
           )}
         </View>
-        {appleAvailable && <Text style={styles.hint}>{APPLE_HINT}</Text>}
+        <View style={styles.hints}>
+          {appleAvailable && <Text style={styles.hint}>{APPLE_HINT}</Text>}
+          <Text style={styles.hint}>{PRIVACY_NOTE}</Text>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -211,6 +217,10 @@ const styles = StyleSheet.create({
   appleButton: {
     width: "100%",
     height: MIN_TOUCH_TARGET,
+  },
+  hints: {
+    width: "100%",
+    gap: spacing.xs,
   },
   hint: {
     fontSize: 13,

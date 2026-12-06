@@ -39,6 +39,8 @@ import { LoginScreen } from "../LoginScreen";
 
 const HINT = "이전에 Google로 가입했다면 Google로 로그인해 주세요.";
 const ACCOUNT_EXISTS = "이미 다른 방법으로 가입된 이메일이에요. 그 방법으로 로그인해 주세요.";
+// 마지막 단어만 떨어지지 않게 문장 사이에서 줄을 나눈다(웹과 같은 위치).
+const PRIVACY_NOTE = "로그인할 때는 이름과 이메일만 받아요.\n메일이나 캘린더는 보지 않아요.";
 const LINKED_NOTICE = "이제 Google·Apple 둘 다로 로그인할 수 있어요";
 
 const renderScreen = async () => {
@@ -74,6 +76,15 @@ describe("LoginScreen", () => {
   it("도도 그림은 장식이라 스크린 리더가 읽지 않는다", async () => {
     await renderScreen();
     expect(screen.getByTestId("login-dodo").props.accessible).toBe(false);
+  });
+
+  it.each([
+    ["iOS", true],
+    ["Apple 미지원 기기", false],
+  ])("%s에서도 로그인 정보 안내를 항상 보인다", async (_label, appleAvailable) => {
+    mockIsAvailableAsync.mockResolvedValue(appleAvailable);
+    await renderScreen();
+    expect(screen.getByText(PRIVACY_NOTE)).toBeTruthy();
   });
 
   it("게스트 체험 링크는 앱에 없다", async () => {
