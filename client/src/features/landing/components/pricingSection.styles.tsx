@@ -157,6 +157,15 @@ const PlanHint = styled.p`
   color: ${colors.text.secondary};
 `;
 
+/** PlanHint 안에서 조건을 한 줄씩 나눌 때 쓴다. */
+const HintLine = styled.span`
+  display: block;
+
+  & + & {
+    margin-top: 4px;
+  }
+`;
+
 const Notes = styled.div`
   display: flex;
   flex-direction: column;
@@ -190,5 +199,6 @@ export {
   FeatureDescription,
   PlanButton,
   PlanHint,
+  HintLine,
   Notes,
 };
