@@ -61,7 +61,7 @@ const formatMonth = (monthKey: string) => {
   return `${year}년 ${Number(month)}월`;
 };
 
-/** 검색·우선순위 필터 결과가 없을 때(남은 일·완료 탭 공용). 웹 searchEmptyState.tsx와 같은 문구. */
+/** 검색·우선순위 필터 결과가 없을 때(남은 일·완료 탭 공용). 웹 searchEmptyState.tsx 대응(문구는 해요체, 12-06 결정). */
 const SearchEmptyState = ({
   filter,
   onReset,
@@ -73,9 +73,9 @@ const SearchEmptyState = ({
   return (
     <EmptyState
       icon={SearchX}
-      title="검색 결과가 없습니다"
+      title="검색 결과가 없어요"
       description={
-        trimmed ? `"${trimmed}"에 대한 결과를 찾을 수 없습니다` : "조건에 맞는 할 일이 없습니다"
+        trimmed ? `"${trimmed}"에 대한 결과를 찾지 못했어요` : "조건에 맞는 할 일이 없어요"
       }
       actionLabel={filter.priorities.length > 0 || !trimmed ? "필터 해제" : "검색 취소"}
       onAction={onReset}
@@ -216,7 +216,7 @@ export const TodoListScreen = () => {
       <SafeAreaView style={styles.screen} edges={[]}>
         <EmptyState
           icon={AlertCircle}
-          title="할 일을 불러오지 못했습니다"
+          title="할 일을 불러오지 못했어요"
           description="네트워크 연결을 확인하고 다시 시도해주세요"
         />
       </SafeAreaView>
@@ -234,7 +234,7 @@ export const TodoListScreen = () => {
       return (
         <EmptyState
           icon={ClipboardList}
-          title="할 일이 없습니다"
+          title="할 일이 없어요"
           description="새로운 할 일을 추가하고 생산적인 하루를 시작해보세요!"
           actionLabel="새 할 일 추가"
           onAction={() => navigation.navigate("TodoForm")}
@@ -377,7 +377,7 @@ export const TodoListScreen = () => {
       <BottomSheet
         isOpen={statusSheetTodo !== null}
         onClose={() => setStatusSheetTodo(null)}
-        title="상태 선택"
+        title="상태 변경"
         options={STATUS_OPTIONS}
         selectedValue={statusSheetTodo?.status}
         onSelect={handleSelectStatus}

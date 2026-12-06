@@ -137,7 +137,7 @@ describe("TodoListScreen", () => {
     await render(<TodoListScreen />);
 
     expect(screen.queryByText("완료된 루트")).toBeNull();
-    expect(screen.getByText("할 일이 없습니다")).toBeTruthy();
+    expect(screen.getByText("할 일이 없어요")).toBeTruthy();
   });
 
   it("루트가 전부 done이면(하위 데이터는 남아있어도) 빈 상태로 표시된다(빈 상태 판정 정정)", async () => {
@@ -153,7 +153,7 @@ describe("TodoListScreen", () => {
     const { TodoListScreen } = await import("../TodoListScreen");
     await render(<TodoListScreen />);
 
-    expect(screen.getByText("할 일이 없습니다")).toBeTruthy();
+    expect(screen.getByText("할 일이 없어요")).toBeTruthy();
     expect(
       screen.getByText("새로운 할 일을 추가하고 생산적인 하루를 시작해보세요!"),
     ).toBeTruthy();
@@ -169,7 +169,7 @@ describe("TodoListScreen", () => {
     const { TodoListScreen } = await import("../TodoListScreen");
     await render(<TodoListScreen />);
 
-    expect(screen.getByText("할 일을 불러오지 못했습니다")).toBeTruthy();
+    expect(screen.getByText("할 일을 불러오지 못했어요")).toBeTruthy();
   });
 
   it("반복 배지, 밀린 횟수 배지, 초과 배지를 조건에 맞게 보여준다", async () => {
@@ -218,7 +218,7 @@ describe("TodoListScreen", () => {
     expect(screen.queryByLabelText("할 일 삭제")).toBeNull();
   });
 
-  it("루트 상태 점을 누르면 상태 선택 바텀시트가 열린다", async () => {
+  it("루트 상태 점을 누르면 상태 변경 바텀시트가 열린다", async () => {
     mockUseTodos.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -228,7 +228,7 @@ describe("TodoListScreen", () => {
     const { TodoListScreen } = await import("../TodoListScreen");
     await render(<TodoListScreen />);
 
-    expect(screen.queryByText("상태 선택")).toBeNull();
+    expect(screen.queryByText("상태 변경")).toBeNull();
 
     fireEvent.press(screen.getByTestId("status-dot-root-1"));
 
@@ -236,7 +236,7 @@ describe("TodoListScreen", () => {
     // componentDidUpdate가 한 번 더 setState를 거쳐야 렌더링되어, press 직후
     // 동기 조회로는 아직 못 찾는다. waitFor로 다음 틱까지 기다린다.
     await waitFor(() => {
-      expect(screen.getByText("상태 선택")).toBeTruthy();
+      expect(screen.getByText("상태 변경")).toBeTruthy();
     });
     expect(mockUpdateTodoMutate).not.toHaveBeenCalled();
   });
@@ -314,7 +314,7 @@ describe("TodoListScreen", () => {
 
     fireEvent.press(screen.getByTestId("status-dot-root-1"));
 
-    expect(screen.queryByText("상태 선택")).toBeNull();
+    expect(screen.queryByText("상태 변경")).toBeNull();
     expect(mockUpdateTodoMutate).not.toHaveBeenCalled();
   });
 
@@ -454,8 +454,8 @@ describe("TodoListScreen", () => {
       await fireEvent.press(screen.getByTestId("priority-filter-high"));
       await fireEvent.changeText(screen.getByTestId("todo-search-input"), "없는말");
 
-      expect(await screen.findByText("검색 결과가 없습니다")).toBeTruthy();
-      expect(screen.getByText('"없는말"에 대한 결과를 찾을 수 없습니다')).toBeTruthy();
+      expect(await screen.findByText("검색 결과가 없어요")).toBeTruthy();
+      expect(screen.getByText('"없는말"에 대한 결과를 찾지 못했어요')).toBeTruthy();
 
       // 결과 줄과 빈 상태에 같은 문구가 있다 — 빈 상태 버튼(접근성 이름이 있는 쪽)을 누른다
       await fireEvent.press(screen.getByLabelText("필터 해제"));

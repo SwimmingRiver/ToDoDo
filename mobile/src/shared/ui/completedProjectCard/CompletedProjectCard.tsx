@@ -90,7 +90,7 @@ export const CompletedProjectCard = ({
             })}
           {!description && (card.kind === "series" || card.children.length === 0) && (
             <Text style={styles.emptyMessage}>
-              {card.kind === "series" ? "설명이 없습니다" : "하위 항목이 없습니다"}
+              {card.kind === "series" ? "설명이 없어요" : "하위 항목이 없어요"}
             </Text>
           )}
         </View>
