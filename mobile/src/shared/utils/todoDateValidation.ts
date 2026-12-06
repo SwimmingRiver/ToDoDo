@@ -13,7 +13,7 @@ export function getTodoDateValidationError(
   if (Number.isNaN(start.getTime()) || Number.isNaN(due.getTime())) return null;
 
   if (start.getTime() > due.getTime()) {
-    return "시작일시는 마감일시보다 늦을 수 없습니다";
+    return "시작일시는 마감일시보다 늦을 수 없어요";
   }
 
   return null;

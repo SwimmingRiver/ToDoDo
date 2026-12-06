@@ -50,7 +50,7 @@ describe("FeedbackModal", () => {
       await fireEvent.press(screen.getByRole("button", { name: "보내기" }));
     });
     expect(mockSubmit).toHaveBeenCalledWith("좋아요");
-    expect(screen.getByText("감사합니다! 의견이 전달되었습니다.")).toBeTruthy();
+    expect(screen.getByText("고마워요! 의견이 잘 전달됐어요.")).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
     await act(async () => {
       jest.advanceTimersByTime(1500);
@@ -76,7 +76,7 @@ describe("FeedbackModal", () => {
     await act(async () => {
       await fireEvent.press(screen.getByRole("button", { name: "보내기" }));
     });
-    expect(screen.getByText("전송에 실패했습니다. 잠시 후 다시 시도해주세요.")).toBeTruthy();
+    expect(screen.getByText("보내지 못했어요. 잠시 후 다시 시도해주세요.")).toBeTruthy();
   });
 
   it("전송 중에는 버튼이 비활성이라 중복 전송되지 않는다", async () => {
@@ -113,7 +113,7 @@ describe("FeedbackModal", () => {
       resolve();
     });
     await view.rerender(<FeedbackModal visible onClose={onClose} />);
-    expect(screen.queryByText("감사합니다! 의견이 전달되었습니다.")).toBeNull();
+    expect(screen.queryByText("고마워요! 의견이 잘 전달됐어요.")).toBeNull();
     expect(screen.getByPlaceholderText(PLACEHOLDER).props.value).toBe("");
     await fireEvent.changeText(screen.getByPlaceholderText(PLACEHOLDER), "다시");
     expect(screen.getByRole("button", { name: "보내기" }).props.accessibilityState.disabled).toBe(false);

@@ -22,7 +22,7 @@ export const CompletionTrendCard = ({ buckets, title }: CompletionTrendCardProps
     <View style={cardStyles.card}>
       <Text style={cardStyles.title}>{title}</Text>
       {isEmpty ? (
-        <EmptyState icon={BarChart3} title="이 기간에 기록이 없습니다" description="할 일을 완료하면 여기에 추이가 쌓입니다" />
+        <EmptyState icon={BarChart3} title="이 기간에 기록이 없어요" description="할 일을 완료하면 여기에 추이가 쌓여요" />
       ) : (
         <View onLayout={onLayout}>
           <BarChart points={points} width={width} accessibilityLabel={`${title}, 최대 ${max}건`} />

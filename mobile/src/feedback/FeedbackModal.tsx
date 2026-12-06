@@ -10,9 +10,9 @@ import { useSheetKeyboardInset } from "./useSheetKeyboardInset";
 const MAX_LENGTH = 1000;
 const CLOSE_DELAY_MS = 1500;
 const PLACEHOLDER = "불편한 점이나 바라는 기능을 자유롭게 적어주세요.";
-const SUCCESS_MESSAGE = "감사합니다! 의견이 전달되었습니다.";
+const SUCCESS_MESSAGE = "고마워요! 의견이 잘 전달됐어요.";
 const TOO_FREQUENT_MESSAGE = "잠시 후 다시 보내주세요. 짧은 시간에 너무 많이 보냈어요.";
-const UNKNOWN_MESSAGE = "전송에 실패했습니다. 잠시 후 다시 시도해주세요.";
+const UNKNOWN_MESSAGE = "보내지 못했어요. 잠시 후 다시 시도해주세요.";
 
 interface FeedbackModalProps {
   visible: boolean;

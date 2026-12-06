@@ -88,7 +88,7 @@ describe("TodoFormScreen", () => {
   });
 
   it("생성에 실패하면 에러 메시지를 보여주고 이전 화면으로 돌아가지 않는다", async () => {
-    mockMutateAsync.mockRejectedValue(new Error("네트워크 오류"));
+    mockMutateAsync.mockRejectedValue(new Error("Missing or insufficient permissions."));
 
     const { TodoFormScreen } = await import("../TodoFormScreen");
     await render(<TodoFormScreen />);
@@ -103,7 +103,9 @@ describe("TodoFormScreen", () => {
       fireEvent.press(screen.getByText("추가"));
     });
 
-    expect(await screen.findByText("네트워크 오류")).toBeTruthy();
+    // 오류 원문(영문)은 보이지 않고 사용자 문구만 보인다.
+    expect(await screen.findByText("할 일을 추가하지 못했어요. 다시 시도해주세요")).toBeTruthy();
+    expect(screen.queryByText("Missing or insufficient permissions.")).toBeNull();
     expect(mockGoBack).not.toHaveBeenCalled();
   });
 
@@ -218,7 +220,7 @@ describe("TodoFormScreen", () => {
       await fireEvent.press(screen.getByText("시작일시 설정"));
     };
     const toggleRecurrence = async () => {
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
     };
 
     describe("시작일 프리필 + 반복", () => {
@@ -230,7 +232,7 @@ describe("TodoFormScreen", () => {
         await fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "반복 할 일");
         await screen.findByDisplayValue("반복 할 일");
         await fireEvent.press(screen.getByText("더보기"));
-        await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
+        await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
       };
 
       it("시각을 바꾸지 않고 반복으로 저장하면 막고 안내한다", async () => {
@@ -258,7 +260,7 @@ describe("TodoFormScreen", () => {
       await render(<TodoFormScreen />);
       await fireEvent.press(screen.getByText("더보기"));
 
-      expect(screen.queryByText("이 할 일을 반복합니다")).toBeNull();
+      expect(screen.queryByText("이 할 일을 반복해요")).toBeNull();
     });
 
     it("시작일시를 정하고 반복을 켜서 저장하면 createRecurringTodo만 호출한다", async () => {
@@ -292,7 +294,7 @@ describe("TodoFormScreen", () => {
       await toggleRecurrence();
       await fireEvent.press(screen.getByText("추가"));
 
-      expect(screen.queryByText("시작일시는 마감일시보다 늦을 수 없습니다")).toBeNull();
+      expect(screen.queryByText("시작일시는 마감일시보다 늦을 수 없어요")).toBeNull();
       expect(mockCreateRecurring).toHaveBeenCalledTimes(1);
       expect(mockCreateRecurring).toHaveBeenCalledWith(
         expect.objectContaining({ recurrence: { type: "daily", endType: "indefinite", endDate: null } }),
@@ -310,7 +312,7 @@ describe("TodoFormScreen", () => {
       await toggleRecurrence();
       expect(screen.queryByText("마감일시")).toBeNull();
 
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", false);
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", false);
       expect(screen.getByText("마감일시")).toBeTruthy();
       expect(screen.getByText("마감일시 값: 2026-11-09T15:00:00.000Z")).toBeTruthy();
     });
@@ -413,13 +415,15 @@ describe("TodoFormScreen", () => {
       await fireEvent.press(screen.getByText("더보기"));
     };
 
-    it("hides reminder field without dueAt", async () => {
+    it("disables reminder field with a hint without dueAt", async () => {
       await renderWithTitle();
-      expect(screen.queryByText("마감 알림")).toBeNull();
-      expect(screen.queryByLabelText("마감 알림 10분 전")).toBeNull();
+      expect(screen.getByText("마감 알림")).toBeTruthy();
+      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(true);
+      expect(screen.getByText("마감일시를 정하면 알림을 고를 수 있어요")).toBeTruthy();
 
       await fireEvent.press(screen.getByText("마감일시 설정"));
-      expect(screen.getByText("마감 알림")).toBeTruthy();
+      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(false);
+      expect(screen.queryByText("마감일시를 정하면 알림을 고를 수 있어요")).toBeNull();
       expect(screen.getByLabelText("마감 알림 기본값(30분 전)").props.accessibilityState.selected).toBe(true);
     });
 
@@ -464,8 +468,8 @@ describe("TodoFormScreen", () => {
       mockCreateRecurring.mockResolvedValue([]);
       await renderWithTitle();
       await fireEvent.press(screen.getByText("시작일시 설정"));
-      expect(screen.queryByText("마감 알림")).toBeNull();
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
+      expect(screen.getByLabelText("마감 알림 알림 없음").props.accessibilityState.disabled).toBe(true);
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
       await fireEvent.press(screen.getByLabelText("마감 알림 알림 없음"));
       await fireEvent.press(screen.getByText("추가"));
 

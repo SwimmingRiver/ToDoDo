@@ -215,7 +215,7 @@ export const CalendarScreen = () => {
       <SafeAreaView style={styles.screen} edges={[]}>
         <EmptyState
           icon={AlertCircle}
-          title="할 일을 불러오지 못했습니다"
+          title="할 일을 불러오지 못했어요"
           description="네트워크 연결을 확인하고 다시 시도해주세요"
         />
       </SafeAreaView>

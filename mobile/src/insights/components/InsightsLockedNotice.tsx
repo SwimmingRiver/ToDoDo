@@ -9,9 +9,9 @@ interface InsightsLockedNoticeProps {
 
 export const InsightsLockedNotice = ({ onSubscribe }: InsightsLockedNoticeProps) => (
   <View style={styles.container}>
-    <Text style={styles.title}>완료 통계는 프리미엄 기능입니다</Text>
+    <Text style={styles.title}>완료 통계는 프리미엄 기능이에요</Text>
     <Text style={styles.description}>
-      완료율, 연속 달성일, 우선순위별 분포 등 나만의 생산성 인사이트를 확인하려면 프리미엄 구독이 필요합니다
+      완료율, 연속 달성일, 우선순위별 분포 등 나만의 생산성 인사이트를 확인하려면 프리미엄 구독이 필요해요
     </Text>
     <Button title="구독 알아보기" onPress={onSubscribe} />
   </View>

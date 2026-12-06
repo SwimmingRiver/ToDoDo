@@ -50,7 +50,7 @@ describe("InsightsScreen", () => {
   it("무료면 잠금 안내, 구독 알아보기 → Account", async () => {
     mockIsPremium = false;
     await render(<InsightsScreen />);
-    expect(screen.getByText("완료 통계는 프리미엄 기능입니다")).toBeTruthy();
+    expect(screen.getByText("완료 통계는 프리미엄 기능이에요")).toBeTruthy();
     await fireEvent.press(screen.getByText("구독 알아보기"));
     expect(mockNavigate).toHaveBeenCalledWith("Account");
   });
@@ -70,7 +70,7 @@ describe("InsightsScreen", () => {
   it("데이터 없이 에러면 에러 문구", async () => {
     mockOverrides = { isError: true, hasData: false };
     await render(<InsightsScreen />);
-    expect(screen.getByText("통계를 불러오지 못했습니다")).toBeTruthy();
+    expect(screen.getByText("통계를 불러오지 못했어요")).toBeTruthy();
     expect(screen.getByText("네트워크 연결을 확인하고 다시 시도해주세요")).toBeTruthy();
   });
 
@@ -78,7 +78,7 @@ describe("InsightsScreen", () => {
     mockOverrides = { isError: true, hasData: false };
     await render(<InsightsScreen />);
     const control = screen.getByTestId("insights-scroll").props.refreshControl as ReactElement<{ onRefresh: () => Promise<void> }>;
-    expect(screen.getByText("통계를 불러오지 못했습니다")).toBeTruthy();
+    expect(screen.getByText("통계를 불러오지 못했어요")).toBeTruthy();
     await act(async () => {
       await control.props.onRefresh();
     });
@@ -88,7 +88,7 @@ describe("InsightsScreen", () => {
   it("새로고침 실패 시 기존 데이터 유지", async () => {
     mockOverrides = { isError: true, hasData: true };
     await render(<InsightsScreen />);
-    expect(screen.queryByText("통계를 불러오지 못했습니다")).toBeNull();
+    expect(screen.queryByText("통계를 불러오지 못했어요")).toBeNull();
     expect(screen.getByText("이번 달 완료율")).toBeTruthy();
   });
 
@@ -109,7 +109,7 @@ describe("InsightsScreen", () => {
     await render(<InsightsScreen />);
     expect(screen.getAllByText("0%").length).toBeGreaterThan(0);
     expect(screen.getAllByText("0 / 0").length).toBeGreaterThan(0);
-    expect(screen.getByText("이 기간에 기록이 없습니다")).toBeTruthy();
+    expect(screen.getByText("이 기간에 기록이 없어요")).toBeTruthy();
   });
 
   it("선택 프로젝트가 사라지면 전체로", async () => {

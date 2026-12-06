@@ -152,8 +152,8 @@ describe("AccountScreen", () => {
 
   describe("회원 탈퇴", () => {
     // 구독이 없으면 기본 문구만 나온다. Paddle 안내는 살아 있는 Paddle 기록이 있을 때만(웹 accountDeletionDialog와 같은 기준).
-    const DELETE_MESSAGE = "할 일·설정·구글 캘린더 연동이 모두 삭제되며 복구할 수 없습니다.";
-    const PADDLE_NOTICE = "구독이 즉시 해지되고 남은 기간은 사라집니다. 결제 14일 이내라면 환불을 요청할 수 있습니다.";
+    const DELETE_MESSAGE = "할 일·설정·구글 캘린더 연동이 모두 삭제되고 복구할 수 없어요.";
+    const PADDLE_NOTICE = "구독이 즉시 해지되고 남은 기간은 사라져요. 결제 14일 이내라면 환불을 요청할 수 있어요.";
 
     it("누르면 확인 창을 띄우고, 확인하면 탈퇴 후 로그아웃한다 — 구독이 없으면 기본 문구만", async () => {
       await renderScreen();
@@ -350,7 +350,7 @@ describe("AccountScreen", () => {
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
       await pressAlertButton(alertSpy, "탈퇴하기");
 
-      expect(alertSpy).toHaveBeenLastCalledWith("탈퇴 실패", "일부만 처리되었습니다. 다시 시도해 주세요.");
+      expect(alertSpy).toHaveBeenLastCalledWith("탈퇴 실패", "일부만 처리됐어요. 다시 시도해 주세요.");
       expect(mockReportError).toHaveBeenCalledWith(expect.objectContaining({ message: "boom" }), "auth");
       expect(mockSignOut).not.toHaveBeenCalled();
       expect(screen.getByRole("button", { name: "회원 탈퇴" }).props.accessibilityState).toMatchObject({ disabled: false });

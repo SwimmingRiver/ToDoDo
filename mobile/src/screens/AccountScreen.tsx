@@ -20,10 +20,10 @@ import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../theme/spacing";
 
 // 기본 문구는 항상 보인다. 아래 안내들은 해당 구독이 있을 때만 덧붙인다.
-const DELETE_MESSAGE = "할 일·설정·구글 캘린더 연동이 모두 삭제되며 복구할 수 없습니다.";
+const DELETE_MESSAGE = "할 일·설정·구글 캘린더 연동이 모두 삭제되고 복구할 수 없어요.";
 // Paddle 구독은 서버가 탈퇴 때 즉시 해지한다. 살아 있는 Paddle 기록이 있을 때만 보인다(웹 accountDeletionDialog와 같은 기준).
 // Apple 구독자에게 보이면 "즉시 해지"와 "해지되지 않아요" 경고가 서로 모순된다.
-const PADDLE_NOTICE = "구독이 즉시 해지되고 남은 기간은 사라집니다. 결제 14일 이내라면 환불을 요청할 수 있습니다.";
+const PADDLE_NOTICE = "구독이 즉시 해지되고 남은 기간은 사라져요. 결제 14일 이내라면 환불을 요청할 수 있어요.";
 
 // Apple은 서버가 해지할 수 없어 경고하고 구독 관리로 보낸다. Google은 서버가 탈퇴 때 함께 해지하므로 안내만 한다(스펙 7절).
 const APPLE_WARNING = "App Store 구독은 탈퇴해도 해지되지 않고 Apple을 통해 계속 결제돼요. 먼저 구독을 해지해 주세요.";
@@ -74,7 +74,7 @@ export const AccountScreen = () => {
         Alert.alert("탈퇴 실패", "Apple 확인에 실패해 아무것도 삭제되지 않았어요. 다시 시도해 주세요.");
         return;
       }
-      Alert.alert("탈퇴 실패", "일부만 처리되었습니다. 다시 시도해 주세요.");
+      Alert.alert("탈퇴 실패", "일부만 처리됐어요. 다시 시도해 주세요.");
       return;
     }
     try {
