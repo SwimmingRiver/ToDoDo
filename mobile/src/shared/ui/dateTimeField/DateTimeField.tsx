@@ -13,19 +13,26 @@ interface DateTimeFieldProps {
   /** UTC ISO 문자열 또는 null(클리어)을 그대로 전달한다. */
   onChange: (isoString: string | null) => void;
   placeholder?: string;
+  /** 날짜만 정해지고 시각은 아직 안 고른 상태. 시각 자리에 "시각 선택"을 보여준다(값은 그날 0시). */
+  timeUnset?: boolean;
+  /** 칸 바로 아래 보여줄 안내(오류색). */
+  hint?: string;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** 표시 포맷: YYYY.MM.DD HH:mm (24시간제). 웹 datetime-local과 정보 밀도를 맞춘다. */
+const formatDate = (d: Date): string => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+
 const formatDisplay = (iso: string): string => {
   const d = new Date(iso);
-  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${formatDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-const formatAccessibilityValue = (label: string, iso: string | null): string => {
+const formatAccessibilityValue = (label: string, iso: string | null, timeUnset: boolean): string => {
   if (!iso) return `${label}, 선택 안 함`;
   const d = new Date(iso);
+  if (timeUnset) return `${label}, ${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일, 시각 선택 안 함`;
   const hours24 = d.getHours();
   const period = hours24 < 12 ? "오전" : "오후";
   const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
@@ -39,7 +46,14 @@ const formatAccessibilityValue = (label: string, iso: string | null): string => 
  * 값은 항상 Date.toISOString()(UTC "Z")으로만 전달한다 — 로컬 문자열을 자르거나
  * 조합하지 않는다.
  */
-export const DateTimeField = ({ label, value, onChange, placeholder = "날짜·시간 선택" }: DateTimeFieldProps) => {
+export const DateTimeField = ({
+  label,
+  value,
+  onChange,
+  placeholder = "날짜·시간 선택",
+  timeUnset = false,
+  hint,
+}: DateTimeFieldProps) => {
   const [iosModalVisible, setIosModalVisible] = useState(false);
   const [iosPendingDate, setIosPendingDate] = useState<Date>(() => (value ? new Date(value) : new Date()));
 
@@ -92,12 +106,19 @@ export const DateTimeField = ({ label, value, onChange, placeholder = "날짜·�
       <Pressable
         onPress={openPicker}
         accessibilityRole="button"
-        accessibilityLabel={formatAccessibilityValue(label, value)}
+        accessibilityLabel={formatAccessibilityValue(label, value, timeUnset)}
         style={({ pressed }) => [styles.field, pressed && styles.fieldPressed]}
       >
-        <Text style={value ? styles.valueText : styles.placeholderText}>
-          {value ? formatDisplay(value) : placeholder}
-        </Text>
+        {value && timeUnset ? (
+          <View style={styles.valueRow}>
+            <Text style={styles.valueText}>{formatDate(new Date(value))}</Text>
+            <Text style={styles.placeholderText}>· 시각 선택</Text>
+          </View>
+        ) : (
+          <Text style={value ? styles.valueText : styles.placeholderText}>
+            {value ? formatDisplay(value) : placeholder}
+          </Text>
+        )}
         {value ? (
           <Pressable
             onPress={handleClear}
@@ -112,6 +133,8 @@ export const DateTimeField = ({ label, value, onChange, placeholder = "날짜·�
           <ChevronRight size={16} color={colors.text.tertiary} />
         )}
       </Pressable>
+
+      {hint && <Text style={styles.hint}>{hint}</Text>}
 
       {Platform.OS === "ios" && (
         <Modal transparent animationType="slide" visible={iosModalVisible} onRequestClose={cancelIos}>
@@ -164,6 +187,16 @@ const styles = StyleSheet.create({
   placeholderText: {
     fontSize: 14,
     color: colors.text.tertiary,
+  },
+  valueRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  hint: {
+    marginTop: spacing.xs,
+    fontSize: 12,
+    color: colors.danger.text,
   },
   valueText: {
     fontSize: 14,

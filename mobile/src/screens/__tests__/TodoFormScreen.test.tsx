@@ -28,10 +28,27 @@ jest.mock("../../hooks/useCreateRecurringTodo", () => {
 jest.mock("../../shared/ui/dateTimeField/DateTimeField", () => {
   const { Pressable, Text } = require("react-native");
   return {
-    DateTimeField: ({ label, value, onChange }: { label: string; value?: string | null; onChange: (v: string | null) => void }) => (
+    DateTimeField: ({
+      label,
+      value,
+      onChange,
+      timeUnset,
+      hint,
+    }: {
+      label: string;
+      value?: string | null;
+      onChange: (v: string | null) => void;
+      timeUnset?: boolean;
+      hint?: string;
+    }) => (
       <>
         <Text>{label}</Text>
         <Text>{`${label} 값: ${value ?? "없음"}`}</Text>
+        {timeUnset && <Text>{`${label} 시각 비어 있음`}</Text>}
+        {hint && <Text>{hint}</Text>}
+        <Pressable onPress={() => onChange("2026-11-09T15:00:00.000Z")}>
+          <Text>{`${label} 같은 값으로 설정`}</Text>
+        </Pressable>
         <Pressable onPress={() => onChange("2026-11-10T01:00:00.000Z")}>
           <Text>{`${label} 설정`}</Text>
         </Pressable>
@@ -233,8 +250,16 @@ describe("TodoFormScreen", () => {
         await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
       };
 
-      it("시각을 바꾸지 않고 반복으로 저장하면 막고 안내한다", async () => {
+      it("미리 채운 시작일은 시각이 비어 있는 것으로 보인다", async () => {
         await openPrefilled();
+
+        expect(screen.getByText("시작일시 시각 비어 있음")).toBeTruthy();
+      });
+
+      it("시각을 고르지 않고 반복을 켜면 시작일시 칸에 안내하고, 저장하면 막는다", async () => {
+        await openPrefilled();
+        expect(screen.getByText("반복하려면 시작 시각을 정해 주세요")).toBeTruthy();
+
         await fireEvent.press(screen.getByText("추가"));
 
         expect(screen.getByText("반복할 시각을 정해 주세요")).toBeTruthy();
@@ -242,13 +267,18 @@ describe("TodoFormScreen", () => {
         expect(mockMutateAsync).not.toHaveBeenCalled();
       });
 
-      it("시작일시를 다른 값으로 바꾸면 통과한다", async () => {
+      it("미리 채운 값과 같은 시각(00:00)을 직접 골라도 정한 것으로 보고 통과한다", async () => {
         await openPrefilled();
-        await fireEvent.press(screen.getByText("시작일시 설정"));
+        await fireEvent.press(screen.getByText("시작일시 같은 값으로 설정"));
+
+        expect(screen.queryByText("시작일시 시각 비어 있음")).toBeNull();
+        expect(screen.queryByText("반복하려면 시작 시각을 정해 주세요")).toBeNull();
         await fireEvent.press(screen.getByText("추가"));
 
         expect(screen.queryByText("반복할 시각을 정해 주세요")).toBeNull();
-        expect(mockCreateRecurring).toHaveBeenCalledTimes(1);
+        expect(mockCreateRecurring).toHaveBeenCalledWith(
+          expect.objectContaining({ startAt: "2026-11-09T15:00:00.000Z" }),
+        );
       });
     });
 
