@@ -14,7 +14,7 @@ import {
 } from "../api/signIn";
 import { warmUpPopupResolver } from "../api/warmUpPopup";
 import { isAppleLoginOpen } from "../config";
-import dodo from "@/assets/dodo.png";
+import dodo from "@/assets/dodo.webp";
 import {
   Container,
   Content,

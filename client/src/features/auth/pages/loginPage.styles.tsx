@@ -128,6 +128,7 @@ export const Hint = styled.p`
   font-size: 13px;
   line-height: 1.5;
   word-break: keep-all;
+  text-wrap: balance;
   color: ${colors.text.secondary};
   text-align: center;
   margin: 0;
