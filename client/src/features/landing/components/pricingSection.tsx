@@ -102,7 +102,7 @@ const PricingSection = () => {
         <p>
           언제든 해지할 수 있어요 · 결제 후 14일 이내 전액 환불 (<Link to="/refund">환불 정책</Link>)
         </p>
-        <p>웹 결제는 Paddle이 처리합니다</p>
+        <p>웹 결제는 Paddle이 처리해요</p>
       </Notes>
     </Section>
   );

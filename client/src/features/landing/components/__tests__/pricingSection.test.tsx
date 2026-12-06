@@ -115,6 +115,6 @@ describe("PricingSection", () => {
   it("환불 정책 링크와 Paddle 안내가 있다", () => {
     renderSection();
     expect(screen.getByRole("link", { name: "환불 정책" })).toHaveAttribute("href", "/refund");
-    expect(screen.getByText("웹 결제는 Paddle이 처리합니다")).toBeInTheDocument();
+    expect(screen.getByText("웹 결제는 Paddle이 처리해요")).toBeInTheDocument();
   });
 });
