@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react-native";
 import { useAuthState } from "../auth/useAuthState";
 import { signOut } from "../auth/signOut";
-import { AppleRevokeError, deleteAccount } from "../account/deleteAccount";
+import { AppleRevokeError, deleteAccount, type AccountDeletionStep } from "../account/deleteAccount";
 import { needsAppleRevoke } from "../auth/appleSignIn";
 import { isUserCancelledSignIn } from "@tododo/core/dist/auth/index.js";
 import { isAutoRenewingStore } from "@tododo/core/dist/entitlement/index.js";
@@ -31,6 +31,15 @@ const GOOGLE_NOTICE = "Google Play 구독은 탈퇴하면 함께 해지돼요.";
 // 구독과 무관하게 Apple로 로그인한 사용자는 토큰 해지를 위해 Apple 확인 창을 한 번 더 거친다.
 const APPLE_SIGN_IN_NOTICE = "Apple 계정 확인 창이 한 번 더 열려요.";
 
+// 탈퇴는 여러 단계라 수 초 걸린다. 버튼만 비활성이면 "무반응"으로 보여 이탈하기 쉬워 단계를 보여 준다(웹 accountDeletionDialog와 같은 문구).
+// Apple 단계는 네이티브 확인 창이 떠 있어 진행 창을 띄우지 않는다(창 위에 창을 겹치지 않는다).
+const STEP_LABEL: Record<Exclude<AccountDeletionStep, "apple">, string> = {
+  calendar: "구글 캘린더 연동 해제 중…",
+  reminders: "알림 정리 중…",
+  account: "계정과 데이터 삭제 중…",
+};
+const KEEP_OPEN_NOTICE = "완료될 때까지 앱을 닫지 마세요.";
+
 export const AccountScreen = () => {
   const navigation = useNavigation<{ navigate: (name: "Notifications") => void }>();
   const { user } = useAuthState();
@@ -38,6 +47,7 @@ export const AccountScreen = () => {
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deletionStep, setDeletionStep] = useState<AccountDeletionStep | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   // 성공하면 RootNavigator가 user=null을 받아 로그인 화면으로 바꾸므로 여기서 이동하지 않는다.
@@ -62,9 +72,10 @@ export const AccountScreen = () => {
   const runDeleteAccount = async () => {
     setIsDeleting(true);
     try {
-      await deleteAccount();
+      await deleteAccount(setDeletionStep);
     } catch (error) {
       setIsDeleting(false);
+      setDeletionStep(null);
       // Apple 확인 창을 닫았으면 아무것도 지워지지 않았다 — 실패 안내 없이 원래 상태로.
       if (isUserCancelledSignIn((error as { code?: unknown } | null)?.code)) return;
       // 실기 재현 없이 원인을 알 수 있게 보고한다(에러 메시지에 서버 오류 내용이 담겨 있다).
@@ -81,6 +92,7 @@ export const AccountScreen = () => {
       // 탈퇴가 이미 기기 토큰을 지웠으니 푸시 해제는 건너뛴다(삭제된 uid로 다시 요청하지 않는다).
       await signOut(queryClient, { skipPushRelease: true });
     } catch {
+      setDeletionStep(null);
       // 계정은 이미 삭제됐다. 세션만 남은 상태라 재실행하면 토큰 갱신에서 끊긴다.
       Alert.alert("탈퇴 완료", "앱을 다시 실행해 주세요.");
     }
@@ -140,6 +152,23 @@ export const AccountScreen = () => {
         disabled={isSigningOut || isDeleting}
       />
       <FeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      {/* 진행 중에는 닫을 수 없다(Android 뒤로 가기도 무시). 끝나면 로그인 화면으로 바뀌거나 실패 안내가 뜬다. */}
+      <Modal
+        transparent
+        animationType="fade"
+        visible={deletionStep !== null && deletionStep !== "apple"}
+        onRequestClose={() => {}}
+      >
+        <View style={styles.progressOverlay}>
+          <View style={styles.progressCard} accessibilityViewIsModal>
+            <ActivityIndicator color={colors.brand.strong} />
+            <Text style={styles.progressStep} accessibilityLiveRegion="polite">
+              {deletionStep && deletionStep !== "apple" ? STEP_LABEL[deletionStep] : ""}
+            </Text>
+            <Text style={styles.progressNotice}>{KEEP_OPEN_NOTICE}</Text>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -177,5 +206,32 @@ const styles = StyleSheet.create({
   email: {
     fontSize: 16,
     color: colors.text.primary,
+  },
+  progressOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.lg,
+  },
+  progressCard: {
+    width: "100%",
+    maxWidth: 320,
+    alignItems: "center",
+    gap: spacing.md,
+    backgroundColor: colors.background.primary,
+    borderRadius: radius.lg,
+    padding: spacing.xl,
+  },
+  progressStep: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.text.primary,
+    textAlign: "center",
+  },
+  progressNotice: {
+    fontSize: 14,
+    color: colors.text.secondary,
+    textAlign: "center",
   },
 });
