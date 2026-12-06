@@ -19,13 +19,22 @@ interface ChildTodoCardProps {
   onDelete?: (id: string) => void;
   /** 삭제 실패 시 카드 하단에 보여줄 에러 메시지 */
   error?: string;
+  /** 검색·필터 중 걸리지 않은 하위를 흐리게 보여준다(맥락 유지, 웹 ProjectCard dimmed와 같음). */
+  dimmed?: boolean;
 }
 
 /**
  * 웹 ChildTodoCard(client/src/features/todo/components/childTodoCard.tsx) 대응.
  * 루트 ProjectCard가 펼쳤을 때만 인라인으로 렌더링한다.
  */
-export const ChildTodoCard = ({ todo, onOpenStatusSheet, onEdit, onDelete, error }: ChildTodoCardProps) => {
+export const ChildTodoCard = ({
+  todo,
+  onOpenStatusSheet,
+  onEdit,
+  onDelete,
+  error,
+  dimmed = false,
+}: ChildTodoCardProps) => {
   const statusColor = statusColors[todo.status];
   const isHighPriority = todo.priority === "high";
 
@@ -36,6 +45,7 @@ export const ChildTodoCard = ({ todo, onOpenStatusSheet, onEdit, onDelete, error
         styles.card,
         { borderColor: statusColor.border },
         isHighPriority && styles.highPriority,
+        dimmed && styles.dimmed,
       ]}
     >
       <View style={styles.row}>
@@ -78,6 +88,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     backgroundColor: colors.background.primary,
     overflow: "hidden",
+  },
+  dimmed: {
+    opacity: 0.45,
   },
   highPriority: {
     borderLeftWidth: 3,

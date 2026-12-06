@@ -100,7 +100,7 @@ describe("useStartupMaintenance", () => {
     expect(writeMock).toHaveBeenCalledWith("a", NOW + HOUR);
   });
 
-  it("written이 0이면 무효화하지 않고 3이면 todos를 무효화한다", async () => {
+  it("written이 0이면 무효화하지 않고 3이면 todos와 보관분을 무효화한다", async () => {
     await renderHook(() => useStartupMaintenance("a"), { wrapper });
     await flush();
     expect(invalidateSpy).not.toHaveBeenCalled();
@@ -108,6 +108,8 @@ describe("useStartupMaintenance", () => {
     jest.setSystemTime(NOW + HOUR);
     await foreground();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["todos"] });
+    // 스윕이 완료를 보관했을 수 있으니 완료 탭의 보관분 캐시도 버린다
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["archivedTodos"] });
   });
 
   it("reject되어도 throw하지 않고 Sentry로 보고하며 시각을 갱신하지 않는다", async () => {

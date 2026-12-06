@@ -25,7 +25,8 @@
 > 영향 없음.
 
 - 반복 할 일 생성/편집, 하위 할 일 생성(`onAddChild`)은 모바일에 아직 없는 기능이라 제외.
-- 검색(`TodoSearch`/`useSearchTodo`)은 모바일 훅에 없는 기능이라 제외.
+- 검색은 당시 제외했다가 1.1.0에서 웹 #256과 같은 규칙으로 이식(검색칸 + 우선순위 칩 + `남은 일 | 완료` 탭).
+  기준: `docs/superpowers/specs/2026-11-28-todo-search-filter-archive-design.md`.
 - 카드 탭 시 상세 페이지 이동(웹 `onCardClick` → `/todo/:id`)은 모바일에 상세 화면 자체가
   없어 대상이 없다 — 아래 "### 2. TodoListScreen" 절에서 펼치기 토글로 흡수하는 방식으로
   대체한다(아래 "의사결정" 참고).
