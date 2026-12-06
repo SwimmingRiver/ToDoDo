@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { PencilIcon, TrashIcon } from "lucide-react";
+import { Flag, PencilIcon, TrashIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ConfirmModal, useToast } from "@/shared";
 import { useDeleteTodo, useUpdateTodo } from "../hooks";
@@ -16,6 +16,7 @@ import {
   InlineStatusRow,
   StatusPill,
   StatusDotTrigger,
+  PriorityHighMark,
 } from "./projectCard.styles";
 
 const STATUS_LABELS: Record<Status, string> = {
@@ -98,6 +99,11 @@ const ChildTodoCard = memo(({
             <ChildCardTitle onClick={() => navigate(`/todo/${todo.id}`)}>
               {todo.title}
             </ChildCardTitle>
+            {todo.priority === "high" && (
+              <PriorityHighMark role="img" aria-label="우선순위 높음">
+                <Flag size={12} aria-hidden />
+              </PriorityHighMark>
+            )}
           </ChildCardLeft>
           <ChildCardRight>
             <IconButton onClick={() => onEdit(todo)} aria-label="할 일 편집">

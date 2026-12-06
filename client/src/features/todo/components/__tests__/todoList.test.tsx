@@ -523,7 +523,7 @@ describe('TodoList', () => {
       expect(screen.queryByRole('button', { name: 'AI로 계획' })).not.toBeInTheDocument()
       expect(screen.getByPlaceholderText('할 일 검색...')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '높음' })).toBeInTheDocument()
-      expect(await screen.findByText('완료한 프로젝트가 아직 없어요')).toBeInTheDocument()
+      expect(await screen.findByText('완료한 할 일이 아직 없어요')).toBeInTheDocument()
     })
 
     it('URL의 tab=done이면 완료 탭으로 시작하고 완료 카드 수를 결과 수로 보여준다', async () => {

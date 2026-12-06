@@ -38,7 +38,7 @@ test.describe('할 일 수정 · 삭제', () => {
     const card = page.getByText(title, { exact: true })
     await expect(card).toBeVisible({ timeout: 10000 })
 
-    await page.getByRole('button', { name: '프로젝트 삭제' }).click()
+    await page.getByRole('button', { name: '할 일 삭제', exact: true }).click()
     await page.getByRole('button', { name: '삭제', exact: true }).click()
 
     await expect(card).toHaveCount(0, { timeout: 10000 })

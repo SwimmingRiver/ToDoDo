@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/shared/ui/toast/toastContext";
@@ -103,7 +103,7 @@ describe("ProjectCard 기본 렌더링", () => {
     });
 
     expect(screen.getByText("프로젝트 A")).toBeInTheDocument();
-    expect(screen.getByText("3개 할일 · 진행 중")).toBeInTheDocument();
+    expect(screen.getByText("하위 할 일 3개 · 진행 중")).toBeInTheDocument();
   });
 
   it("하위 항목이 없으면 개수 없이 상태 문구만 표시한다", () => {
@@ -119,6 +119,73 @@ describe("ProjectCard 기본 렌더링", () => {
 
     await user.click(screen.getByText("프로젝트 A"));
 
+    expect(onCardClick).toHaveBeenCalledWith(data.todo);
+  });
+});
+
+describe("ProjectCard 상태·마감 표시", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 5, 14, 9, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const inDays = (days: number) => new Date(2026, 5, 14 + days, 0, 0).toISOString();
+
+  it("마감이 남았으면 부제에 남은 기간을 보여준다", () => {
+    renderCard({
+      data: makeData({ todo: makeTodo({ dueAt: inDays(3) }) }),
+    });
+    expect(screen.getByText("시작 전 · 마감 D-3")).toBeInTheDocument();
+  });
+
+  it("완료했거나 기한이 지났으면 부제에 마감을 붙이지 않는다(초과는 배지로 보여준다)", () => {
+    const { unmount } = renderCard({
+      data: makeData({
+        todo: makeTodo({ status: "done", dueAt: inDays(3) }),
+        subtaskInfo: { total: 0, statusText: "완료" },
+      }),
+    });
+    expect(screen.getByText("완료")).toBeInTheDocument();
+    expect(screen.queryByText(/마감/)).not.toBeInTheDocument();
+    unmount();
+
+    renderCard({
+      data: makeData({
+        todo: makeTodo({ dueAt: inDays(-2) }),
+        overdueInfo: { isOverdue: true, daysOver: 2 },
+      }),
+    });
+    expect(screen.queryByText(/마감/)).not.toBeInTheDocument();
+    expect(screen.getByText("2일 초과")).toBeInTheDocument();
+  });
+
+  it("상태 버튼 이름에 지금 상태가 들어간다", () => {
+    renderCard({
+      data: makeData({
+        todo: makeTodo({ status: "doing" }),
+        subtaskInfo: { total: 0, statusText: "진행 중" },
+      }),
+    });
+    expect(
+      screen.getByRole("button", { name: "상태 변경, 지금: 진행 중" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("ProjectCard 키보드 접근", () => {
+  it("제목은 버튼이라 키보드로 상세에 들어갈 수 있다", async () => {
+    const user = setupUser();
+    const onCardClick = vi.fn();
+    const data = makeData();
+    renderCard({ data, onCardClick });
+
+    screen.getByRole("button", { name: "프로젝트 A" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(onCardClick).toHaveBeenCalledTimes(1);
     expect(onCardClick).toHaveBeenCalledWith(data.todo);
   });
 });
@@ -160,7 +227,7 @@ describe("ProjectCard 상태 변경", () => {
     const user = setupUser();
     renderCard({ data: makeData() });
 
-    await user.click(screen.getByLabelText("프로젝트 상태 변경"));
+    await user.click(screen.getByRole("button", { name: /^상태 변경/ }));
     expect(screen.getByText("상태 변경")).toBeInTheDocument();
 
     await user.click(screen.getByText("완료"));
@@ -177,7 +244,7 @@ describe("ProjectCard 상태 변경", () => {
     const onCardClick = vi.fn();
     renderCard({ data: makeData(), onCardClick });
 
-    await user.click(screen.getByLabelText("프로젝트 상태 변경"));
+    await user.click(screen.getByRole("button", { name: /^상태 변경/ }));
 
     expect(onCardClick).not.toHaveBeenCalled();
   });
@@ -190,7 +257,7 @@ describe("ProjectCard 삭제/하위 추가 (데스크톱)", () => {
     const onCardClick = vi.fn();
     renderCard({ data: makeData(), onDelete, onCardClick });
 
-    await user.click(screen.getByLabelText("프로젝트 삭제"));
+    await user.click(screen.getByLabelText("할 일 삭제"));
 
     expect(onDelete).toHaveBeenCalledWith("project-1");
     expect(onCardClick).not.toHaveBeenCalled();
@@ -219,7 +286,7 @@ describe("ProjectCard 삭제/하위 추가 (데스크톱)", () => {
     const onToggleExpand = vi.fn();
     renderCard({ data: makeData(), onToggleExpand });
 
-    await user.click(screen.getByLabelText("프로젝트 펼치기"));
+    await user.click(screen.getByLabelText("하위 할 일 펼치기"));
 
     expect(onToggleExpand).toHaveBeenCalledWith("project-1");
   });
@@ -245,7 +312,7 @@ describe("ProjectCard 모바일 액션시트", () => {
 
   it("모바일에서는 데스크톱 삭제 버튼을 렌더링하지 않는다", () => {
     renderCard({ data: makeData() });
-    expect(screen.queryByLabelText("프로젝트 삭제")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("할 일 삭제")).not.toBeInTheDocument();
   });
 
   it("펼치기 버튼을 클릭하면 (토글 대신) 액션시트가 열려 하위 항목과 삭제 버튼을 보여준다", async () => {
@@ -257,20 +324,20 @@ describe("ProjectCard 모바일 액션시트", () => {
       onToggleExpand,
     });
 
-    await user.click(screen.getByLabelText("프로젝트 펼치기"));
+    await user.click(screen.getByLabelText("하위 할 일 펼치기"));
 
     expect(onToggleExpand).not.toHaveBeenCalled();
     expect(screen.getByText("하위 작업 1")).toBeInTheDocument();
-    expect(screen.getByText("프로젝트 삭제")).toBeInTheDocument();
+    expect(screen.getByText("할 일 삭제")).toBeInTheDocument();
   });
 
-  it("액션시트의 프로젝트 삭제를 클릭하면 onDelete가 호출된다", async () => {
+  it("액션시트의 할 일 삭제를 클릭하면 onDelete가 호출된다", async () => {
     const user = setupUser();
     const onDelete = vi.fn();
     renderCard({ data: makeData(), onDelete });
 
-    await user.click(screen.getByLabelText("프로젝트 펼치기"));
-    await user.click(screen.getByText("프로젝트 삭제"));
+    await user.click(screen.getByLabelText("하위 할 일 펼치기"));
+    await user.click(screen.getByText("할 일 삭제"));
 
     expect(onDelete).toHaveBeenCalledWith("project-1");
   });

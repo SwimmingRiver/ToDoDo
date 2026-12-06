@@ -28,12 +28,13 @@ export const CardLeft = styled.div`
   flex: 1;
 `;
 
-export const ColorDot = styled.span<{ $isOverdue?: boolean }>`
-  width: 8px;
-  height: 8px;
+// 상태 변경 버튼 안의 점이라 상태 색을 쓴다(하위 할 일 점과 같은 의미).
+// 기한 초과는 카드 테두리와 "N일 초과" 배지가 따로 알려 준다.
+export const ColorDot = styled.span<{ $status: Status }>`
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background-color: ${({ $isOverdue }) =>
-    $isOverdue ? colors.danger.main : colors.brand.fill};
+  background-color: ${({ $status }) => statusColors[$status].main};
   flex-shrink: 0;
 `;
 
@@ -41,7 +42,15 @@ export const CardTitleGroup = styled.div`
   min-width: 0;
 `;
 
-export const CardTitle = styled.p`
+export const CardTitle = styled.button`
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   font-size: 14px;
   font-weight: 500;
   margin: 0;
@@ -52,8 +61,8 @@ export const CardTitle = styled.p`
 `;
 
 export const CardSubtitle = styled.p`
-  font-size: 11px;
-  color: var(--color-text-tertiary, ${colors.text.tertiary});
+  font-size: 12px;
+  color: var(--color-text-secondary, ${colors.text.secondary});
   margin: 2px 0 0;
 `;
 
@@ -159,6 +168,41 @@ export const EmptyChildMessage = styled.p`
   text-align: center;
 `;
 
+// 키보드로 상세에 들어갈 수 있게 버튼으로 둔다. 상세 화면에서는 이 카드가 <form> 안에
+// 렌더되므로 type="button"을 고정해 클릭이 상위 할 일 저장(submit)으로 이어지지 않게 한다.
+export const ChildCardTitle = styled.button.attrs({ type: "button" })`
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 400;
+  margin: 0;
+  color: ${colors.text.primary};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  @media (min-width: 768px) {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+`;
+
+export const PriorityHighMark = styled.span`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  color: ${colors.danger.main};
+`;
+
 export const ChildCardWrapper = styled.div<{
   $status: Status;
   $priority: Todo["priority"];
@@ -170,6 +214,15 @@ export const ChildCardWrapper = styled.div<{
   overflow: hidden;
   flex-shrink: 0;
   background: ${colors.background.primary};
+
+  ${({ $status }) =>
+    $status === "done" &&
+    css`
+      ${ChildCardTitle} {
+        text-decoration: line-through;
+        color: ${colors.text.secondary};
+      }
+    `}
 
   ${({ $priority }) =>
     $priority === "high" &&
@@ -239,13 +292,18 @@ export const StatusDotTrigger = styled.button`
   border-radius: 50%;
 `;
 
+// 누르는 영역은 44px(터치 최소 크기)로 넓히고, 음수 여백으로 카드 레이아웃은 그대로 둔다.
 export const StatusDotButton = styled.button`
   background: none;
   border: none;
-  padding: 2px;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px -12px -14px;
   cursor: pointer;
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   border-radius: 50%;
 `;
@@ -264,25 +322,6 @@ export const ChildCardStatusDot = styled.span<{ $status: Status }>`
   border-radius: 50%;
   background-color: ${({ $status }) => statusColors[$status].main};
   flex-shrink: 0;
-`;
-
-export const ChildCardTitle = styled.p`
-  font-size: 13px;
-  font-weight: 400;
-  margin: 0;
-  color: ${colors.text.primary};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-
-  @media (min-width: 768px) {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
 `;
 
 export const ChildCardRight = styled.div`

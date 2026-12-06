@@ -9,6 +9,7 @@ import useMediaQuery from "@/shared/hooks/useMediaQuery";
 import { useUpdateTodo } from "../hooks";
 import { useToast, RecurrenceBadge, RecurrenceMissedBadge } from "@/shared";
 import { statusColors, type Status } from "@/styles/statusColors";
+import { getDaysLeft, getDueLabel } from "@/shared/utils/due";
 import {
   CardContainer,
   CardHeader,
@@ -68,10 +69,19 @@ const ProjectCard = memo(({
   const updateTodo = useUpdateTodo();
   const toast = useToast();
 
-  const subtitleText =
-    subtaskInfo.total > 0
-      ? `${subtaskInfo.total}개 할일 · ${subtaskInfo.statusText}`
-      : subtaskInfo.statusText;
+  // 마감은 남아 있을 때만 부제에 붙인다. 지났으면 "N일 초과" 배지가, 완료했으면 의미가 없어서 뺀다.
+  const now = new Date();
+  const dueText =
+    todo.dueAt && todo.status !== "done" && getDaysLeft(todo.dueAt, now) >= 0
+      ? `마감 ${getDueLabel(todo.dueAt, now)}`
+      : null;
+  const subtitleText = [
+    subtaskInfo.total > 0 ? `하위 할 일 ${subtaskInfo.total}개` : null,
+    subtaskInfo.statusText,
+    dueText,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
     { value: "todo", label: "할 일", icon: <Circle size={18} color={statusColors.todo.main} /> },
@@ -104,16 +114,27 @@ const ProjectCard = memo(({
         <CardHeader onClick={() => onCardClick(todo)}>
           <CardLeft>
             <StatusDotButton
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsStatusOpen(true);
               }}
-              aria-label="프로젝트 상태 변경"
+              aria-label={`상태 변경, 지금: ${subtaskInfo.statusText}`}
             >
-              <ColorDot $isOverdue={isOverdue} />
+              <ColorDot $status={todo.status} />
             </StatusDotButton>
             <CardTitleGroup>
-              <CardTitle>{todo.title}</CardTitle>
+              {/* 카드 전체 클릭(마우스)과 별개로, 제목을 버튼으로 둬서 키보드·스크린리더로도
+                  상세에 들어갈 수 있게 한다. 헤더 onClick과 겹쳐 두 번 이동하지 않게 전파를 막는다. */}
+              <CardTitle
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCardClick(todo);
+                }}
+              >
+                {todo.title}
+              </CardTitle>
               <CardSubtitle>{subtitleText}</CardSubtitle>
             </CardTitleGroup>
             {todo.recurrenceId != null && <RecurrenceBadge />}
@@ -130,7 +151,7 @@ const ProjectCard = memo(({
                   e.stopPropagation();
                   onDelete(todo.id);
                 }}
-                aria-label="프로젝트 삭제"
+                aria-label="할 일 삭제"
               >
                 <TrashIcon size={15} />
               </IconButton>
@@ -156,7 +177,7 @@ const ProjectCard = memo(({
             <IconButton
               $variant="expand"
               onClick={handleChevronClick}
-              aria-label={isExpanded ? "프로젝트 접기" : "프로젝트 펼치기"}
+              aria-label={isExpanded ? "하위 할 일 접기" : "하위 할 일 펼치기"}
             >
               {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
             </IconButton>
@@ -215,7 +236,7 @@ const ProjectCard = memo(({
               onDelete(todo.id);
             }}
           >
-            <TrashIcon size={15} /> 프로젝트 삭제
+            <TrashIcon size={15} /> 할 일 삭제
           </SheetDeleteButton>
         </BottomSheet>
       )}

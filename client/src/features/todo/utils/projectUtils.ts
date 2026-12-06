@@ -71,28 +71,41 @@ export function getProjectProgress(
   return Math.round((doneCount / subtasks.length) * 100);
 }
 
-// "N개 할일 · 진행 중" 형태 정보 반환
-// statusText: 모두 done → "완료", done이 하나도 없으면 "시작 전", 그 외 "진행 중"
+const OWN_STATUS_TEXT: Record<Todo["status"], string> = {
+  todo: "시작 전",
+  doing: "진행 중",
+  done: "완료",
+};
+
+// "하위 할 일 N개 · 진행 중" 형태의 요약.
+// - 하위가 없으면 자기 상태(ownStatus)를 그대로 쓴다. 예전에는 하위가 없으면 상태와 무관하게
+//   "시작 전"을 돌려줘서, 진행 중·완료로 바꾼 할 일도 목록에서 "시작 전"으로 보였다.
+// - 하위가 있으면 모두 done → "완료", 상위나 하위 중 하나라도 손을 댔으면(doing/done) "진행 중",
+//   아무것도 시작하지 않았으면 "시작 전".
+// ownStatus를 생략하면(옛 호출부) 상위 상태는 고려하지 않고 "todo"로 본다.
 export function getProjectSubtaskInfo(
   allTodos: Todo[],
-  projectId: string
+  projectId: string,
+  ownStatus: Todo["status"] = "todo",
 ): { total: number; statusText: string } {
   const subtasks = allTodos.filter((t) => t.parentId === projectId);
   const total = subtasks.length;
 
   if (total === 0) {
-    return { total, statusText: "시작 전" };
+    return { total, statusText: OWN_STATUS_TEXT[ownStatus] };
   }
 
   const doneCount = subtasks.filter((t) => t.status === "done").length;
+  const started =
+    ownStatus !== "todo" || subtasks.some((t) => t.status !== "todo");
 
   let statusText: string;
   if (doneCount === total) {
     statusText = "완료";
-  } else if (doneCount === 0) {
-    statusText = "시작 전";
-  } else {
+  } else if (started) {
     statusText = "진행 중";
+  } else {
+    statusText = "시작 전";
   }
 
   return { total, statusText };
