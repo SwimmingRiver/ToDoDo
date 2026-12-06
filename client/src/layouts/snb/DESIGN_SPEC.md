@@ -367,7 +367,7 @@ MobileDrawer의 최소 터치 타겟은 NavNavLink의 `padding: 12px 10px`으로
 
 ## 8. 접근성 요구사항
 
-- SNB 토글 버튼: 기존 `aria-label={isopen ? "사이드바 닫기" : "사이드바 열기"}` 유지
+- SNB 토글 버튼: 12-06부터 헤더 로고 왼쪽(`layouts/header/header.tsx`)으로 이동. `aria-label={isopen ? "사이드바 닫기" : "사이드바 열기"}`, `aria-expanded`, `aria-controls="app-sidebar"`
 - NavLink: 각 아이콘에 `aria-hidden="true"` 추가, 텍스트 레이블이 시각적으로 표시되므로 별도 aria-label 불필요
 - SNB 접힘 상태 (레이블 숨김): 레이블 텍스트가 조건부 렌더링으로 숨겨지므로, 접근성을 위해 `IconWrapper`에 `title={label}` 또는 `aria-label={label}` 추가 권장
   ```tsx

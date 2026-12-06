@@ -66,7 +66,7 @@
 │        해야 할 일, 오늘 안에 끝내는 가장 쉬운 방법           │
 │        Today 리스트·칸반보드·캘린더로 할 일을 한눈에         │
 │                                                            │
-│   [ Google로 시작하기 ]   [ 로그인 없이 체험하기 ]           │
+│   [ 시작하기 ]   [ 로그인 없이 체험하기 ]                    │
 │                                                            │
 ├──────────────────────────────────────────────────────────┤
 │                      FeatureGrid (3열)                     │
@@ -93,7 +93,7 @@
 │  끝내는 가장 쉬운 방법      │
 │  (부제 텍스트)              │
 │                            │
-│  [ Google로 시작하기 ]      │  ← full width
+│  [ 시작하기 ]               │  ← full width
 │  [ 로그인 없이 체험하기 ]    │  ← full width
 ├───────────────────────────┤
 │  ☀ Today  — 설명           │
@@ -115,9 +115,10 @@
     이미지 에셋 없음 — 별도 일러스트/이미지 리소스가 없다는 전제로, 타이포 중심 히어로로 설계함).
   - 본문 텍스트: `colors.text.primary` / `colors.text.secondary` 그대로.
 - 간격: 8px 그리드 기준 — 섹션 간 `padding: 64px 24px`(desktop) / `40px 20px`(mobile), 카드 내부
-  `padding: 24px`, 카드 간 `gap: 20px`. 기존 `EmptyState`, `LoginPage` 카드가 24px 내부 패딩,
-  32px 요소 간격을 쓰는 것과 톤을 맞춤.
-- 타이포그래피: 기존 `LoginPage`의 `Title`(28px/700)을 참고해 히어로 타이틀은 `36px/700`
+  `padding: 24px`, 카드 간 `gap: 20px`. 기존 `EmptyState`의 24px 내부 패딩과 톤을 맞춤.
+  (작성 당시 참고한 `LoginPage` 카드는 2026-12-06 카드 없는 "도도 중심" 레이아웃으로 바뀜 —
+  `features/auth/design/spec.md`.)
+- 타이포그래피: 작성 당시 `LoginPage`의 `Title`(28px/700, 지금은 32px)을 참고해 히어로 타이틀은 `36px/700`
   (mobile `26px/700`), 부제 `16px/400 text.secondary`, 카드 타이틀 `16px/600`, 카드 설명
   `14px/400 text.secondary`. 별도 폰트 파일 도입 없이 기존 시스템 폰트 상속.
 - 컴포넌트 패턴: 버튼은 `EmptyState`의 `ActionButton`(`border-radius: 8px`, `padding: 12px 24px`,
@@ -176,8 +177,9 @@
 
 ### 1-6. CTA 동작
 
-- "Google로 시작하기" → `navigate("/login")` (기존 로그인 페이지로 이동, 로그인 로직은 `loginPage.tsx`
-  그대로 사용 — 랜딩에서 직접 Google 팝업을 띄우지 않음, 로그인 실패 UX를 한 곳에서만 관리하기 위함).
+- "시작하기" → `navigate("/login")`. 로그인 수단(Google·Apple)은 로그인 페이지에서 고른다. 랜딩에서 직접
+  로그인 팝업을 띄우지 않는다(로그인 실패 UX를 `loginPage.tsx` 한 곳에서만 관리하기 위함). 버튼이 수단을
+  말하지 않으므로 2026-12-28 Apple 공개 뒤에도 문구가 어긋나지 않는다.
 - "로그인 없이 체험하기" → `navigate("/guest")`.
 - 로그인 상태로 `/`에 접근 시 `RootGate`가 `/today`로 즉시 리다이렉트 (랜딩 노출 안 됨).
 
@@ -189,11 +191,11 @@
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│ GuestHeader:  ToDoDo (체험 모드)      [ Google로 로그인 ]   │
+│ GuestHeader:  도도 ToDoDo (체험 모드)          [ 로그인 ]   │
 ├──────────────────────────────────────────────────────────┤
 │ GuestBanner (sticky, 배너 아이콘 + 문구 + CTA)              │
 │  ⓘ 체험 모드입니다. 새로고침하면 작성한 내용이 사라져요.     │
-│                            [ Google로 로그인하고 저장하기 ] │
+│                                            [ 로그인하기 ] │
 ├──────────────────────────────────────────────────────────┤
 │ DailyProgress  (기존 컴포넌트 그대로 재사용)                │
 │   오늘 · 1 / 3 완료 ▓▓▓▓░░░░░░                             │
@@ -282,9 +284,9 @@
       guestTodayPage.tsx
       guestTodayPage.styles.tsx
     components/
-      guestHeader.tsx            // 로고 + "체험 모드" 배지 + "Google로 로그인" 버튼(→ /login)
+      guestHeader.tsx            // 로고 + "체험 모드" 배지 + "로그인" 버튼(→ /login)
       guestHeader.styles.tsx
-      guestBanner.tsx             // 안내 문구 + CTA "Google로 로그인하고 저장하기"(→ /login)
+      guestBanner.tsx             // 안내 문구 + CTA "로그인하기"(→ /login)
       guestBanner.styles.tsx
       guestAddTodoInput.tsx        // 제목만 입력하는 인라인 입력 + 추가 버튼
       guestAddTodoInput.styles.tsx
@@ -344,7 +346,7 @@ interface UseGuestTodosResult {
 
 ### 2-7. 게스트 → 로그인 전환 동작
 
-- `GuestHeader`의 "Google로 로그인" 버튼과 `GuestBanner`의 "Google로 로그인하고 저장하기" 버튼 모두
+- `GuestHeader`의 "로그인" 버튼과 `GuestBanner`의 "로그인하기" 버튼 모두
   `navigate("/login")`로 연결(랜딩과 동일하게 실제 팝업 로그인 로직은 `loginPage.tsx`에만 존재).
 - 게스트 상태에서 작성한 로컬 데이터는 로그인 전환 시 **이관하지 않는다** (요구사항 범위 밖 — 완전
   별도 체험판). 이 부분은 배너 문구로 이미 고지되므로 별도 확인 모달 불필요.
@@ -391,7 +393,7 @@ interface UseGuestTodosResult {
      구분되도록 한다 (기존 `Checkbox`의 `aria-label="${todo.title} 완료 처리"` 패턴과 통일).
    - 모든 인터랙티브 요소 최소 44px 터치 타겟 유지 (`TodayTodoItem`의 `Checkbox`가 이미 44px 패턴을
      쓰고 있으므로 신규 삭제 버튼도 동일 규격으로 맞출 것).
-   - CTA 버튼 2개(랜딩)는 탭 순서상 "Google로 시작하기"가 먼저 오도록(주 전환 경로 우선).
+   - CTA 버튼 2개(랜딩)는 탭 순서상 "시작하기"가 먼저 오도록(주 전환 경로 우선).
 5. **애니메이션/트랜지션**: 필수 아님. 기존 코드베이스 톤에 맞춰 버튼 hover는
    `transition: background-color 0.2s ease` 정도만 적용(과한 모션 지양, `LoginPage`/`EmptyState`와
    동일 패턴).

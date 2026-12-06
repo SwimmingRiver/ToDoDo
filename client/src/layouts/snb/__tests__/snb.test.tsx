@@ -5,9 +5,9 @@ import { setupUser } from "@/test/setupUser";
 import SNB from "../snb";
 
 const renderSNB = (onFeedbackClick = vi.fn(), path = "/") => {
-  render(
+  return render(
     <MemoryRouter initialEntries={[path]}>
-      <SNB isopen setIsOpen={vi.fn()} onFeedbackClick={onFeedbackClick} />
+      <SNB isopen onFeedbackClick={onFeedbackClick} />
     </MemoryRouter>
   );
 };
@@ -35,6 +35,16 @@ describe("SNB 컴포넌트", () => {
     await user.click(screen.getByText("의견 보내기"));
 
     expect(onFeedbackClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("사이드바 안에는 토글 버튼이 없다(헤더로 옮김 — 경계선에 걸쳐 콘텐츠를 가리던 문제)", () => {
+    renderSNB();
+    expect(screen.queryByRole("button", { name: /사이드바 (열기|닫기)/ })).not.toBeInTheDocument();
+  });
+
+  it("헤더 토글의 aria-controls 대상 id를 갖는다", () => {
+    const { container } = renderSNB();
+    expect(container.querySelector("#app-sidebar")).not.toBeNull();
   });
 
   it("칸반 메뉴는 없고, 보드(/board)에 있으면 목록 메뉴가 켜진다", () => {

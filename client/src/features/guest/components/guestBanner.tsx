@@ -18,7 +18,7 @@ const GuestBanner = ({ onLoginClick }: GuestBannerProps) => {
         않아요.
       </Message>
       <LoginButton type="button" onClick={onLoginClick}>
-        Google로 로그인하기
+        로그인하기
       </LoginButton>
     </BannerContainer>
   );

@@ -14,7 +14,7 @@ test.describe('로그인 페이지 UI', () => {
   })
 
   test('로그인 카드가 렌더링되어야 한다', async ({ page }) => {
-    // Card 컴포넌트가 ToDoDo 타이틀을 포함
+    // 도도 이미지 아래 ToDoDo 제목(h1)
     await expect(page.getByText('ToDoDo')).toBeVisible()
   })
 

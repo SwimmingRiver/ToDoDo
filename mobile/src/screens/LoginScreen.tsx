@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import * as AppleAuthentication from "expo-apple-authentication";
@@ -36,6 +36,14 @@ const LINKED_NOTICE = "이제 Google·Apple 둘 다로 로그인할 수 있어�
 const ACCOUNT_EXISTS_MESSAGE = "이미 다른 방법으로 가입된 이메일이에요. 그 방법으로 로그인해 주세요.";
 const GENERIC_ERROR_MESSAGE = "로그인하지 못했어요. 다시 시도해주세요.";
 const APPLE_HINT = "이전에 Google로 가입했다면 Google로 로그인해 주세요.";
+// "구글 로그인 = 메일·캘린더 접근" 오해를 푼다. 로그인은 기본 프로필만 받고, 캘린더 권한은
+// 캘린더 연동을 켤 때 따로 묻는다. 웹과 같은 문구이고, 마지막 단어만 떨어지지 않게 문장 사이에서 나눈다.
+const PRIVACY_NOTE = "로그인할 때는 이름과 이메일만 받아요.\n메일이나 캘린더는 보지 않아요.";
+const TAGLINE = "오늘 할 일, 도도랑 가볍게 끝내요";
+// 스플래시 그림(splash-icon.png)에서 부리 위 1px 선만 지운 로그인 전용 512px 사본.
+// splash-icon.png는 app.json 스플래시가 쓰므로 따로 둔다.
+const DODO_IMAGE = require("../../assets/login-dodo.png");
+const DODO_SIZE = 124;
 
 export const LoginScreen = () => {
   const [error, setError] = useState<string | null>(null);
@@ -79,8 +87,20 @@ export const LoginScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <View style={styles.card}>
-        <Text style={styles.title}>ToDoDo</Text>
+      <View style={styles.content}>
+        <View style={styles.hero}>
+          <Image
+            testID="login-dodo"
+            source={DODO_IMAGE}
+            style={styles.dodo}
+            resizeMode="contain"
+            accessible={false}
+          />
+          <Text style={styles.title} accessibilityRole="header">
+            ToDoDo
+          </Text>
+          <Text style={styles.tagline}>{TAGLINE}</Text>
+        </View>
         {error && (
           <View style={styles.errorPill}>
             <Text style={styles.errorText}>{error}</Text>
@@ -115,7 +135,10 @@ export const LoginScreen = () => {
             />
           )}
         </View>
-        {appleAvailable && <Text style={styles.hint}>{APPLE_HINT}</Text>}
+        <View style={styles.hints}>
+          {appleAvailable && <Text style={styles.hint}>{APPLE_HINT}</Text>}
+          <Text style={styles.hint}>{PRIVACY_NOTE}</Text>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -126,28 +149,35 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background.secondary,
+    // 스플래시 배경(#FFFFFF)과 같아 화면이 바뀌어도 도도만 남는 느낌을 준다.
+    backgroundColor: colors.background.primary,
   },
-  card: {
+  content: {
     width: "100%",
     maxWidth: 360,
     alignItems: "center",
-    gap: spacing.xxl,
-    paddingVertical: 48,
-    paddingHorizontal: 40,
-    marginHorizontal: spacing.xl,
-    backgroundColor: colors.background.primary,
-    borderRadius: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
+    gap: spacing.xl,
+    paddingHorizontal: spacing.xl,
+  },
+  hero: {
+    alignItems: "center",
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  dodo: {
+    width: DODO_SIZE,
+    height: DODO_SIZE,
+    marginBottom: spacing.xs,
   },
   title: {
     fontSize: 28,
     fontWeight: "700",
     color: colors.text.primary,
+  },
+  tagline: {
+    fontSize: 15,
+    color: colors.text.secondary,
+    textAlign: "center",
   },
   errorPill: {
     width: "100%",
@@ -188,6 +218,10 @@ const styles = StyleSheet.create({
   appleButton: {
     width: "100%",
     height: MIN_TOUCH_TARGET,
+  },
+  hints: {
+    width: "100%",
+    gap: spacing.xs,
   },
   hint: {
     fontSize: 13,

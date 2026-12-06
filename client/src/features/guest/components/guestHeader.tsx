@@ -1,4 +1,3 @@
-import logo from "@/assets/logo.png";
 import {
   HeaderContainer,
   TitleGroup,
@@ -16,12 +15,12 @@ const GuestHeader = ({ onLoginClick }: GuestHeaderProps) => {
   return (
     <HeaderContainer>
       <TitleGroup>
-        <LogoMark src={logo} alt="" />
+        <LogoMark />
         <Logo>ToDoDo</Logo>
         <ModeBadge>체험 모드</ModeBadge>
       </TitleGroup>
       <LoginButton type="button" onClick={onLoginClick}>
-        Google로 로그인
+        로그인
       </LoginButton>
     </HeaderContainer>
   );
