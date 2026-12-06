@@ -65,6 +65,22 @@ describe("LoginScreen", () => {
     alertSpy.mockRestore();
   });
 
+  it("앱 이름을 제목으로, 소개말을 함께 보인다", async () => {
+    await renderScreen();
+    expect(screen.getByRole("header", { name: "ToDoDo" })).toBeTruthy();
+    expect(screen.getByText("오늘 할 일, 도도랑 가볍게 끝내요")).toBeTruthy();
+  });
+
+  it("도도 그림은 장식이라 스크린 리더가 읽지 않는다", async () => {
+    await renderScreen();
+    expect(screen.getByTestId("login-dodo").props.accessible).toBe(false);
+  });
+
+  it("게스트 체험 링크는 앱에 없다", async () => {
+    await renderScreen();
+    expect(screen.queryByText(/로그인 없이/)).toBeNull();
+  });
+
   it("iOS에서 사용할 수 있으면 Apple 버튼과 안내 한 줄을 보인다", async () => {
     await renderScreen();
     expect(screen.getByRole("button", { name: "Apple로 로그인" })).toBeTruthy();
