@@ -63,13 +63,12 @@ interface TodoFormData {
 interface TodoFormProps {
   todo?: Todo;
   parentId?: string;
-  initialDueAt?: string;
   initialStartAt?: string;
   onClose?: () => void;
   onSubmittingChange?: (isSubmitting: boolean) => void;
 }
 
-const TodoForm = ({ todo, parentId, initialDueAt, initialStartAt, onClose, onSubmittingChange }: TodoFormProps) => {
+const TodoForm = ({ todo, parentId, initialStartAt, onClose, onSubmittingChange }: TodoFormProps) => {
   const [showMore, setShowMore] = useState(false);
   const toast = useToast();
   const {
@@ -90,7 +89,6 @@ const TodoForm = ({ todo, parentId, initialDueAt, initialStartAt, onClose, onSub
       : {
           reminder: "default",
           ...(initialStartAt && { startAt: initialStartAt }),
-          ...(initialDueAt && { dueAt: initialDueAt }),
         },
   });
   const createTodo = useCreateTodo();
