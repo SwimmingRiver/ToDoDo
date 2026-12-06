@@ -2,12 +2,17 @@ import { useCallback, useMemo } from "react";
 import type { Todo } from "@tododo/core";
 import { useTodos } from "./useTodos";
 import { useUpdateTodo } from "./useUpdateTodo";
-import { getDaysLeft } from "../shared/utils/due";
+import { getDaysLeft, getMissedBaseDate, isPastDateTodo, isTodoMissed } from "../shared/utils/due";
 import { getStripDates, isDateInTodoRange, toDateKey, toDateKeyFromISO, type DayMarker } from "../shared/utils/dateRange";
 
 export type { DayMarker };
 
+export type DateKind = "today" | "past" | "future";
+
 export interface UseTodayTodosResult {
+  dateKind: DateKind;
+  /** 오늘 화면에서만 채운다. 범위 밖이면서 날짜가 지난 미완료(최근 것부터). */
+  missedTodos: Todo[];
   inProgressTodos: Todo[];
   doneTodos: Todo[];
   doneCount: number;
@@ -27,6 +32,11 @@ export const useTodayTodos = (selectedDate: string, windowStart: string): UseTod
   const { data: todos, isLoading, isError } = useTodos();
   const { mutate: updateTodo } = useUpdateTodo();
 
+  // 자정을 넘겨 화면을 열어 둔 채여도 어제 기준 판정이 남지 않도록 오늘 키를 렌더마다
+  // 계산하고 메모이즈 의존성에 넣는다.
+  const todayKey = toDateKey(new Date());
+  const dateKind: DateKind = selectedDate === todayKey ? "today" : selectedDate < todayKey ? "past" : "future";
+
   const todosForSelectedDate = useMemo(() => {
     if (!todos) return [];
     return todos.filter((todo) => isDateInTodoRange(selectedDate, todo));
@@ -37,16 +47,40 @@ export const useTodayTodos = (selectedDate: string, windowStart: string): UseTod
     [todosForSelectedDate],
   );
 
+  // 오늘이 아니면 놓친 일을 만들지 않는다. 오늘 범위에 이미 든 항목은 제외해 중복을 막는다.
+  const missedTodos = useMemo(() => {
+    if (dateKind !== "today" || !todos) return [];
+    return todos
+      .filter((todo) => isTodoMissed(todo) && !isDateInTodoRange(selectedDate, todo))
+      .sort((a, b) => (getMissedBaseDate(b) as string).localeCompare(getMissedBaseDate(a) as string));
+    // isTodoMissed가 내부에서 시계(new Date())를 읽어 todos/selectedDate가 그대로여도
+    // 결과가 달라지므로, 자정 경계에서 재평가되도록 todayKey를 의존성에 둔다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todos, selectedDate, dateKind, todayKey]);
+
+  // 오늘 끝낸 놓친 일: 체크하면 놓친 일에서 사라지므로 완료·진행률에 합쳐 성취로 남긴다.
+  const doneMissedToday = useMemo(() => {
+    if (dateKind !== "today" || !todos) return [];
+    return todos.filter(
+      (todo) =>
+        todo.status === "done" &&
+        !!todo.doneAt &&
+        toDateKeyFromISO(todo.doneAt) === todayKey &&
+        !todo.overdueArchived &&
+        !todo.recurrenceId &&
+        isPastDateTodo(todo) &&
+        !isDateInTodoRange(selectedDate, todo),
+    );
+  }, [todos, selectedDate, dateKind, todayKey]);
+
   const doneTodos = useMemo(
     () =>
-      todosForSelectedDate
-        .filter((todo) => todo.status === "done")
-        .sort((a, b) => {
-          const aTime = a.doneAt ? new Date(a.doneAt).getTime() : 0;
-          const bTime = b.doneAt ? new Date(b.doneAt).getTime() : 0;
-          return bTime - aTime;
-        }),
-    [todosForSelectedDate],
+      [...todosForSelectedDate.filter((todo) => todo.status === "done"), ...doneMissedToday].sort((a, b) => {
+        const aTime = a.doneAt ? new Date(a.doneAt).getTime() : 0;
+        const bTime = b.doneAt ? new Date(b.doneAt).getTime() : 0;
+        return bTime - aTime;
+      }),
+    [todosForSelectedDate, doneMissedToday],
   );
 
   // 마커는 의도적으로 dueAt 단독 기준을 유지한다(range 포함으로 확장 안 함) —
@@ -90,10 +124,12 @@ export const useTodayTodos = (selectedDate: string, windowStart: string): UseTod
   );
 
   return {
+    dateKind,
+    missedTodos,
     inProgressTodos,
     doneTodos,
     doneCount: doneTodos.length,
-    totalCount: todosForSelectedDate.length,
+    totalCount: todosForSelectedDate.length + doneMissedToday.length,
     markers,
     isLoading,
     isError,

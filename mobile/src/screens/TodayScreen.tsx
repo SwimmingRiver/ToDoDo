@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -12,15 +12,43 @@ import { DailyProgress } from "../shared/ui/dailyProgress/DailyProgress";
 import { TodayTodoItem } from "../shared/ui/todayTodoItem/TodayTodoItem";
 import { EmptyState } from "../shared/ui/emptyState/EmptyState";
 import { ListSkeleton } from "../shared/ui/skeleton/ListSkeleton";
+import { QuickAddInput } from "../shared/ui/quickAddInput/QuickAddInput";
+import { getMissedLabel } from "../shared/utils/due";
 import { formatTodayLabel } from "../shared/utils/formatToday";
 import { toDateKey, parseLocalDateOnly } from "../shared/utils/dateRange";
 import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
 
+/** 한 번에 보여줄 최대 개수. 밀린 일이 많아도 오늘 할 일이 화면 아래로 밀려나지 않게 접는다. */
+const MISSED_VISIBLE_LIMIT = 5;
+
 export const TodayScreen = () => {
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
   const [windowStart, setWindowStart] = useState(() => toDateKey(new Date()));
+  const [missedExpanded, setMissedExpanded] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<TodayStackParamList>>();
+
+  // 마지막으로 확인한 오늘 키. 앱을 연 채 자정을 넘기면 "오늘"을 보던 사용자를
+  // 새 오늘로 옮기기 위한 기준이다(리스너 안 stale closure를 피하려 ref로 둔다).
+  const lastTodayKeyRef = useRef(selectedDate);
+  const selectedDateRef = useRef(selectedDate);
+  selectedDateRef.current = selectedDate;
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      const todayKey = toDateKey(new Date());
+      const previousToday = lastTodayKeyRef.current;
+      if (todayKey === previousToday) return;
+      lastTodayKeyRef.current = todayKey;
+      // 다른 날짜를 골라 둔 경우는 사용자의 선택이므로 건드리지 않는다.
+      if (selectedDateRef.current === previousToday) {
+        setSelectedDate(todayKey);
+        setWindowStart(todayKey);
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   const shiftWindow = (days: number) => {
     setWindowStart((prev) => {
@@ -36,16 +64,17 @@ export const TodayScreen = () => {
     setSelectedDate(today);
   };
 
-  const { inProgressTodos, doneTodos, doneCount, totalCount, markers, isLoading, isError, toggleDone } =
+  const { dateKind, missedTodos, inProgressTodos, doneTodos, doneCount, totalCount, markers, isLoading, isError, toggleDone } =
     useTodayTodos(selectedDate, windowStart);
 
   const handleOpenDetail = (todo: Todo) => navigation.navigate("TodoDetail", { id: todo.id });
   const handleAdd = () => {
     // parseLocalDateOnly는 이미 로컬 자정(00:00:00) Date를 반환하므로 그대로 UTC ISO로 변환한다.
-    navigation.navigate("TodoForm", { dueAt: parseLocalDateOnly(selectedDate).toISOString() });
+    // 마감일까지 채우면 00:00 마감이 되어 곧바로 놓친 일로 보이므로 시작일만 채운다.
+    navigation.navigate("TodoForm", { startAt: parseLocalDateOnly(selectedDate).toISOString() });
   };
 
-  const hasTodos = inProgressTodos.length > 0 || doneTodos.length > 0;
+  const hasTodos = missedTodos.length > 0 || inProgressTodos.length > 0 || doneTodos.length > 0;
 
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
@@ -59,6 +88,8 @@ export const TodayScreen = () => {
         onGoToToday={handleGoToToday}
       />
       <DailyProgress dateLabel={formatTodayLabel(selectedDate)} doneCount={doneCount} totalCount={totalCount} />
+
+      {dateKind !== "past" && <QuickAddInput dateKey={selectedDate} />}
 
       {isLoading ? (
         <ListSkeleton />
@@ -75,10 +106,40 @@ export const TodayScreen = () => {
           description="여유로운 하루네요. 새로운 할 일을 추가해보세요"
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.listContent}>
+        // 연속 입력 중에도 행·체크박스 탭이 먹고(handled), 스크롤하면 키보드가 닫히게 한다.
+        <ScrollView
+          testID="today-list"
+          contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          {missedTodos.length > 0 && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>놓친 일</Text>
+              <View>
+                {(missedExpanded ? missedTodos : missedTodos.slice(0, MISSED_VISIBLE_LIMIT)).map((todo, index, shown) => (
+                  <TodayTodoItem
+                    key={todo.id}
+                    todo={todo}
+                    selectedDate={selectedDate}
+                    onToggleDone={toggleDone}
+                    onPress={handleOpenDetail}
+                    isLast={index === shown.length - 1}
+                    trailingLabel={getMissedLabel(todo)}
+                  />
+                ))}
+              </View>
+              {!missedExpanded && missedTodos.length > MISSED_VISIBLE_LIMIT && (
+                <Pressable onPress={() => setMissedExpanded(true)} accessibilityRole="button" style={styles.moreButton}>
+                  <Text style={styles.moreText}>{missedTodos.length - MISSED_VISIBLE_LIMIT}개 더 보기</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
           {inProgressTodos.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>진행 중</Text>
+              {/* 지난 날짜에서는 "남은"이 어색하므로 "못 한 일"로 부른다. */}
+              <Text style={styles.sectionTitle}>{dateKind === "past" ? "못 한 일" : "남은 일"}</Text>
               <View>
                 {inProgressTodos.map((todo, index) => (
                   <TodayTodoItem
@@ -145,6 +206,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "500",
     color: colors.text.tertiary,
+  },
+  moreButton: {
+    minHeight: 44,
+    justifyContent: "center",
+  },
+  moreText: {
+    fontSize: 13,
+    color: colors.text.secondary,
   },
   addButton: {
     minHeight: 48,

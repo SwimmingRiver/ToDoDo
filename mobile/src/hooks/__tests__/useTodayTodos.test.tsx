@@ -97,4 +97,155 @@ describe("useTodayTodos", () => {
       title: "제목",
     });
   });
+
+  describe("놓친 일·날짜 종류", () => {
+    const missed = (id: string, day: number, extra: Partial<Todo> = {}) =>
+      makeTodo({ id, dueAt: new Date(2026, 5, day, 9).toISOString(), ...extra });
+
+    it("dateKind를 오늘/지난/미래로 나눈다", async () => {
+      mockUseTodos.mockReturnValue({ data: [], isLoading: false, isError: false });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      expect((await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"))).result.current.dateKind).toBe("today");
+      expect((await renderHook(() => useTodayTodos("2026-06-14", "2026-06-14"))).result.current.dateKind).toBe("past");
+      expect((await renderHook(() => useTodayTodos("2026-06-16", "2026-06-16"))).result.current.dateKind).toBe("future");
+    });
+
+    it("오늘에서만 놓친 일을 최근 것부터 채운다", async () => {
+      mockUseTodos.mockReturnValue({
+        data: [missed("old", 10), missed("recent", 14), missed("rec", 13, { recurrenceId: "r1" }), missed("arch", 12, { overdueArchived: true })],
+        isLoading: false,
+        isError: false,
+      });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      const today = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
+      expect(today.result.current.missedTodos.map((t) => t.id)).toEqual(["recent", "old"]);
+      const past = await renderHook(() => useTodayTodos("2026-06-14", "2026-06-14"));
+      expect(past.result.current.missedTodos).toEqual([]);
+    });
+
+    it("오늘 범위에 든 항목은 놓친 일에서 뺀다", async () => {
+      mockUseTodos.mockReturnValue({
+        data: [makeTodo({ id: "range", startAt: new Date(2026, 5, 13).toISOString(), dueAt: new Date(2026, 5, 16, 9).toISOString() })],
+        isLoading: false,
+        isError: false,
+      });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      const { result } = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
+      expect(result.current.missedTodos).toEqual([]);
+    });
+
+    it("오늘 끝낸 놓친 일은 완료·진행률에 합치고, 반복 회차는 합치지 않는다", async () => {
+      const doneToday = new Date(2026, 5, 15, 10).toISOString();
+      mockUseTodos.mockReturnValue({
+        data: [
+          missed("d1", 10, { status: "done", doneAt: doneToday }),
+          missed("d2", 10, { status: "done", doneAt: doneToday, recurrenceId: "r1" }),
+        ],
+        isLoading: false,
+        isError: false,
+      });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      const { result } = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
+      expect(result.current.doneTodos.map((t) => t.id)).toEqual(["d1"]);
+      expect(result.current.totalCount).toBe(1);
+      expect(result.current.doneCount).toBe(1);
+    });
+
+    const load = async (todos: Todo[], selected: string) => {
+      mockUseTodos.mockReturnValue({ data: todos, isLoading: false, isError: false });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      return renderHook(() => useTodayTodos(selected, selected));
+    };
+
+    it("오늘: 어제 마감 미완료는 missedTodos에만 있고 진행 목록·totalCount에는 없다", async () => {
+      const { result } = await load([missed("m1", 14)], "2026-06-15");
+      expect(result.current.missedTodos.map((t) => t.id)).toEqual(["m1"]);
+      expect(result.current.inProgressTodos).toHaveLength(0);
+      expect(result.current.totalCount).toBe(0);
+    });
+
+    it("오늘: doneAt이 어제인 놓친 일은 doneTodos에 없다", async () => {
+      const { result } = await load(
+        [missed("d2", 13, { status: "done", doneAt: new Date(2026, 5, 14, 20).toISOString() })],
+        "2026-06-15",
+      );
+      expect(result.current.doneTodos).toHaveLength(0);
+      expect(result.current.doneCount).toBe(0);
+      expect(result.current.totalCount).toBe(0);
+    });
+
+    it("오늘: 보관(overdueArchived)된 완료 항목은 합치지 않는다", async () => {
+      const { result } = await load(
+        [missed("arch", 14, { status: "done", overdueArchived: true, doneAt: new Date(2026, 5, 15, 8).toISOString() })],
+        "2026-06-15",
+      );
+      expect(result.current.doneTodos).toHaveLength(0);
+    });
+
+    it("지난·미래 날짜에서는 오늘 끝낸 놓친 일을 합치지 않는다", async () => {
+      const done = missed("d1", 10, { status: "done", doneAt: new Date(2026, 5, 15, 8).toISOString() });
+      for (const date of ["2026-06-14", "2026-06-16"]) {
+        const { result } = await load([done], date);
+        expect(result.current.doneTodos).toHaveLength(0);
+        expect(result.current.totalCount).toBe(0);
+        expect(result.current.missedTodos).toEqual([]);
+      }
+    });
+
+    it("오늘: 끝낸 놓친 일은 범위 항목과 합쳐 doneAt 내림차순이고 totalCount가 2다", async () => {
+      const { result } = await load(
+        [
+          makeTodo({ id: "in-range", status: "done", dueAt: new Date(2026, 5, 15, 10).toISOString(), doneAt: new Date(2026, 5, 15, 7).toISOString() }),
+          missed("missed-done", 14, { status: "done", doneAt: new Date(2026, 5, 15, 8).toISOString() }),
+        ],
+        "2026-06-15",
+      );
+      expect(result.current.doneTodos.map((t) => t.id)).toEqual(["missed-done", "in-range"]);
+      expect(result.current.totalCount).toBe(2);
+    });
+
+    it("놓친 일을 체크했다가 풀면(done→todo, doneAt null) 다시 놓친 일로 돌아온다", async () => {
+      const todo = missed("u", 14, { title: "제목" });
+      mockUseTodos.mockReturnValue({ data: [todo], isLoading: false, isError: false });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      const { result, rerender } = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
+      expect(result.current.missedTodos.map((t) => t.id)).toEqual(["u"]);
+
+      // 체크: 놓친 일에서 빠지고 완료에 합쳐진다.
+      const checkedAt = new Date(2026, 5, 15, 8).toISOString();
+      const done = { ...todo, status: "done" as const, doneAt: checkedAt };
+      mockUseTodos.mockReturnValue({ data: [done], isLoading: false, isError: false });
+      await rerender({});
+      expect(result.current.missedTodos).toHaveLength(0);
+      expect(result.current.doneTodos.map((t) => t.id)).toEqual(["u"]);
+
+      // 해제: toggleDone이 done→todo, doneAt null로 갱신하고, 반영되면 놓친 일로 돌아온다.
+      mockUpdateMutate.mockClear();
+      result.current.toggleDone(done);
+      expect(mockUpdateMutate).toHaveBeenCalledWith({
+        id: "u",
+        fields: { status: "todo", doneAt: null },
+        title: "제목",
+      });
+      mockUseTodos.mockReturnValue({ data: [{ ...done, status: "todo", doneAt: null }], isLoading: false, isError: false });
+      await rerender({});
+      expect(result.current.missedTodos.map((t) => t.id)).toEqual(["u"]);
+      expect(result.current.doneTodos).toHaveLength(0);
+    });
+
+    it("자정을 넘겨 다시 렌더하면 놓친 일이 갱신된다", async () => {
+      mockUseTodos.mockReturnValue({ data: [missed("a", 15)], isLoading: false, isError: false });
+      const { useTodayTodos } = await import("../useTodayTodos");
+      const { result, rerender } = await renderHook(
+        ({ d }: { d: string }) => useTodayTodos(d, d),
+        { initialProps: { d: "2026-06-15" } },
+      );
+      expect(result.current.missedTodos).toEqual([]);
+      jest.setSystemTime(new Date(2026, 5, 16, 0, 5));
+      await rerender({ d: "2026-06-15" });
+      expect(result.current.dateKind).toBe("past");
+      await rerender({ d: "2026-06-16" });
+      expect(result.current.missedTodos.map((t) => t.id)).toEqual(["a"]);
+    });
+  });
 });

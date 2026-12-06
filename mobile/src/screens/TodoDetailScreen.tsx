@@ -135,7 +135,7 @@ export const TodoDetailScreen = () => {
     );
   }
 
-  // 새로 반복을 거는 동안(기존 시리즈가 아님) 만료일시는 반복 회차에 쓰이지 않으므로 숨기고
+  // 새로 반복을 거는 동안(기존 시리즈가 아님) 마감일시는 반복 회차에 쓰이지 않으므로 숨기고
   // 검증에서도 뺀다. 값은 지우지 않아 반복을 끄면 그대로 다시 보인다(웹 todoForm과 동일).
   const hideDueAt = recurrenceValue !== null && !todo.recurrence;
   const dateValidationError = getTodoDateValidationError(startAt, hideDueAt ? null : dueAt);
@@ -401,7 +401,7 @@ export const TodoDetailScreen = () => {
           <PriorityChips value={priority} onChange={setPriority} />
 
           <DateTimeField label="시작일시" value={startAt} onChange={setStartAt} />
-          {!hideDueAt && <DateTimeField label="만료일시" value={dueAt} onChange={setDueAt} />}
+          {!hideDueAt && <DateTimeField label="마감일시" value={dueAt} onChange={setDueAt} />}
           {showReminder && (
             <>
               <Text style={styles.label}>마감 알림</Text>
