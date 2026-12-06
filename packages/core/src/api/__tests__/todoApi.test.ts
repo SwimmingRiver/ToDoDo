@@ -49,6 +49,23 @@ describe("todoApi", () => {
     expect(result.map((t) => t.id)).toEqual(["todo-1", "todo-2"]);
   });
 
+  it("getArchivedTodos는 내 할 일 중 archived == true만 조회한다", async () => {
+    const { getDocs, where } = await import("firebase/firestore");
+    const { getArchivedTodos } = await import("../todoApi");
+    vi.mocked(where).mockClear();
+
+    vi.mocked(getDocs).mockResolvedValueOnce({
+      docs: [{ id: "todo-1", data: () => ({ userId: "u1", title: "a", archived: true }) }],
+    } as unknown as Awaited<ReturnType<typeof getDocs>>);
+
+    const result = await getArchivedTodos(fakeDb, "u1");
+
+    expect(result.map((t) => t.id)).toEqual(["todo-1"]);
+    expect(where).toHaveBeenCalledTimes(2);
+    expect(where).toHaveBeenCalledWith("userId", "==", "u1");
+    expect(where).toHaveBeenCalledWith("archived", "==", true);
+  });
+
   it("fetchAllUserTodos는 archived 조건 없이 userId로만 조회한다", async () => {
     const { getDocs, where } = await import("firebase/firestore");
     const { fetchAllUserTodos } = await import("../todoApi");

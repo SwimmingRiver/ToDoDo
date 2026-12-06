@@ -1,6 +1,12 @@
 import { type Firestore } from "firebase/firestore";
 import type { Todo, TodoFields } from "../types/todo";
 export declare const getTodos: (db: Firestore, userId: string) => Promise<Todo[]>;
+/**
+ * 30일 지나 보관된(archived == true) 할 일. 목록의 `완료` 탭을 처음 열 때만 읽는다.
+ * getTodos와 같은 모양의 등호 조건 2개라 새 복합 인덱스가 필요 없다. 완료 탭은 완료일
+ * 기준으로 정렬하므로 order 정렬은 하지 않는다(웹 client todoApi.getArchivedTodos와 같은 쿼리).
+ */
+export declare const getArchivedTodos: (db: Firestore, userId: string) => Promise<Todo[]>;
 /** 사용자의 Todo 전체를 한 번 읽는다. archived 문서도 포함한다 — 반복 시리즈의 마지막
  *  인스턴스가 archived된 경우 그걸 빼고 계산하면 이미 지난 날짜를 다시 만들어낸다. */
 export declare const fetchAllUserTodos: (db: Firestore, userId: string) => Promise<Todo[]>;
