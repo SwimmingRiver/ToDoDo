@@ -1,5 +1,4 @@
 import { useNavigate } from "react-router-dom";
-import logo from "@/assets/logo.png";
 import {
   HeaderContainer,
   LogoGroup,
@@ -16,7 +15,7 @@ const LandingHeader = () => {
   return (
     <HeaderContainer>
       <LogoGroup>
-        <LogoMark src={logo} alt="" />
+        <LogoMark />
         <Logo>ToDoDo</Logo>
       </LogoGroup>
       <HeaderNav aria-label="랜딩 메뉴">

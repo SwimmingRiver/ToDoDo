@@ -1,6 +1,6 @@
 import { styled } from "styled-components";
+import BrandLogoMark from "@/shared/ui/logoMark/logoMark";
 import { colors } from "@/styles/colors";
-import { radius } from "@/styles/radius";
 
 const HeaderContainer = styled.header`
   display: flex;
@@ -19,10 +19,9 @@ const LogoGroup = styled.div`
   cursor: pointer;
 `;
 
-const LogoMark = styled.img`
+const LogoMark = styled(BrandLogoMark)`
   width: 24px;
   height: 24px;
-  border-radius: ${radius.md};
 `;
 
 const LogoText = styled.span`

@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Link, useNavigationType } from "react-router-dom";
-import logo from "@/assets/logo.png";
 import Footer from "@/layouts/footer/footer";
 import { LEGAL_REVISIONS } from "../config";
 import { LEGAL_EDITIONS } from "../content";
@@ -46,7 +45,7 @@ const LegalPage = ({ slug }: LegalPageProps) => {
     <PageContainer>
       <Header>
         <HomeLink to="/" aria-label="ToDoDo 홈">
-          <LogoMark src={logo} alt="" />
+          <LogoMark />
           ToDoDo
         </HomeLink>
       </Header>

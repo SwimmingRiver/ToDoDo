@@ -3,7 +3,6 @@ import { useAuth } from "@/features/auth/context/useAuth";
 import ThemeMenu from "@/layouts/themeMenu/themeMenu";
 import NotificationMenu from "@/layouts/notificationMenu/notificationMenu";
 import UserAvatar from "@/layouts/userAvatar/userAvatar";
-import logo from "@/assets/logo.png";
 import {
   HeaderContainer,
   LogoGroup,
@@ -24,7 +23,7 @@ const MobileHeader = ({ onAvatarClick }: MobileHeaderProps) => {
   return (
     <HeaderContainer>
       <LogoGroup onClick={() => navigate("/today")}>
-        <LogoMark src={logo} alt="" aria-hidden="true" />
+        <LogoMark />
         <LogoText>ToDoDo</LogoText>
       </LogoGroup>
       <RightGroup>

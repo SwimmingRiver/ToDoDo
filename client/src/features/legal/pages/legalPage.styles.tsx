@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import BrandLogoMark from "@/shared/ui/logoMark/logoMark";
 import { styled } from "styled-components";
 import { media } from "@/styles/breakpoints";
 import { colors } from "@/styles/colors";
@@ -33,10 +34,9 @@ const HomeLink = styled(Link)`
   text-decoration: none;
 `;
 
-const LogoMark = styled.img`
+const LogoMark = styled(BrandLogoMark)`
   width: 28px;
   height: 28px;
-  border-radius: ${radius.md};
 `;
 
 const Article = styled.article`
