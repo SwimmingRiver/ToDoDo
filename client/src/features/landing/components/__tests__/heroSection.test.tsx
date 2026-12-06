@@ -35,15 +35,12 @@ describe("HeroSection", () => {
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });
 
-  it("Apple 로그인 공개 전에는 주 버튼이 Google만 말한다", () => {
-    setNow(APPLE_LOGIN_OPENS_AT, -1);
+  it.each([
+    ["Apple 로그인 공개 전", -1],
+    ["Apple 로그인 공개 후", 0],
+  ])("%s에도 주 버튼은 로그인 수단 없이 '시작하기'라고 말한다", (_label, offset) => {
+    setNow(APPLE_LOGIN_OPENS_AT, offset);
     renderHero();
-    expect(screen.getByRole("button", { name: "Google로 시작하기" })).toBeInTheDocument();
-  });
-
-  it("Apple 로그인 공개 시각부터 주 버튼이 Apple도 함께 말한다", () => {
-    setNow(APPLE_LOGIN_OPENS_AT, 0);
-    renderHero();
-    expect(screen.getByRole("button", { name: "Google·Apple로 시작하기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "시작하기" })).toBeInTheDocument();
   });
 });

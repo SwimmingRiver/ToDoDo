@@ -20,7 +20,7 @@ const GuestHeader = ({ onLoginClick }: GuestHeaderProps) => {
         <ModeBadge>체험 모드</ModeBadge>
       </TitleGroup>
       <LoginButton type="button" onClick={onLoginClick}>
-        Google로 로그인
+        로그인
       </LoginButton>
     </HeaderContainer>
   );
