@@ -24,9 +24,16 @@ export const TodoFormScreen = () => {
   const [priority, setPriority] = useState<Priority>("medium");
   const navigation = useNavigation();
   const route = useRoute<RouteProp<TodoListStackParamList, "TodoForm">>();
-  // 오늘 화면이 시작일을 00:00으로 미리 채워 넘긴 값. 반복 저장 시 "사용자가 시각을 골랐는가" 판단에 쓴다.
+  // 오늘·캘린더가 고른 날짜의 0시를 넘긴 값. 날짜만 정해진 것이라 시각은 비어 있는 것으로 보여준다.
   const prefilledStartAt = route.params?.startAt ?? null;
   const [startAt, setStartAt] = useState<string | null>(prefilledStartAt);
+  // 사용자가 피커에서 시각을 확인했는가. 같은 00:00을 골라도 직접 고른 것이면 정한 것으로 본다.
+  const [startTimeSet, setStartTimeSet] = useState(!prefilledStartAt);
+  const handleStartChange = (value: string | null) => {
+    setStartAt(value);
+    setStartTimeSet(value !== null);
+  };
+  const startTimeUnset = !!startAt && !startTimeSet;
   const [error, setError] = useState<string | null>(null);
   const parentId = route.params?.parentId ?? null;
   const [dueAt, setDueAt] = useState<string | null>(route.params?.dueAt ?? null);
@@ -65,9 +72,9 @@ export const TodoFormScreen = () => {
       return;
     }
 
-    // 오늘 화면이 시작일을 00:00으로 미리 채워 준다. 반복은 시각이 매 회차 마감이 되므로
-    // 시각을 직접 고르지 않은 채 반복을 켜면 00:00 마감 회차가 쌓인다 (웹 todoForm과 동일).
-    if (prefilledStartAt && recurrenceValue !== null && startAt === prefilledStartAt) {
+    // 반복은 시작 시각이 매 회차 마감이 된다. 시각을 고르지 않은 채 반복을 켜면
+    // 0시 마감 회차가 쌓이므로 막는다 (웹 todoForm과 동일).
+    if (startTimeUnset && recurrenceValue !== null) {
       setError("반복할 시각을 정해 주세요");
       return;
     }
@@ -145,7 +152,13 @@ export const TodoFormScreen = () => {
             autoFocus
           />
 
-          <DateTimeField label="시작일시" value={startAt} onChange={setStartAt} />
+          <DateTimeField
+            label="시작일시"
+            value={startAt}
+            onChange={handleStartChange}
+            timeUnset={startTimeUnset}
+            hint={startTimeUnset && isRecurring ? "반복하려면 시작 시각을 정해 주세요" : undefined}
+          />
           {!hideDueAt && <DateTimeField label="마감일시" value={dueAt} onChange={setDueAt} />}
           {dateValidationError && <Text style={styles.fieldError}>{dateValidationError}</Text>}
 
