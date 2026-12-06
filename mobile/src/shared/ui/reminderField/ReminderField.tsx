@@ -16,13 +16,15 @@ interface ReminderChipsProps {
   onChange: (value: string) => void;
   /** 접근성 라벨 앞에 붙는 말. 예: "마감 알림" → "마감 알림 10분 전". */
   accessibilityPrefix: string;
+  /** true면 칩을 누를 수 없고 흐리게 보인다. */
+  disabled?: boolean;
 }
 
 /**
  * 알림 시점 칩 줄. 알림 화면(기본값 설정)과 할 일 폼·상세(할 일별 재지정)가 함께 쓴다.
  * 선택지가 6~7개라 PriorityChips처럼 한 줄 세그먼트가 아니라 줄바꿈되는 칩으로 둔다.
  */
-export const ReminderChips = ({ options, value, onChange, accessibilityPrefix }: ReminderChipsProps) => (
+export const ReminderChips = ({ options, value, onChange, accessibilityPrefix, disabled = false }: ReminderChipsProps) => (
   <View style={styles.chips} accessibilityRole="radiogroup">
     {options.map((option) => {
       const selected = option.value === value;
@@ -30,13 +32,15 @@ export const ReminderChips = ({ options, value, onChange, accessibilityPrefix }:
         <Pressable
           key={option.value}
           onPress={() => onChange(option.value)}
+          disabled={disabled}
           accessibilityRole="radio"
-          accessibilityState={{ selected }}
+          accessibilityState={{ selected, disabled }}
           accessibilityLabel={`${accessibilityPrefix} ${option.label}`}
           style={({ pressed }) => [
             styles.chip,
             selected && styles.chipSelected,
             pressed && !selected && styles.chipPressed,
+            disabled && styles.chipDisabled,
           ]}
         >
           <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>{option.label}</Text>
@@ -52,19 +56,27 @@ interface ReminderFieldProps {
   onChange: (choice: string) => void;
   /** 사용자 기본값. 첫 선택지 라벨에 보여 준다. */
   defaultSetting: ReminderSetting;
+  /** 마감이 없어(반복도 아니어서) 알림을 걸 수 없을 때 true. 칸은 보이되 비활성으로 두고 이유를 알린다(웹과 동일). */
+  disabled?: boolean;
 }
 
+export const REMINDER_DISABLED_HINT = "마감일시를 정하면 알림을 고를 수 있어요";
+
 /** 할 일별 마감 알림 선택. 첫 선택지는 사용자 기본값을 따르는 "default"다. */
-export const ReminderField = ({ value, onChange, defaultSetting }: ReminderFieldProps) => (
-  <ReminderChips
-    options={[
-      { value: "default", label: `기본값(${reminderSettingLabel(defaultSetting)})` },
-      ...REMINDER_SETTING_OPTIONS,
-    ]}
-    value={value}
-    onChange={onChange}
-    accessibilityPrefix="마감 알림"
-  />
+export const ReminderField = ({ value, onChange, defaultSetting, disabled = false }: ReminderFieldProps) => (
+  <View style={styles.field}>
+    <ReminderChips
+      options={[
+        { value: "default", label: `기본값(${reminderSettingLabel(defaultSetting)})` },
+        ...REMINDER_SETTING_OPTIONS,
+      ]}
+      value={value}
+      onChange={onChange}
+      accessibilityPrefix="마감 알림"
+      disabled={disabled}
+    />
+    {disabled && <Text style={styles.hint}>{REMINDER_DISABLED_HINT}</Text>}
+  </View>
 );
 
 const styles = StyleSheet.create({
@@ -81,6 +93,9 @@ const styles = StyleSheet.create({
   },
   chipSelected: { backgroundColor: colors.brand.tint, borderColor: colors.brand.strong },
   chipPressed: { backgroundColor: colors.background.secondary },
+  chipDisabled: { opacity: 0.5 },
+  field: { gap: spacing.sm },
+  hint: { fontSize: 13, color: colors.text.secondary },
   chipLabel: { fontSize: 14, color: colors.text.secondary },
   chipLabelSelected: { color: colors.brand.strong, fontWeight: "600" },
 });

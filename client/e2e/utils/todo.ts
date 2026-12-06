@@ -13,31 +13,28 @@ export function todayDateTimeLocal(): string {
 
 interface CreateTodoOptions {
   title: string
-  /** true면 "더보기"를 펼쳐 만료일시를 오늘 정오로 채운다(Today/캘린더 화면 노출용). */
+  /** true면 마감일시를 오늘 정오로 채운다(Today/캘린더 화면 노출용). 날짜 칸은 "더보기" 밖에 있다. */
   dueToday?: boolean
 }
 
 /**
- * /todo 페이지에서 "새 할일" 버튼으로 폼을 열고 할 일을 하나 생성한다.
+ * /todo 페이지에서 "할 일 추가" 버튼으로 폼을 열고 할 일을 하나 생성한다.
  * 이 페이지의 생성 폼은 다른 화면(Today, 칸반, 캘린더)에서 쓰는 TodoForm과
  * 동일한 컴포넌트라서, 여기서 만든 할 일이 그대로 다른 화면 테스트의 시드 데이터가 된다.
  */
 export async function createTodo(page: Page, { title, dueToday }: CreateTodoOptions) {
   await page.goto('/todo')
-  await page.getByRole('button', { name: '새 할일', exact: true }).click()
+  await page.getByRole('button', { name: '할 일 추가', exact: true }).click()
 
   const titleInput = page.getByPlaceholder('무엇을 해야 하나요?')
   await expect(titleInput).toBeVisible()
   await titleInput.fill(title)
 
   if (dueToday) {
-    await page.getByRole('button', { name: '더보기' }).click()
-    // 폼 순서상 시작일시(0) 다음이 만료일시(1)인 datetime-local 입력이다.
-    const dueAtInput = page.locator('input[type="datetime-local"]').nth(1)
-    await dueAtInput.fill(todayDateTimeLocal())
+    await page.getByLabel('마감일시').fill(todayDateTimeLocal())
   }
 
-  await page.getByRole('dialog').getByRole('button', { name: '저장' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '추가', exact: true }).click()
 
   // 모달이 닫히면(=폼이 사라지면) 생성이 완료된 것으로 본다.
   await expect(titleInput).not.toBeVisible({ timeout: 10000 })

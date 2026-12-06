@@ -1,5 +1,7 @@
 # SNB + MobileDrawer 리브랜딩 — 디자인 스펙
 
+> **[2026-12-05 갱신]** 메뉴의 "칸반" 항목은 없어졌습니다. 보드는 목록 화면 안의 `목록 | 보드` 전환(`features/todo/components/viewSwitch.tsx`)으로 들어가며 주소는 `/board`입니다(옛 `/kanban`은 리다이렉트). 보드에 있을 때도 메뉴는 "목록"이 활성이고, 그 규칙은 `layouts/navActive.ts`에 있습니다. 아래 본문의 칸반 메뉴 항목은 당시 기록이므로 다시 추가하지 마세요. "칸반"은 일반 사용자에게 낯선 용어라 화면에 쓰지 않습니다.
+
 > **[2026-08-12 갱신]** 브랜드 토큰이 역할 기반으로 재편되어 `colors.brand.primary` / `secondary` / `background`는 더 이상 존재하지 않습니다.
 > 매핑은 `primary`(#0F6E56) → `brand.strong`, `secondary`(#1D9E75) → `brand.fill`, `background`(#E8F5EF) → `brand.tint`입니다.
 > 다만 `secondary`가 글자·아이콘·솔리드 버튼 배경에 쓰이던 자리는 WCAG AA 대비 때문에 `brand.fill`이 아니라 `brand.strong`(#0F6E56)으로 이관됐습니다.

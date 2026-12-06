@@ -12,9 +12,22 @@ export const PADDLE_ENV: "sandbox" | "production" =
 /** 표시용. 실제 청구 금액은 billing-proxy의 PADDLE_PRICE_ID가 정한다 — Paddle 가격을 바꾸면 함께 바꾼다. */
 export const PREMIUM_MONTHLY_PRICE_LABEL = "월 4,900원";
 
-/** 프리미엄 혜택. 랜딩 요금제 섹션과 /premium이 같은 목록을 보여준다. */
+/**
+ * 잠금 안내(AI 플랜·캘린더 연동·통계) 끝에 붙이는 체험 안내. 기능을 눌러 본 순간이 관심이 가장 높을 때라
+ * 무료 체험을 알린다. 잠금 화면은 체험을 이미 썼는지 모르므로 "처음이라면"으로 조건을 밝히고,
+ * 결제가 꺼진 빌드(체험·결제 진입점 없음)에서는 붙이지 않는다.
+ */
+export const PREMIUM_TRIAL_HINT = BILLING_ENABLED ? " 처음이라면 7일 동안 무료로 써 볼 수 있어요." : "";
+
+/** 표시용 AI 플랜 하루 생성 한도. 실제 한도는 ai-proxy/wrangler.toml의 DAILY_LIMIT가 정한다 — 바꾸면 함께 바꾼다(테스트가 어긋남을 잡는다). */
+export const AI_PLAN_DAILY_LIMIT = 20;
+
+/**
+ * 프리미엄 혜택. 랜딩 요금제 섹션과 /premium이 같은 목록을 보여준다.
+ * 결제 전에 조건(하루 한도, 캘린더는 한 방향)을 적어 두어 결제 후 "생각과 다르다"는 실망을 막는다.
+ */
 export const PREMIUM_BENEFITS: readonly { icon: LucideIcon; title: string; description: string }[] = [
-  { icon: Sparkles, title: "AI 할 일 플랜", description: "목표를 적으면 실행 단계와 날짜를 나눠 제안해요" },
-  { icon: CalendarDays, title: "구글 캘린더 연동", description: "할 일을 구글 캘린더에 동기화해요" },
+  { icon: Sparkles, title: "AI 할 일 플랜", description: `목표를 적으면 실행 단계와 날짜를 나눠 제안해요 (하루 ${AI_PLAN_DAILY_LIMIT}회)` },
+  { icon: CalendarDays, title: "구글 캘린더 연동", description: "할 일을 구글 캘린더로 보내요. 구글에서 고친 내용은 돌아오지 않아요" },
   { icon: BarChart3, title: "완료 통계", description: "완료율·연속 달성일·우선순위 분포를 확인해요" },
 ];

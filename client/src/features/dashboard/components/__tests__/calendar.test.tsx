@@ -62,7 +62,11 @@ const { mockTodos } = vi.hoisted(() => {
 vi.mock('@/features/todo', () => ({
   useGetTodos: () => ({ data: mockTodos, isLoading: false, isError: false }),
   useUpdateTodoDueAt: () => ({ mutate: vi.fn() }),
-  TodoForm: () => null,
+  TodoForm: (props: { initialStartDate?: string; initialDueAt?: string }) => (
+    <span data-testid="todo-form-props">
+      {`start=${props.initialStartDate ?? ''};due=${props.initialDueAt ?? ''}`}
+    </span>
+  ),
 }))
 
 const { mockViewport } = vi.hoisted(() => ({ mockViewport: { isMobile: false } }))
@@ -275,6 +279,19 @@ describe('Calendar 모바일 이벤트 탭 → 날짜 바텀시트', () => {
     expect(
       await screen.findByRole('button', { name: `${todayKey()} 날짜에 새 할 일 추가` }),
     ).toBeInTheDocument()
+  })
+
+  it('날짜 시트에서 할 일을 추가하면 그 날짜를 시작일로만 넘기고 마감은 비운다', async () => {
+    mockViewport.isMobile = true
+    renderCalendar()
+    fireEvent.click(await screen.findByText('할 일 1번'))
+    fireEvent.click(
+      await screen.findByRole('button', { name: `${todayKey()} 날짜에 새 할 일 추가` }),
+    )
+
+    expect(await screen.findByTestId('todo-form-props')).toHaveTextContent(
+      `start=${todayKey()};due=`,
+    )
   })
 
   it('데스크톱에서는 이벤트를 누르면 기존대로 상세로 이동한다', async () => {

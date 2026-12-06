@@ -1,3 +1,4 @@
+import type { Todo } from "@/features/todo/types/todo.type";
 import { formatDueTime } from "./formatToday";
 
 export const DUE_SOON_DAYS = 3;
@@ -25,7 +26,64 @@ export function getDaysLeft(dueAt: string, now: Date = new Date()): number {
   today.setHours(0, 0, 0, 0);
   const due = new Date(dueAt);
   due.setHours(0, 0, 0, 0);
-  return Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  // 두 값 모두 로컬 자정이라 차이는 "정수 일 ±1시간(DST)"이다. ceil이면 봄 전환(23h)을
+  // 넘는 과거가 -0.958→0, 가을 전환(25h)을 넘는 미래가 +2로 틀어지므로 round로 맞춘다.
+  return Math.round((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+/**
+ * 놓친 일 정렬·표시 기준 ISO. dueAt이 있으면 dueAt, 없으면 startAt.
+ * 시작~마감 기간 일정은 마감일이 지나야 "놓친" 것이므로 dueAt을 우선한다.
+ */
+export function getMissedBaseDate(todo: {
+  startAt: string | null;
+  dueAt: string | null;
+}): string | null {
+  return todo.dueAt ?? todo.startAt ?? null;
+}
+
+/**
+ * 기준 날짜(dueAt ?? startAt)의 로컬 날짜가 오늘보다 이전인지만 본다(상태는 보지 않음).
+ * 저장값은 UTC Z 문자열이므로 split("T")가 아니라 getDaysLeft(로컬 자정 기준)로 비교한다.
+ */
+export function isPastDateTodo(
+  todo: { startAt: string | null; dueAt: string | null },
+  now: Date = new Date(),
+): boolean {
+  const base = getMissedBaseDate(todo);
+  if (!base) return false;
+  return getDaysLeft(base, now) < 0;
+}
+
+/** 완료·보관(overdueArchived)되지 않은 비반복 todo 중 날짜가 지난 것 = 놓친 일. */
+export function isTodoMissed(
+  todo: {
+    status: Todo["status"];
+    startAt: string | null;
+    dueAt: string | null;
+    overdueArchived?: boolean;
+    recurrenceId?: string | null;
+  },
+  now: Date = new Date(),
+): boolean {
+  // 반복 회차는 지나가면 그냥 지나간 것으로 보고 놓친 일에서 뺀다(사용자 결정, 스펙 4.2).
+  return (
+    todo.status !== "done" &&
+    !todo.overdueArchived &&
+    !todo.recurrenceId &&
+    isPastDateTodo(todo, now)
+  );
+}
+
+/** 기준 날짜와 오늘의 차이를 "어제"(1일) / "N일 전"으로 표시한다. */
+export function getMissedLabel(
+  todo: { startAt: string | null; dueAt: string | null },
+  now: Date = new Date(),
+): string {
+  const base = getMissedBaseDate(todo);
+  if (!base) return "";
+  const days = -getDaysLeft(base, now);
+  return days === 1 ? "어제" : `${days}일 전`;
 }
 
 export function getDueBadgeLabel(daysLeft: number): string {

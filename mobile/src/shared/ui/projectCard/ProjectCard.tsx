@@ -28,6 +28,8 @@ interface ProjectCardProps {
   onEditChild: (todo: Todo) => void;
   /** 하위 할 일 추가 버튼(펼친 상태에서만 노출) */
   onAddChild: (parentId: string) => void;
+  /** 검색·필터에 걸린 하위 id. 주면 여기 없는 하위는 흐리게 보여준다(필터가 꺼져 있으면 넘기지 않는다). */
+  highlightedChildIds?: ReadonlySet<string>;
 }
 
 /**
@@ -43,6 +45,7 @@ export const ProjectCard = ({
   onOpenStatusSheet,
   onEditChild,
   onAddChild,
+  highlightedChildIds,
 }: ProjectCardProps) => {
   const { todo, childTodos, progress, subtaskInfo, overdueInfo, recurringMissedCount } = data;
   const { isOverdue, daysOver } = overdueInfo;
@@ -101,7 +104,7 @@ export const ProjectCard = ({
       {isExpanded && (
         <View style={styles.expandedArea}>
           {childTodos.length === 0 ? (
-            <Text style={styles.emptyChild}>하위 항목이 없습니다</Text>
+            <Text style={styles.emptyChild}>하위 항목이 없어요</Text>
           ) : (
             childTodos.map((child) => (
               <ChildTodoCard
@@ -109,6 +112,7 @@ export const ProjectCard = ({
                 todo={child}
                 onOpenStatusSheet={onOpenStatusSheet}
                 onEdit={onEditChild}
+                dimmed={highlightedChildIds !== undefined && !highlightedChildIds.has(child.id)}
               />
             ))
           )}

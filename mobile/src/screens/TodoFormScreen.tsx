@@ -15,6 +15,7 @@ import { RecurrenceSection } from "../shared/ui/recurrenceSection/RecurrenceSect
 import { ReminderField } from "../shared/ui/reminderField/ReminderField";
 import { useReminderDefault, useReminderPrompt } from "../reminders";
 import { getTodoDateValidationError } from "../shared/utils/todoDateValidation";
+import { reportError } from "../shared/lib/sentry";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/spacing";
 
@@ -22,15 +23,23 @@ export const TodoFormScreen = () => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
-  const [startAt, setStartAt] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const navigation = useNavigation();
   const route = useRoute<RouteProp<TodoListStackParamList, "TodoForm">>();
+  // 오늘·캘린더가 고른 날짜의 0시를 넘긴 값. 날짜만 정해진 것이라 시각은 비어 있는 것으로 보여준다.
+  const prefilledStartAt = route.params?.startAt ?? null;
+  const [startAt, setStartAt] = useState<string | null>(prefilledStartAt);
+  // 사용자가 피커에서 시각을 확인했는가. 같은 00:00을 골라도 직접 고른 것이면 정한 것으로 본다.
+  const [startTimeSet, setStartTimeSet] = useState(!prefilledStartAt);
+  const handleStartChange = (value: string | null) => {
+    setStartAt(value);
+    setStartTimeSet(value !== null);
+  };
+  const startTimeUnset = !!startAt && !startTimeSet;
+  const [error, setError] = useState<string | null>(null);
   const parentId = route.params?.parentId ?? null;
   const [dueAt, setDueAt] = useState<string | null>(route.params?.dueAt ?? null);
-  // dueAt이 프리필된 경우(TodayScreen에서 날짜를 선택하고 넘어온 경우) 사용자가
-  // "더보기"를 눌러야만 보이는 문제를 막기 위해 처음부터 펼쳐서 보여준다.
-  const [showMore, setShowMore] = useState(!!route.params?.dueAt);
+  // 날짜 필드는 "더보기" 밖에 항상 보이므로 펼침 상태는 설명·우선순위·알림·반복만 가른다.
+  const [showMore, setShowMore] = useState(false);
   const [recurrenceValue, setRecurrenceValue] = useState<RecurrenceFormValue | null>(null);
   const { mutateAsync, isPending: isCreatePending } = useCreateTodo();
   const { mutateAsync: createRecurringTodo, isPending: isRecurringPending } = useCreateRecurringTodo();
@@ -43,7 +52,7 @@ export const TodoFormScreen = () => {
   const { data: reminderDefault = DEFAULT_REMINDER_SETTING } = useReminderDefault();
   const { maybePrompt } = useReminderPrompt();
 
-  // 반복을 켜 두는 동안 만료일시는 회차에 쓰이지 않으므로 숨기고 검증에서도 뺀다.
+  // 반복을 켜 두는 동안 마감일시는 회차에 쓰이지 않으므로 숨기고 검증에서도 뺀다.
   // 값은 지우지 않아 반복을 끄면 그대로 다시 보인다(웹 todoForm과 동일).
   const hideDueAt = recurrenceValue !== null;
   const dateValidationError = getTodoDateValidationError(startAt, hideDueAt ? null : dueAt);
@@ -61,7 +70,13 @@ export const TodoFormScreen = () => {
     if (!title.trim()) return;
     if (dateValidationError) {
       setError(dateValidationError);
-      setShowMore(true);
+      return;
+    }
+
+    // 반복은 시작 시각이 매 회차 마감이 된다. 시각을 고르지 않은 채 반복을 켜면
+    // 0시 마감 회차가 쌓이므로 막는다 (웹 todoForm과 동일).
+    if (startTimeUnset && recurrenceValue !== null) {
+      setError("반복할 시각을 정해 주세요");
       return;
     }
 
@@ -115,7 +130,9 @@ export const TodoFormScreen = () => {
       if (dueAt) maybePrompt();
       navigation.goBack();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "할 일 추가에 실패했습니다");
+      // 오류 원문(Firestore 영문 메시지 등)은 보이지 않고 reportError로만 보낸다.
+      reportError(e);
+      setError("할 일을 추가하지 못했어요. 다시 시도해주세요");
     } finally {
       submitInFlightRef.current = false;
     }
@@ -138,6 +155,16 @@ export const TodoFormScreen = () => {
             autoFocus
           />
 
+          <DateTimeField
+            label="시작일시"
+            value={startAt}
+            onChange={handleStartChange}
+            timeUnset={startTimeUnset}
+            hint={startTimeUnset && isRecurring ? "반복하려면 시작 시각을 정해 주세요" : undefined}
+          />
+          {!hideDueAt && <DateTimeField label="마감일시" value={dueAt} onChange={setDueAt} />}
+          {dateValidationError && <Text style={styles.fieldError}>{dateValidationError}</Text>}
+
           {showMore && (
             <View style={styles.detail}>
               <Text style={styles.label}>설명</Text>
@@ -154,19 +181,13 @@ export const TodoFormScreen = () => {
               <Text style={styles.label}>우선순위</Text>
               <PriorityChips value={priority} onChange={setPriority} />
 
-              <DateTimeField label="시작일시" value={startAt} onChange={setStartAt} />
-              {!hideDueAt && <DateTimeField label="만료일시" value={dueAt} onChange={setDueAt} />}
-              {dateValidationError && <Text style={styles.fieldError}>{dateValidationError}</Text>}
-              {showReminder && (
-                <>
-                  <Text style={styles.label}>마감 알림</Text>
-                  <ReminderField
-                    value={reminderChoice}
-                    onChange={setReminderChoice}
-                    defaultSetting={reminderDefault}
-                  />
-                </>
-              )}
+              <Text style={styles.label}>마감 알림</Text>
+              <ReminderField
+                value={reminderChoice}
+                onChange={setReminderChoice}
+                defaultSetting={reminderDefault}
+                disabled={!showReminder}
+              />
               {!parentId && (
                 <RecurrenceSection
                   disabled={!startAt}

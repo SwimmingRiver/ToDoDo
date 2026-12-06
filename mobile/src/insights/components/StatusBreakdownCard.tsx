@@ -29,7 +29,7 @@ export const StatusBreakdownCard = ({ breakdown }: StatusBreakdownCardProps) => 
     <View style={cardStyles.card}>
       <Text style={cardStyles.title}>프로젝트 상태 구성</Text>
       {total === 0 ? (
-        <Text style={styles.hint}>하위 할 일이 없습니다</Text>
+        <Text style={styles.hint}>하위 할 일이 없어요</Text>
       ) : (
         <>
           <View onLayout={onLayout}>

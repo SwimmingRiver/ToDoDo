@@ -120,7 +120,7 @@ describe("AiPlanScreen", () => {
     mockIsPremium = false;
     const { AiPlanScreen } = await import("../AiPlanScreen");
     await render(<AiPlanScreen />);
-    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능입니다")).toBeTruthy();
+    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능이에요")).toBeTruthy();
     await fireEvent.press(screen.getByText("구독 알아보기"));
     expect(mockNavigate).toHaveBeenCalledWith("Account");
   });
@@ -174,10 +174,10 @@ describe("AiPlanScreen", () => {
     await act(async () => {
       mockGenerateMutate.mock.calls[0][1].onError?.(new AiPlanError("PREMIUM_REQUIRED", 403));
     });
-    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능입니다")).toBeTruthy();
+    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능이에요")).toBeTruthy();
     expect(Alert.alert).not.toHaveBeenCalled();
     await view.rerender(<AiPlanScreen />);
-    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능입니다")).toBeTruthy();
+    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능이에요")).toBeTruthy();
   });
 
   it("구독 전 403으로 잠긴 뒤 isPremium이 false→true가 되면 목표 단계로 돌아온다", async () => {
@@ -191,7 +191,7 @@ describe("AiPlanScreen", () => {
       mockGenerateMutate.mock.calls[0][1].onError?.(new AiPlanError("PREMIUM_REQUIRED", 403));
       mockGenerateMutate.mock.calls[0][1].onSettled?.();
     });
-    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능입니다")).toBeTruthy();
+    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능이에요")).toBeTruthy();
     mockIsPremium = true;
     await view.rerender(<AiPlanScreen />);
     expect(screen.getByText("AI로 계획 만들기")).toBeTruthy();
@@ -202,7 +202,7 @@ describe("AiPlanScreen", () => {
     const view = await render(<AiPlanScreen />);
     mockIsPremium = false;
     await view.rerender(<AiPlanScreen />);
-    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능입니다")).toBeTruthy();
+    expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능이에요")).toBeTruthy();
   });
 
   it("「계획 만들기」 같은 틱 2회 탭 → mutate 1회", async () => {

@@ -25,7 +25,7 @@ describe("AppErrorBoundary", () => {
       </AppErrorBoundary>,
     );
 
-    expect(screen.getByText("문제가 발생했습니다")).toBeTruthy();
+    expect(screen.getByText("문제가 생겼어요")).toBeTruthy();
     expect(screen.getByText("다시 시도")).toBeTruthy();
     expect(sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
       contexts: { react: { componentStack: expect.any(String) } },
@@ -57,7 +57,7 @@ describe("AppErrorBoundary", () => {
     );
 
     await fireEvent.press(screen.getByText("다시 시도"));
-    expect(screen.getByText("문제가 발생했습니다")).toBeTruthy();
+    expect(screen.getByText("문제가 생겼어요")).toBeTruthy();
     expect(sentry.captureException).toHaveBeenCalledTimes(2);
   });
 });

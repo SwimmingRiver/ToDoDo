@@ -26,7 +26,7 @@ const StatusBreakdownCard = ({ breakdown }: StatusBreakdownCardProps) => {
     <Card>
       <Title>프로젝트 상태 구성</Title>
       {total === 0 ? (
-        <Hint>하위 할 일이 없습니다</Hint>
+        <Hint>하위 할 일이 없어요</Hint>
       ) : (
         <>
           <ChartArea ref={ref}>

@@ -14,7 +14,7 @@ export default function TodoListPage() {
     return (
       <EmptyState
         icon={AlertCircle}
-        title="데이터를 불러오지 못했습니다"
+        title="데이터를 불러오지 못했어요"
         description="네트워크 연결을 확인하고 다시 시도해주세요"
       />
     );

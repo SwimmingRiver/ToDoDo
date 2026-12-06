@@ -23,8 +23,8 @@ interface CalendarConnectionBarProps {
 }
 
 const CONNECT_ALERTS: Partial<Record<ConnectCalendarResult, [string, string]>> = {
-  connected: ["연동 완료", "구글 캘린더 연동이 완료됐습니다"],
-  error: ["연동 실패", "구글 캘린더 연동 중 오류가 발생했습니다"],
+  connected: ["연동 완료", "구글 캘린더 연동을 마쳤어요"],
+  error: ["연동 실패", "구글 캘린더를 연동하지 못했어요. 다시 시도해주세요"],
   saveFailed: ["연동 상태 저장 실패", "구글 캘린더를 다시 연결해주세요"],
 };
 
@@ -83,11 +83,11 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
           : [];
         const { allDeleted } = await disconnect(todosWithEvent, orphanGoogleEventIds);
         if (allDeleted) {
-          Alert.alert("연동 해제 완료", "구글 캘린더 연동이 해제되었습니다");
+          Alert.alert("연동 해제 완료", "구글 캘린더 연동을 해제했어요");
         } else {
           Alert.alert(
-            "일부 이벤트가 남아있습니다",
-            "연동은 해제됐지만 일부 이벤트가 구글 캘린더에 그대로 남아있을 수 있습니다. 직접 삭제해주세요",
+            "일부 일정이 남아 있어요",
+            "연동은 해제했지만 일부 일정이 구글 캘린더에 남아 있을 수 있어요. 구글 캘린더에서 직접 삭제해주세요",
           );
         }
       } catch (error) {
@@ -107,7 +107,7 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
       <View style={styles.bar}>
         <View style={styles.lockedText}>
           <Text style={styles.lockedTitle}>구글 캘린더 연동 (프리미엄)</Text>
-          <Text style={styles.lockedDescription}>할 일을 구글 캘린더에 동기화하려면 프리미엄 구독이 필요합니다</Text>
+          <Text style={styles.lockedDescription}>할 일을 구글 캘린더로 보내려면 프리미엄 구독이 필요해요</Text>
         </View>
         <Button title="구독 알아보기" variant="outline" onPress={() => navigation.navigate("Account")} />
       </View>
@@ -125,7 +125,7 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
   return (
     <View style={[styles.bar, styles.barEnd]}>
       {integration.status === "revoked" && (
-        <Text style={styles.revokedNotice}>연동이 끊겼습니다. 다시 연결해주세요</Text>
+        <Text style={styles.revokedNotice}>연동이 끊겼어요. 다시 연결해주세요</Text>
       )}
       <Button title="연동 해제" variant="outline" onPress={() => void handleDisconnect()} disabled={isPending} />
     </View>

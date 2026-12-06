@@ -5,12 +5,12 @@ import TodaySection from '../todaySection'
 describe('TodaySection 컴포넌트', () => {
   it('title을 헤딩으로 렌더링해야 한다', () => {
     render(
-      <TodaySection title="진행 중">
+      <TodaySection title="남은 일">
         <div>자식 콘텐츠</div>
       </TodaySection>,
     )
 
-    expect(screen.getByRole('heading', { name: '진행 중' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '남은 일' })).toBeInTheDocument()
   })
 
   it('children을 그대로 렌더링해야 한다', () => {
@@ -25,7 +25,7 @@ describe('TodaySection 컴포넌트', () => {
 
   it('여러 children을 모두 렌더링해야 한다', () => {
     render(
-      <TodaySection title="진행 중">
+      <TodaySection title="남은 일">
         <span>항목 1</span>
         <span>항목 2</span>
       </TodaySection>,

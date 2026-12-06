@@ -7,7 +7,7 @@ describe('ConfirmModal 컴포넌트', () => {
   const defaultProps = {
     isOpen: true,
     title: '삭제 확인',
-    message: '정말 삭제하시겠습니까?',
+    message: '정말 삭제할까요?',
     onConfirm: vi.fn(),
     onCancel: vi.fn(),
   }
@@ -16,7 +16,7 @@ describe('ConfirmModal 컴포넌트', () => {
     render(<ConfirmModal {...defaultProps} />)
 
     expect(screen.getByText('삭제 확인')).toBeInTheDocument()
-    expect(screen.getByText('정말 삭제하시겠습니까?')).toBeInTheDocument()
+    expect(screen.getByText('정말 삭제할까요?')).toBeInTheDocument()
   })
 
   it('isOpen이 false이면 모달이 렌더링되지 않아야 한다', () => {

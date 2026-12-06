@@ -110,6 +110,8 @@ const FeatureText = styled.span`
 const FeatureDescription = styled.span`
   font-size: 13px;
   color: ${colors.text.secondary};
+  /* 좁은 폰 폭에서 "(하 / 루 20회)"처럼 단어 중간에서 끊기지 않게 한국어도 단어 단위로 줄바꿈한다. */
+  word-break: keep-all;
 `;
 
 const PlanButton = styled.button<{ $variant: "primary" | "secondary" }>`
@@ -155,6 +157,15 @@ const PlanHint = styled.p`
   color: ${colors.text.secondary};
 `;
 
+/** PlanHint 안에서 조건을 한 줄씩 나눌 때 쓴다. */
+const HintLine = styled.span`
+  display: block;
+
+  & + & {
+    margin-top: 4px;
+  }
+`;
+
 const Notes = styled.div`
   display: flex;
   flex-direction: column;
@@ -188,5 +199,6 @@ export {
   FeatureDescription,
   PlanButton,
   PlanHint,
+  HintLine,
   Notes,
 };

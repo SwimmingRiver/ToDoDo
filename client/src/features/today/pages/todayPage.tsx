@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Sun, Plus } from "lucide-react";
 import { useTodayTodos } from "../hooks/useTodayTodos";
 import { useGetTodos } from "@/features/todo/hooks";
@@ -9,6 +9,8 @@ import TodoForm from "@/features/todo/components/todoForm/todoForm";
 import WeekStrip from "../components/weekStrip";
 import DailyProgress from "../components/dailyProgress";
 import TodaySection from "../components/todaySection";
+import MissedSection from "../components/missedSection";
+import QuickAddInput from "../components/quickAddInput";
 import TodayTodoItem from "../components/todayTodoItem";
 import { TodayContainer, TodayBody, List, Fab } from "./todayPage.styles";
 
@@ -17,6 +19,33 @@ const TodayPage = () => {
   const [windowStart, setWindowStart] = useState(() => toDateKey(new Date()));
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAddSubmitting, setIsAddSubmitting] = useState(false);
+
+  // 마지막으로 확인한 오늘 키. 화면을 연 채 자정을 넘기면 "오늘"을 보던 사용자를
+  // 새 오늘로 옮기기 위한 기준이다.
+  const lastTodayKeyRef = useRef(selectedDate);
+  const selectedDateRef = useRef(selectedDate);
+  selectedDateRef.current = selectedDate;
+
+  useEffect(() => {
+    const syncToToday = () => {
+      if (document.visibilityState === "hidden") return;
+      const todayKey = toDateKey(new Date());
+      const previousToday = lastTodayKeyRef.current;
+      if (todayKey === previousToday) return;
+      lastTodayKeyRef.current = todayKey;
+      // 다른 날짜를 골라 둔 경우는 사용자의 선택이므로 건드리지 않는다.
+      if (selectedDateRef.current === previousToday) {
+        setSelectedDate(todayKey);
+        setWindowStart(todayKey);
+      }
+    };
+    document.addEventListener("visibilitychange", syncToToday);
+    window.addEventListener("focus", syncToToday);
+    return () => {
+      document.removeEventListener("visibilitychange", syncToToday);
+      window.removeEventListener("focus", syncToToday);
+    };
+  }, []);
 
   const shiftWindow = useCallback((days: number) => {
     setWindowStart((prev) => {
@@ -33,6 +62,8 @@ const TodayPage = () => {
   }, []);
 
   const {
+    dateKind,
+    missedTodos,
     inProgressTodos,
     doneTodos,
     doneCount,
@@ -44,7 +75,8 @@ const TodayPage = () => {
   } = useTodayTodos(selectedDate, windowStart);
   const getTodos = useGetTodos();
 
-  const hasTodos = inProgressTodos.length > 0 || doneTodos.length > 0;
+  const hasTodos =
+    missedTodos.length > 0 || inProgressTodos.length > 0 || doneTodos.length > 0;
 
   return (
     <TodayContainer>
@@ -62,6 +94,7 @@ const TodayPage = () => {
         doneCount={doneCount}
         totalCount={totalCount}
       />
+      {dateKind !== "past" && <QuickAddInput dateKey={selectedDate} />}
 
       <TodayBody>
         {isLoading && <TodayItemSkeleton />}
@@ -69,7 +102,7 @@ const TodayPage = () => {
         {!isLoading && isError && (
           <EmptyState
             icon={Sun}
-            title="할 일을 불러오지 못했습니다"
+            title="할 일을 불러오지 못했어요"
             description="잠시 후 다시 시도해주세요"
             actionLabel="다시 시도"
             onAction={() => getTodos.refetch()}
@@ -79,15 +112,22 @@ const TodayPage = () => {
         {!isLoading && !isError && !hasTodos && (
           <EmptyState
             icon={Sun}
-            title="오늘 할 일이 없습니다"
+            title="오늘 할 일이 없어요"
             description="여유로운 하루네요. 새로운 할 일을 추가해보세요"
           />
         )}
 
         {!isLoading && !isError && hasTodos && (
           <>
+            <MissedSection
+              todos={missedTodos}
+              selectedDate={selectedDate}
+              onToggleDone={toggleDone}
+            />
+
             {inProgressTodos.length > 0 && (
-              <TodaySection title="진행 중">
+              // 지난 날짜에서는 "남은"이 어색하므로 "못 한 일"로 부른다.
+              <TodaySection title={dateKind === "past" ? "못 한 일" : "남은 일"}>
                 <List>
                   {inProgressTodos.map((todo) => (
                     <TodayTodoItem
@@ -121,16 +161,18 @@ const TodayPage = () => {
 
       <Fab onClick={() => setIsAddOpen(true)}>
         <Plus size={16} aria-hidden="true" />
-        새 할일
+        할 일 추가
       </Fab>
 
       <Modal
         isOpen={isAddOpen}
         setIsOpen={setIsAddOpen}
         disabled={isAddSubmitting}
+        submitLabel="추가"
         children={
           <TodoForm
-            initialDueAt={`${selectedDate}T00:00`}
+            // 마감일을 미리 채우면 00:00 마감이 되어 곧바로 놓친 일로 보이므로 시작일만 채운다.
+            initialStartDate={selectedDate}
             onClose={() => setIsAddOpen(false)}
             onSubmittingChange={setIsAddSubmitting}
           />

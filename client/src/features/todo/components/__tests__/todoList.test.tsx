@@ -53,7 +53,7 @@ vi.mock('../../hooks', async (importOriginal) => ({
   useDeleteRecurringSeries: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
-// Modal을 열었을 때(새 프로젝트 추가) TodoForm까지 렌더되면 그 자체의 훅 의존성이
+// Modal을 열었을 때(할 일 추가) TodoForm까지 렌더되면 그 자체의 훅 의존성이
 // 딸려오므로, 이 테스트가 보려는 것(부모 리렌더 시 ProjectCard로 내려가는 핸들러
 // prop의 참조 안정성)과 무관한 실패 지점을 늘린다. 최소 스텁으로 대체한다.
 vi.mock('../todoForm/todoForm', () => ({
@@ -117,10 +117,10 @@ describe('TodoList', () => {
     expect(projectCardCalls).toHaveLength(1)
     const before = projectCardCalls[0]
 
-    // "새 프로젝트 추가"는 projectCards(따라서 ProjectCard 목록)와는 무관한
+    // "할 일 추가"는 projectCards(따라서 ProjectCard 목록)와는 무관한
     // 모달 오픈 상태(isOpen)만 바꾼다 — 이 리렌더에서도 핸들러 참조가 안 바뀌어야
     // memo가 불필요한 행 리렌더를 실제로 걸러낸다.
-    await user.click(screen.getByLabelText('새 프로젝트 추가'))
+    await user.click(screen.getByRole('button', { name: '할 일 추가' }))
 
     expect(projectCardCalls.length).toBeGreaterThanOrEqual(2)
     const after = projectCardCalls[projectCardCalls.length - 1]
@@ -130,6 +130,20 @@ describe('TodoList', () => {
     expect(after.onEdit).toBe(before.onEdit)
     expect(after.onDelete).toBe(before.onDelete)
     expect(after.onAddChild).toBe(before.onAddChild)
+  })
+
+  it('하위 할 일이 있는 프로젝트를 삭제하려 하면 하위 할 일도 함께 삭제되고 되돌릴 수 없다고 알린다', async () => {
+    projectCardCalls.length = 0
+    renderTodoList([
+      makeTodo({ id: 'todo-b', title: '이사 준비' }),
+      makeTodo({ id: 'child-b1', title: '전입 신고', parentId: 'todo-b' }),
+      makeTodo({ id: 'child-b2', title: '짐 싸기', parentId: 'todo-b' }),
+    ])
+
+    const { onDelete } = projectCardCalls[projectCardCalls.length - 1] as { onDelete: (id: string) => void }
+    act(() => onDelete('todo-b'))
+
+    expect(await screen.findByText(/하위 할 일 2개도 함께 삭제되고, 되돌릴 수 없어요/)).toBeInTheDocument()
   })
 
   it('한 프로젝트를 펼쳐도 다른 프로젝트의 data prop 참조는 바뀌지 않아야 한다 (memo가 실제로 걸러내려면 필요)', () => {
@@ -254,7 +268,7 @@ describe('TodoList', () => {
       renderTodoList(searchTodos())
 
       await user.type(screen.getByPlaceholderText('할 일 검색...'), '없는검색어')
-      expect(await screen.findByText('검색 결과가 없습니다', undefined, SEARCH_APPLIED)).toBeInTheDocument()
+      expect(await screen.findByText('검색 결과가 없어요', undefined, SEARCH_APPLIED)).toBeInTheDocument()
     })
 
     it('직접 펼친 카드 A는 검색을 지운 뒤에도 펼쳐져 있고, 검색으로 자동 펼쳐진 카드 B는 접힌다', async () => {
@@ -309,7 +323,7 @@ describe('TodoList', () => {
 
       const input = screen.getByPlaceholderText('할 일 검색...')
       await user.type(input, '없는검색어')
-      const emptyTitle = await screen.findByText('검색 결과가 없습니다', undefined, SEARCH_APPLIED)
+      const emptyTitle = await screen.findByText('검색 결과가 없어요', undefined, SEARCH_APPLIED)
       // 검색칸 자체의 "검색 취소"가 아니라 빈 상태 안의 버튼을 누른다
       const emptyState = emptyTitle.parentElement as HTMLElement
       await user.click(within(emptyState).getByRole('button', { name: '검색 취소' }))
@@ -319,7 +333,7 @@ describe('TodoList', () => {
         await new Promise((resolve) => setTimeout(resolve, 600))
       })
       expect(screen.getByPlaceholderText('할 일 검색...')).toHaveValue('')
-      expect(screen.queryByText('검색 결과가 없습니다')).not.toBeInTheDocument()
+      expect(screen.queryByText('검색 결과가 없어요')).not.toBeInTheDocument()
       expect(document.body.textContent).not.toContain('검색 결과')
       expect(lastRenderedIds(3)).toEqual(['todo-a', 'todo-b', 'todo-c'])
     })
@@ -396,12 +410,12 @@ describe('TodoList', () => {
       renderTodoList(chipTodos())
 
       await user.click(screen.getByRole('button', { name: '낮음' }))
-      const emptyTitle = await screen.findByText('검색 결과가 없습니다')
+      const emptyTitle = await screen.findByText('검색 결과가 없어요')
       const emptyState = emptyTitle.parentElement as HTMLElement
       await user.click(within(emptyState).getByRole('button', { name: '필터 해제' }))
       await wait(400)
 
-      expect(screen.queryByText('검색 결과가 없습니다')).not.toBeInTheDocument()
+      expect(screen.queryByText('검색 결과가 없어요')).not.toBeInTheDocument()
       expect(document.body.textContent).not.toContain('검색 결과')
       expect(lastRenderedIds(2)).toEqual(['todo-a', 'todo-b'])
     })
@@ -421,7 +435,7 @@ describe('TodoList', () => {
         </QueryClientProvider>,
       )
 
-      const emptyTitle = await screen.findByText('검색 결과가 없습니다')
+      const emptyTitle = await screen.findByText('검색 결과가 없어요')
       const emptyState = emptyTitle.parentElement as HTMLElement
       await user.click(within(emptyState).getByRole('button', { name: '필터 해제' }))
 
@@ -429,7 +443,7 @@ describe('TodoList', () => {
       expect(screen.getByRole('tab', { name: '완료' })).toHaveAttribute('aria-selected', 'true')
     })
   })
-  describe('진행 중 | 완료 탭', () => {
+  describe('남은 일 | 완료 탭', () => {
     const renderWithClient = (todos: Todo[], initialEntry = '/') => {
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       const utils = render(
@@ -444,10 +458,10 @@ describe('TodoList', () => {
       return { ...utils, queryClient }
     }
 
-    it('탭 목록이 있고 처음엔 진행 중 탭이 선택돼 있다', () => {
+    it('탭 목록이 있고 처음엔 남은 일 탭이 선택돼 있다', () => {
       renderWithClient([makeTodo()])
       const tablist = screen.getByRole('tablist')
-      expect(within(tablist).getByRole('tab', { name: '진행 중' })).toHaveAttribute('aria-selected', 'true')
+      expect(within(tablist).getByRole('tab', { name: '남은 일' })).toHaveAttribute('aria-selected', 'true')
       expect(within(tablist).getByRole('tab', { name: '완료' })).toHaveAttribute('aria-selected', 'false')
     })
 
@@ -456,10 +470,10 @@ describe('TodoList', () => {
       renderWithClient([makeTodo()])
 
       const panel = screen.getByRole('tabpanel')
-      const active = screen.getByRole('tab', { name: '진행 중' })
+      const active = screen.getByRole('tab', { name: '남은 일' })
       expect(active).toHaveAttribute('aria-controls', panel.id)
       expect(panel).toHaveAttribute('aria-labelledby', active.id)
-      expect(screen.getByRole('tabpanel', { name: '진행 중' })).toBe(panel)
+      expect(screen.getByRole('tabpanel', { name: '남은 일' })).toBe(panel)
 
       await user.click(screen.getByRole('tab', { name: '완료' }))
       expect(screen.getByRole('tabpanel', { name: '완료' })).toBeInTheDocument()
@@ -478,7 +492,7 @@ describe('TodoList', () => {
       await user.click(screen.getByRole('tab', { name: '완료' }))
       await waitFor(() => expect(getDocs).toHaveBeenCalledTimes(1))
 
-      await user.click(screen.getByRole('tab', { name: '진행 중' }))
+      await user.click(screen.getByRole('tab', { name: '남은 일' }))
       await act(async () => {
         await queryClient.invalidateQueries({ queryKey: ['todos'] })
       })
@@ -489,16 +503,23 @@ describe('TodoList', () => {
       expect(getDocs).toHaveBeenCalledTimes(1)
     })
 
+    it('하단 버튼은 앱과 같은 순서다: AI로 계획(보조) 다음에 할 일 추가(주 동작)', () => {
+      renderWithClient([makeTodo()])
+      const ai = screen.getByRole('button', { name: 'AI로 계획' })
+      const add = screen.getByRole('button', { name: '할 일 추가' })
+      expect(ai.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('완료 탭에서는 새 할 일·AI 버튼이 없고 검색창·칩은 그대로 있다', async () => {
       const user = setupUser()
       renderWithClient([makeTodo()])
-      expect(screen.getByRole('button', { name: /새 할일/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '할 일 추가' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'AI로 계획' })).toBeInTheDocument()
 
       await user.click(screen.getByRole('tab', { name: '완료' }))
 
       expect(screen.getByRole('tab', { name: '완료' })).toHaveAttribute('aria-selected', 'true')
-      expect(screen.queryByRole('button', { name: /새 할일/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '할 일 추가' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'AI로 계획' })).not.toBeInTheDocument()
       expect(screen.getByPlaceholderText('할 일 검색...')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '높음' })).toBeInTheDocument()

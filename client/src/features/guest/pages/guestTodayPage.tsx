@@ -47,7 +47,7 @@ const GuestTodayPage = () => {
         {!hasTodos && (
           <EmptyState
             icon={Sun}
-            title="체험할 할 일이 없습니다"
+            title="체험할 할 일이 없어요"
             description="위 입력창에 새 할 일을 추가해보세요"
           />
         )}
@@ -55,7 +55,7 @@ const GuestTodayPage = () => {
         {hasTodos && (
           <>
             {inProgressTodos.length > 0 && (
-              <TodaySection title="진행 중">
+              <TodaySection title="남은 일">
                 <List>
                   {inProgressTodos.map((todo) => (
                     <TodayTodoItem

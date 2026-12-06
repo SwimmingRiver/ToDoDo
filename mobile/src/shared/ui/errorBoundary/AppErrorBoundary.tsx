@@ -41,9 +41,9 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
-          <Text style={styles.title}>문제가 발생했습니다</Text>
+          <Text style={styles.title}>문제가 생겼어요</Text>
           <Text style={styles.description}>
-            {"화면을 표시하는 중 오류가 발생했습니다.\n다시 시도해 주세요."}
+            {"화면을 보여 주다가 오류가 났어요.\n다시 시도해 주세요."}
           </Text>
           <Button title="다시 시도" onPress={this.retry} variant="primary" style={styles.action} />
         </View>

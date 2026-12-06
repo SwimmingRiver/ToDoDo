@@ -31,9 +31,9 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     if (this.state.hasError) {
       return (
         <Container>
-          <Title>문제가 발생했습니다</Title>
+          <Title>문제가 생겼어요</Title>
           <Description>
-            페이지를 표시하는 중 오류가 발생했습니다.
+            페이지를 표시하는 중 오류가 생겼어요.
             <br />
             새로고침 후 다시 시도해주세요.
           </Description>

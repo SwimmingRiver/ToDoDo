@@ -106,7 +106,7 @@ describe("LoginScreen", () => {
     mockSignInWithGoogle.mockRejectedValue(new Error("network"));
     await renderScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Google로 로그인" }));
-    expect(screen.getByText("로그인 중 오류가 발생했습니다. 다시 시도해주세요.")).toBeTruthy();
+    expect(screen.getByText("로그인하지 못했어요. 다시 시도해주세요.")).toBeTruthy();
   });
 
   it("두 방법이 처음 연결되면 Apple 로그인 뒤 안내 창을 한 번 띄운다", async () => {

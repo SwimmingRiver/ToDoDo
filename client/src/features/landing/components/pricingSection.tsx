@@ -1,12 +1,14 @@
 import { Check } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { BILLING_ENABLED, PREMIUM_BENEFITS, PREMIUM_MONTHLY_PRICE_LABEL } from "@/features/billing/config";
+import { isAppStoreLinkOpen } from "../config";
 import {
   FeatureDescription,
   FeatureItem,
   FeatureList,
   FeatureText,
   Heading,
+  HintLine,
   Notes,
   PlanButton,
   PlanCard,
@@ -19,7 +21,7 @@ import {
   Section,
 } from "./pricingSection.styles";
 
-const FREE_FEATURES = ["Today·목록·칸반·캘린더", "반복 할 일", "마감 알림"] as const;
+const FREE_FEATURES = ["오늘·목록·보드·캘린더", "반복 할 일", "마감 알림"] as const;
 
 /**
  * 비로그인 방문자에게 무료/프리미엄 차이와 가격을 보여준다. Paddle 도메인 심사는 로그인 없이
@@ -75,7 +77,16 @@ const PricingSection = () => {
               <PlanButton type="button" $variant="primary" onClick={goToLogin}>
                 7일 무료 체험 시작하기
               </PlanButton>
-              <PlanHint>카드 등록 없이 · 계정당 1회</PlanHint>
+              {/* 앱 체험은 스토어 자동 결제라 웹 체험과 조건이 다르다(약관 제6조). 앱 공개 전에는 웹 체험만 있다. */}
+              {isAppStoreLinkOpen() ? (
+                <PlanHint>
+                  <HintLine>웹 체험은 카드 등록 없이 시작하고, 끝나면 무료로 돌아가요</HintLine>
+                  <HintLine>앱 체험은 App Store 무료 체험이라, 끝나기 전에 해지하지 않으면 월 구독이 시작돼요</HintLine>
+                  <HintLine>체험은 웹·앱 합쳐 계정당 1회</HintLine>
+                </PlanHint>
+              ) : (
+                <PlanHint>카드 등록 없이 · 계정당 1회</PlanHint>
+              )}
             </>
           ) : (
             <>
@@ -91,7 +102,7 @@ const PricingSection = () => {
         <p>
           언제든 해지할 수 있어요 · 결제 후 14일 이내 전액 환불 (<Link to="/refund">환불 정책</Link>)
         </p>
-        <p>결제는 Paddle이 처리합니다</p>
+        <p>웹 결제는 Paddle이 처리해요</p>
       </Notes>
     </Section>
   );

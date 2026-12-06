@@ -35,6 +35,7 @@ import { ReminderField } from "../shared/ui/reminderField/ReminderField";
 import { useReminderDefault, useReminderPrompt } from "../reminders";
 import { getTodoDateValidationError } from "../shared/utils/todoDateValidation";
 import { getProjectOverdue, getProjectProgress } from "../shared/utils/projectUtils";
+import { reportError } from "../shared/lib/sentry";
 import { colors } from "../theme/colors";
 import { type Status } from "../theme/statusColors";
 import { radius, spacing } from "../theme/spacing";
@@ -48,10 +49,13 @@ const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
 // 웹 todoDetail.tsx와 동일한 문구
 const SERIES_EDIT_TITLE = "반복 일정 수정";
 const SERIES_EDIT_MESSAGE =
-  "이 변경은 이 일정과 이후 일정에 적용됩니다.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다.";
-const SERIES_SAVE_ERROR = "반복 일정 저장 중 오류가 발생했습니다. 다시 시도해주세요";
+  "이 변경은 이 일정과 이후 일정에 적용돼요.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 둬요.";
+// 오류 원문(Firestore 영문 메시지 등)은 사용자에게 보이지 않고 reportError로만 보낸다.
+const SAVE_ERROR = "저장하지 못했어요. 다시 시도해주세요";
+const DELETE_ERROR = "삭제하지 못했어요. 다시 시도해주세요";
+const SERIES_SAVE_ERROR = "반복 일정을 저장하지 못했어요. 다시 시도해주세요";
 const CONVERSION_CLEANUP_ERROR =
-  "새 반복 일정은 생성되었지만 기존 항목 정리에 실패했습니다. 목록을 확인해주세요";
+  "새 반복 일정은 만들었지만 기존 항목을 정리하지 못했어요. 목록을 확인해주세요";
 
 const STATUS_LABEL: Record<Status, string> = {
   todo: "할 일",
@@ -129,13 +133,13 @@ export const TodoDetailScreen = () => {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
         <View style={styles.notFound}>
-          <Text style={styles.notFoundText}>할 일을 찾을 수 없습니다</Text>
+          <Text style={styles.notFoundText}>할 일을 찾을 수 없어요</Text>
         </View>
       </SafeAreaView>
     );
   }
 
-  // 새로 반복을 거는 동안(기존 시리즈가 아님) 만료일시는 반복 회차에 쓰이지 않으므로 숨기고
+  // 새로 반복을 거는 동안(기존 시리즈가 아님) 마감일시는 반복 회차에 쓰이지 않으므로 숨기고
   // 검증에서도 뺀다. 값은 지우지 않아 반복을 끄면 그대로 다시 보인다(웹 todoForm과 동일).
   const hideDueAt = recurrenceValue !== null && !todo.recurrence;
   const dateValidationError = getTodoDateValidationError(startAt, hideDueAt ? null : dueAt);
@@ -165,7 +169,8 @@ export const TodoDetailScreen = () => {
         await editRecurringSeries(updated);
         promptIfDue();
         navigation.goBack();
-      } catch {
+      } catch (e) {
+        reportError(e);
         setError(SERIES_SAVE_ERROR);
       }
     });
@@ -203,7 +208,7 @@ export const TodoDetailScreen = () => {
     if (todo.recurrence != null) {
       Alert.alert(SERIES_EDIT_TITLE, SERIES_EDIT_MESSAGE, [
         { text: "취소", style: "cancel" },
-        { text: "전체 적용", onPress: () => handleConfirmSeriesEdit(updated) },
+        { text: "이후 일정에 적용", onPress: () => handleConfirmSeriesEdit(updated) },
       ]);
       return;
     }
@@ -216,7 +221,8 @@ export const TodoDetailScreen = () => {
           setError(null);
           await createRecurringTodo(updated);
         } catch (e) {
-          setError(e instanceof Error ? e.message : "저장에 실패했습니다");
+          reportError(e);
+          setError(SAVE_ERROR);
           return;
         }
         try {
@@ -241,7 +247,8 @@ export const TodoDetailScreen = () => {
         promptIfDue();
         navigation.goBack();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "저장에 실패했습니다");
+        reportError(e);
+        setError(SAVE_ERROR);
       }
     });
   };
@@ -251,7 +258,8 @@ export const TodoDetailScreen = () => {
       await deleteTodo(todo.id);
       navigation.goBack();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "삭제에 실패했습니다");
+      reportError(e);
+      setError(DELETE_ERROR);
     }
   };
 
@@ -261,7 +269,8 @@ export const TodoDetailScreen = () => {
         await deleteRecurringSeries(recurrenceId);
         navigation.goBack();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "삭제에 실패했습니다");
+        reportError(e);
+        setError(DELETE_ERROR);
       }
     });
 
@@ -270,7 +279,7 @@ export const TodoDetailScreen = () => {
     if (recurrenceId) {
       Alert.alert(
         "할 일 삭제",
-        `"${todo.title}"은(는) 반복 일정입니다.\n\n삭제하면 이 반복 시리즈의 모든 일정이 함께 삭제됩니다.`,
+        `"${todo.title}"은(는) 반복 일정이에요.\n\n삭제하면 이 반복의 모든 일정이 함께 삭제돼요.`,
         [
           { text: "취소", style: "cancel" },
           {
@@ -287,8 +296,8 @@ export const TodoDetailScreen = () => {
     Alert.alert(
       isRoot ? "프로젝트 삭제" : "할 일 삭제",
       isRoot
-        ? "하위 할 일도 함께 삭제됩니다. 삭제하시겠습니까?"
-        : `"${todo.title}"을(를) 삭제하시겠습니까?`,
+        ? "하위 할 일도 함께 삭제돼요. 삭제할까요?"
+        : `"${todo.title}"을(를) 삭제할까요?`,
       [
         { text: "취소", style: "cancel" },
         { text: "삭제", style: "destructive", onPress: handleDeleteSelfConfirmed },
@@ -302,7 +311,7 @@ export const TodoDetailScreen = () => {
 
     Alert.alert(
       "할 일 삭제",
-      `"${child.title}"을(를) 삭제하시겠습니까?`,
+      `"${child.title}"을(를) 삭제할까요?`,
       [
         { text: "취소", style: "cancel" },
         {
@@ -318,10 +327,8 @@ export const TodoDetailScreen = () => {
               });
               await deleteTodo(childId);
             } catch (e) {
-              setChildErrors((prev) => ({
-                ...prev,
-                [childId]: e instanceof Error ? e.message : "삭제에 실패했습니다",
-              }));
+              reportError(e);
+              setChildErrors((prev) => ({ ...prev, [childId]: DELETE_ERROR }));
             }
           },
         },
@@ -401,17 +408,14 @@ export const TodoDetailScreen = () => {
           <PriorityChips value={priority} onChange={setPriority} />
 
           <DateTimeField label="시작일시" value={startAt} onChange={setStartAt} />
-          {!hideDueAt && <DateTimeField label="만료일시" value={dueAt} onChange={setDueAt} />}
-          {showReminder && (
-            <>
-              <Text style={styles.label}>마감 알림</Text>
-              <ReminderField
-                value={reminderChoice}
-                onChange={setReminderChoice}
-                defaultSetting={reminderDefault}
-              />
-            </>
-          )}
+          {!hideDueAt && <DateTimeField label="마감일시" value={dueAt} onChange={setDueAt} />}
+          <Text style={styles.label}>마감 알림</Text>
+          <ReminderField
+            value={reminderChoice}
+            onChange={setReminderChoice}
+            defaultSetting={reminderDefault}
+            disabled={!showReminder}
+          />
           {isRoot && (
             <RecurrenceSection
               disabled={hasChildren || !startAt}
@@ -448,7 +452,7 @@ export const TodoDetailScreen = () => {
               </View>
               <ProgressBar progress={progress} isOverdue={isOverdue} />
               {childTodos.length === 0 ? (
-                <Text style={styles.emptyChild}>하위 항목이 없습니다</Text>
+                <Text style={styles.emptyChild}>하위 항목이 없어요</Text>
               ) : (
                 childTodos.map((child) => (
                   <ChildTodoCard
@@ -469,7 +473,7 @@ export const TodoDetailScreen = () => {
       <BottomSheet
         isOpen={statusSheetTodo !== null}
         onClose={() => setStatusSheetTodo(null)}
-        title="상태 선택"
+        title="상태 변경"
         options={STATUS_OPTIONS}
         selectedValue={statusSheetTodo?.status}
         onSelect={handleSelectStatus}

@@ -380,7 +380,7 @@ describe("editTodo batch 원자성 (상위/하위 상태 동기화)", () => {
     });
 
     await expect(editTodo(todo, [todo])).rejects.toThrow(
-      "시작일시는 마감일시보다 늦을 수 없습니다",
+      "시작일시는 마감일시보다 늦을 수 없어요",
     );
   });
 });

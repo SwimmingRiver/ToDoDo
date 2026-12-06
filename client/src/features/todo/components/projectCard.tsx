@@ -84,9 +84,9 @@ const ProjectCard = memo(({
       { ...todo, status: newStatus },
       {
         onSuccess: () =>
-          toast.success("상태 변경", `"${todo.title}" 상태가 변경되었습니다`),
+          toast.success("상태 변경", `"${todo.title}" 상태가 변경됐어요`),
         onError: () =>
-          toast.error("변경 실패", "상태 변경 중 오류가 발생했습니다"),
+          toast.error("변경 실패", "상태 변경 중 오류가 생겼어요"),
       }
     );
     setIsStatusOpen(false);
@@ -146,7 +146,7 @@ const ProjectCard = memo(({
               aria-disabled={todo.recurrence != null}
               title={
                 todo.recurrence != null
-                  ? "반복 할 일에는 하위 작업을 추가할 수 없습니다"
+                  ? "반복 할 일에는 하위 작업을 추가할 수 없어요"
                   : undefined
               }
               aria-label="하위 작업 추가"
@@ -168,7 +168,7 @@ const ProjectCard = memo(({
         {!isMobile && isExpanded && (
           <ExpandedArea>
             {childTodos.length === 0 ? (
-              <EmptyChildMessage>하위 항목이 없습니다</EmptyChildMessage>
+              <EmptyChildMessage>하위 항목이 없어요</EmptyChildMessage>
             ) : (
               childTodos.map((childTodo) => (
                 <ChildTodoCard
@@ -194,7 +194,7 @@ const ProjectCard = memo(({
         >
           <ChildTodoCardList>
             {childTodos.length === 0 ? (
-              <EmptyChildMessage>하위 항목이 없습니다</EmptyChildMessage>
+              <EmptyChildMessage>하위 항목이 없어요</EmptyChildMessage>
             ) : (
               childTodos.map((childTodo) => (
                 <ChildTodoCard

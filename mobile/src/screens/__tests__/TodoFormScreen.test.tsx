@@ -28,10 +28,27 @@ jest.mock("../../hooks/useCreateRecurringTodo", () => {
 jest.mock("../../shared/ui/dateTimeField/DateTimeField", () => {
   const { Pressable, Text } = require("react-native");
   return {
-    DateTimeField: ({ label, value, onChange }: { label: string; value?: string | null; onChange: (v: string | null) => void }) => (
+    DateTimeField: ({
+      label,
+      value,
+      onChange,
+      timeUnset,
+      hint,
+    }: {
+      label: string;
+      value?: string | null;
+      onChange: (v: string | null) => void;
+      timeUnset?: boolean;
+      hint?: string;
+    }) => (
       <>
         <Text>{label}</Text>
         <Text>{`${label} 값: ${value ?? "없음"}`}</Text>
+        {timeUnset && <Text>{`${label} 시각 비어 있음`}</Text>}
+        {hint && <Text>{hint}</Text>}
+        <Pressable onPress={() => onChange("2026-11-09T15:00:00.000Z")}>
+          <Text>{`${label} 같은 값으로 설정`}</Text>
+        </Pressable>
         <Pressable onPress={() => onChange("2026-11-10T01:00:00.000Z")}>
           <Text>{`${label} 설정`}</Text>
         </Pressable>
@@ -55,7 +72,7 @@ jest.mock("../../reminders", () => ({
 }));
 
 const mockGoBack = jest.fn();
-let mockRouteParams: { parentId?: string; dueAt?: string } | undefined = undefined;
+let mockRouteParams: { parentId?: string; dueAt?: string; startAt?: string } | undefined = undefined;
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ goBack: mockGoBack }),
   useRoute: () => ({ params: mockRouteParams }),
@@ -88,7 +105,7 @@ describe("TodoFormScreen", () => {
   });
 
   it("생성에 실패하면 에러 메시지를 보여주고 이전 화면으로 돌아가지 않는다", async () => {
-    mockMutateAsync.mockRejectedValue(new Error("네트워크 오류"));
+    mockMutateAsync.mockRejectedValue(new Error("Missing or insufficient permissions."));
 
     const { TodoFormScreen } = await import("../TodoFormScreen");
     await render(<TodoFormScreen />);
@@ -103,13 +120,15 @@ describe("TodoFormScreen", () => {
       fireEvent.press(screen.getByText("추가"));
     });
 
-    expect(await screen.findByText("네트워크 오류")).toBeTruthy();
+    // 오류 원문(영문)은 보이지 않고 사용자 문구만 보인다.
+    expect(await screen.findByText("할 일을 추가하지 못했어요. 다시 시도해주세요")).toBeTruthy();
+    expect(screen.queryByText("Missing or insufficient permissions.")).toBeNull();
     expect(mockGoBack).not.toHaveBeenCalled();
   });
 
-  // design/spec.md "TodoFormScreen — 펼침(더보기)" 절: "더보기"를 누르면 설명/우선순위/
-  // 시작일시/만료일시가 나타난다(웹 DetailSection과 동일한 정보 위계).
-  it("더보기를 누르면 설명/우선순위/날짜 필드가 나타난다", async () => {
+  // design/spec.md "TodoFormScreen — 펼침(더보기)" 절: "더보기"를 누르면
+  // 설명/우선순위가 나타난다(날짜 필드는 더보기와 무관하게 항상 보인다, 아래 별도 테스트).
+  it("더보기를 누르면 설명/우선순위 필드가 나타난다", async () => {
     const { TodoFormScreen } = await import("../TodoFormScreen");
     await render(<TodoFormScreen />);
 
@@ -125,8 +144,6 @@ describe("TodoFormScreen", () => {
     expect(screen.getByText("낮음")).toBeTruthy();
     expect(screen.getByText("보통")).toBeTruthy();
     expect(screen.getByText("높음")).toBeTruthy();
-    expect(screen.getByText("시작일시")).toBeTruthy();
-    expect(screen.getByText("만료일시")).toBeTruthy();
   });
 
   // 의사결정 확정 1번(design/spec.md): <select> 대신 3-세그먼트 칩.
@@ -169,8 +186,8 @@ describe("TodoFormScreen", () => {
     const { TodoFormScreen } = await import("../TodoFormScreen");
     await render(<TodoFormScreen />);
 
-    // dueAt이 프리필되면 "더보기"를 누르지 않아도 날짜 필드가 바로 보여야 한다.
-    expect(screen.getByText("만료일시")).toBeTruthy();
+    // 날짜 필드는 "더보기"를 누르지 않아도 바로 보여야 한다.
+    expect(screen.getByText("마감일시")).toBeTruthy();
 
     fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "프리필 할 일");
     await screen.findByDisplayValue("프리필 할 일");
@@ -184,6 +201,32 @@ describe("TodoFormScreen", () => {
     );
   });
 
+  it("더보기를 누르지 않아도 시작일시·마감일시가 보인다", async () => {
+    const { TodoFormScreen } = await import("../TodoFormScreen");
+    await render(<TodoFormScreen />);
+
+    expect(screen.getByText("시작일시")).toBeTruthy();
+    expect(screen.getByText("마감일시")).toBeTruthy();
+    expect(screen.queryByPlaceholderText("상세 설명을 입력하세요")).toBeNull();
+    expect(screen.queryByText("만료일시")).toBeNull();
+  });
+
+  it("route.params.startAt만 있으면 startAt을 채우고 dueAt은 null로 생성 요청을 보낸다", async () => {
+    mockRouteParams = { startAt: "2026-11-09T15:00:00.000Z" };
+    const { TodoFormScreen } = await import("../TodoFormScreen");
+    await render(<TodoFormScreen />);
+
+    fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "오늘 할 일");
+    await screen.findByDisplayValue("오늘 할 일");
+    await act(async () => {
+      fireEvent.press(screen.getByText("추가"));
+    });
+
+    expect(mockMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ startAt: "2026-11-09T15:00:00.000Z", dueAt: null }),
+    );
+  });
+
   describe("반복 설정", () => {
     const openAndSetStart = async () => {
       const { TodoFormScreen } = await import("../TodoFormScreen");
@@ -194,8 +237,52 @@ describe("TodoFormScreen", () => {
       await fireEvent.press(screen.getByText("시작일시 설정"));
     };
     const toggleRecurrence = async () => {
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
     };
+
+    describe("시작일 프리필 + 반복", () => {
+      const openPrefilled = async () => {
+        mockRouteParams = { startAt: "2026-11-09T15:00:00.000Z" };
+        mockCreateRecurring.mockResolvedValue([]);
+        const { TodoFormScreen } = await import("../TodoFormScreen");
+        await render(<TodoFormScreen />);
+        await fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "반복 할 일");
+        await screen.findByDisplayValue("반복 할 일");
+        await fireEvent.press(screen.getByText("더보기"));
+        await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
+      };
+
+      it("미리 채운 시작일은 시각이 비어 있는 것으로 보인다", async () => {
+        await openPrefilled();
+
+        expect(screen.getByText("시작일시 시각 비어 있음")).toBeTruthy();
+      });
+
+      it("시각을 고르지 않고 반복을 켜면 시작일시 칸에 안내하고, 저장하면 막는다", async () => {
+        await openPrefilled();
+        expect(screen.getByText("반복하려면 시작 시각을 정해 주세요")).toBeTruthy();
+
+        await fireEvent.press(screen.getByText("추가"));
+
+        expect(screen.getByText("반복할 시각을 정해 주세요")).toBeTruthy();
+        expect(mockCreateRecurring).not.toHaveBeenCalled();
+        expect(mockMutateAsync).not.toHaveBeenCalled();
+      });
+
+      it("미리 채운 값과 같은 시각(00:00)을 직접 골라도 정한 것으로 보고 통과한다", async () => {
+        await openPrefilled();
+        await fireEvent.press(screen.getByText("시작일시 같은 값으로 설정"));
+
+        expect(screen.queryByText("시작일시 시각 비어 있음")).toBeNull();
+        expect(screen.queryByText("반복하려면 시작 시각을 정해 주세요")).toBeNull();
+        await fireEvent.press(screen.getByText("추가"));
+
+        expect(screen.queryByText("반복할 시각을 정해 주세요")).toBeNull();
+        expect(mockCreateRecurring).toHaveBeenCalledWith(
+          expect.objectContaining({ startAt: "2026-11-09T15:00:00.000Z" }),
+        );
+      });
+    });
 
     it("parentId가 있으면 반복 섹션을 렌더링하지 않는다", async () => {
       mockRouteParams = { parentId: "root-1" };
@@ -203,7 +290,7 @@ describe("TodoFormScreen", () => {
       await render(<TodoFormScreen />);
       await fireEvent.press(screen.getByText("더보기"));
 
-      expect(screen.queryByText("이 할 일을 반복합니다")).toBeNull();
+      expect(screen.queryByText("이 할 일을 반복해요")).toBeNull();
     });
 
     it("시작일시를 정하고 반복을 켜서 저장하면 createRecurringTodo만 호출한다", async () => {
@@ -224,7 +311,7 @@ describe("TodoFormScreen", () => {
       expect(mockMutateAsync).not.toHaveBeenCalled();
     });
 
-    it("오늘 탭이 만료일시를 자정으로 채워도 반복을 켜 저장하면 날짜 검증 오류 없이 무기한으로 생성된다", async () => {
+    it("오늘 탭이 마감일시를 자정으로 채워도 반복을 켜 저장하면 날짜 검증 오류 없이 무기한으로 생성된다", async () => {
       // 시작(11/10 10:00 KST)보다 앞선 마감(11/10 00:00 KST). 숨긴 값이라 검증하지 않는다.
       mockRouteParams = { dueAt: "2026-11-09T15:00:00.000Z" };
       mockCreateRecurring.mockResolvedValue([]);
@@ -233,29 +320,31 @@ describe("TodoFormScreen", () => {
       await fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "반복 할 일");
       await screen.findByDisplayValue("반복 할 일");
       await fireEvent.press(screen.getByText("시작일시 설정"));
+      await fireEvent.press(screen.getByText("더보기"));
       await toggleRecurrence();
       await fireEvent.press(screen.getByText("추가"));
 
-      expect(screen.queryByText("시작일시는 마감일시보다 늦을 수 없습니다")).toBeNull();
+      expect(screen.queryByText("시작일시는 마감일시보다 늦을 수 없어요")).toBeNull();
       expect(mockCreateRecurring).toHaveBeenCalledTimes(1);
       expect(mockCreateRecurring).toHaveBeenCalledWith(
         expect.objectContaining({ recurrence: { type: "daily", endType: "indefinite", endDate: null } }),
       );
     });
 
-    it("반복을 켜면 만료일시 필드가 숨고, 끄면 프리필 값 그대로 다시 보인다", async () => {
+    it("반복을 켜면 마감일시 필드가 숨고, 끄면 프리필 값 그대로 다시 보인다", async () => {
       mockRouteParams = { dueAt: "2026-11-09T15:00:00.000Z" };
       const { TodoFormScreen } = await import("../TodoFormScreen");
       await render(<TodoFormScreen />);
       await fireEvent.press(screen.getByText("시작일시 설정"));
-      expect(screen.getByText("만료일시 값: 2026-11-09T15:00:00.000Z")).toBeTruthy();
+      await fireEvent.press(screen.getByText("더보기"));
+      expect(screen.getByText("마감일시 값: 2026-11-09T15:00:00.000Z")).toBeTruthy();
 
       await toggleRecurrence();
-      expect(screen.queryByText("만료일시")).toBeNull();
+      expect(screen.queryByText("마감일시")).toBeNull();
 
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", false);
-      expect(screen.getByText("만료일시")).toBeTruthy();
-      expect(screen.getByText("만료일시 값: 2026-11-09T15:00:00.000Z")).toBeTruthy();
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", false);
+      expect(screen.getByText("마감일시")).toBeTruthy();
+      expect(screen.getByText("마감일시 값: 2026-11-09T15:00:00.000Z")).toBeTruthy();
     });
 
     it("날짜 지정을 고르고 종료일을 비운 채 저장하면 '종료일을 선택해주세요'로 막힌다", async () => {
@@ -356,20 +445,22 @@ describe("TodoFormScreen", () => {
       await fireEvent.press(screen.getByText("더보기"));
     };
 
-    it("hides reminder field without dueAt", async () => {
+    it("disables reminder field with a hint without dueAt", async () => {
       await renderWithTitle();
-      expect(screen.queryByText("마감 알림")).toBeNull();
-      expect(screen.queryByLabelText("마감 알림 10분 전")).toBeNull();
-
-      await fireEvent.press(screen.getByText("만료일시 설정"));
       expect(screen.getByText("마감 알림")).toBeTruthy();
+      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(true);
+      expect(screen.getByText("마감일시를 정하면 알림을 고를 수 있어요")).toBeTruthy();
+
+      await fireEvent.press(screen.getByText("마감일시 설정"));
+      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(false);
+      expect(screen.queryByText("마감일시를 정하면 알림을 고를 수 있어요")).toBeNull();
       expect(screen.getByLabelText("마감 알림 기본값(30분 전)").props.accessibilityState.selected).toBe(true);
     });
 
     it("saves reminderOffsetMinutes 10 when chosen", async () => {
       mockMutateAsync.mockResolvedValue("id");
       await renderWithTitle();
-      await fireEvent.press(screen.getByText("만료일시 설정"));
+      await fireEvent.press(screen.getByText("마감일시 설정"));
       await fireEvent.press(screen.getByLabelText("마감 알림 10분 전"));
       await fireEvent.press(screen.getByText("추가"));
 
@@ -381,7 +472,7 @@ describe("TodoFormScreen", () => {
     it("saves null for default choice", async () => {
       mockMutateAsync.mockResolvedValue("id");
       await renderWithTitle();
-      await fireEvent.press(screen.getByText("만료일시 설정"));
+      await fireEvent.press(screen.getByText("마감일시 설정"));
       await fireEvent.press(screen.getByText("추가"));
 
       expect(mockMutateAsync).toHaveBeenCalledWith(
@@ -392,9 +483,9 @@ describe("TodoFormScreen", () => {
     it("saves null when the deadline is cleared after choosing", async () => {
       mockMutateAsync.mockResolvedValue("id");
       await renderWithTitle();
-      await fireEvent.press(screen.getByText("만료일시 설정"));
+      await fireEvent.press(screen.getByText("마감일시 설정"));
       await fireEvent.press(screen.getByLabelText("마감 알림 10분 전"));
-      await fireEvent.press(screen.getByText("만료일시 해제"));
+      await fireEvent.press(screen.getByText("마감일시 해제"));
       await fireEvent.press(screen.getByText("추가"));
 
       expect(mockMutateAsync).toHaveBeenCalledWith(
@@ -407,8 +498,8 @@ describe("TodoFormScreen", () => {
       mockCreateRecurring.mockResolvedValue([]);
       await renderWithTitle();
       await fireEvent.press(screen.getByText("시작일시 설정"));
-      expect(screen.queryByText("마감 알림")).toBeNull();
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
+      expect(screen.getByLabelText("마감 알림 알림 없음").props.accessibilityState.disabled).toBe(true);
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
       await fireEvent.press(screen.getByLabelText("마감 알림 알림 없음"));
       await fireEvent.press(screen.getByText("추가"));
 
@@ -421,7 +512,7 @@ describe("TodoFormScreen", () => {
     it("calls maybePrompt after save with dueAt", async () => {
       mockMutateAsync.mockResolvedValue("id");
       await renderWithTitle();
-      await fireEvent.press(screen.getByText("만료일시 설정"));
+      await fireEvent.press(screen.getByText("마감일시 설정"));
       await fireEvent.press(screen.getByText("추가"));
 
       expect(mockMaybePrompt).toHaveBeenCalledTimes(1);
@@ -436,7 +527,7 @@ describe("TodoFormScreen", () => {
       expect(mockMaybePrompt).not.toHaveBeenCalled();
 
       mockMutateAsync.mockRejectedValueOnce(new Error("실패"));
-      await fireEvent.press(screen.getByText("만료일시 설정"));
+      await fireEvent.press(screen.getByText("마감일시 설정"));
       await fireEvent.press(screen.getByText("추가"));
       expect(mockMaybePrompt).not.toHaveBeenCalled();
     });

@@ -24,7 +24,6 @@ import {
   ListWrapper,
   ProjectListToolbar,
   ProjectCountText,
-  NewProjectLink,
 } from "./todoList.styles";
 import { Plus, ClipboardList, Sparkles } from "lucide-react";
 import { EmptyState } from "@/shared";
@@ -32,6 +31,7 @@ import { TodoSearch } from "./todoSearch";
 import { PriorityFilterChips } from "./priorityFilterChips";
 import { SearchEmptyState } from "./searchEmptyState";
 import { ListTabs } from "./listTabs";
+import { ViewSwitch } from "./viewSwitch";
 import { LIST_TAB_PANEL_ID, listTabId } from "./listTabIds";
 import CompletedList from "./completedList";
 import { ConfirmModal, useToast } from "@/shared";
@@ -186,6 +186,10 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
   const deleteTargetTodo = deleteTargetId
     ? todos.find((t) => t.id === deleteTargetId)
     : null;
+  // 루트 삭제는 하위 할 일도 함께 지운다(todoApi.deleteTodo). 되돌릴 수 없으니 확인 창에서 미리 알린다(앱 상세와 같은 취지).
+  const deleteTargetChildCount = deleteTargetId
+    ? todos.filter((t) => t.parentId === deleteTargetId).length
+    : 0;
 
   return (
     <TodoListContainer>
@@ -193,6 +197,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         isOpen={isOpen}
         setIsOpen={setIsOpen}
         disabled={isAddSubmitting}
+        submitLabel="추가"
         children={
           <TodoForm
             onClose={() => setIsOpen(false)}
@@ -217,8 +222,10 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         title="프로젝트 삭제"
         message={
           deleteTargetTodo?.recurrenceId
-            ? `"${deleteTargetTodo?.title ?? ""}"은(는) 반복 일정입니다.\n\n삭제하면 이 반복 시리즈의 모든 일정이 함께 삭제됩니다.`
-            : `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제하시겠습니까?`
+            ? `"${deleteTargetTodo?.title ?? ""}"은(는) 반복 일정이에요.\n\n삭제하면 이 반복의 모든 일정이 함께 삭제돼요.`
+            : deleteTargetChildCount > 0
+              ? `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제할까요?\n\n하위 할 일 ${deleteTargetChildCount}개도 함께 삭제되고, 되돌릴 수 없어요.`
+              : `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제할까요?\n\n삭제하면 되돌릴 수 없어요.`
         }
         confirmText="삭제"
         cancelText="취소"
@@ -227,13 +234,13 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
             const title = deleteTargetTodo?.title ?? "";
             if (deleteTargetTodo?.recurrenceId) {
               deleteRecurringSeries.mutate(deleteTargetTodo.recurrenceId, {
-                onSuccess: () => toast.success("삭제 완료", `"${title}" 반복 일정이 모두 삭제되었습니다`),
-                onError: () => toast.error("삭제 실패", "삭제 중 오류가 발생했습니다"),
+                onSuccess: () => toast.success("삭제 완료", `"${title}" 반복 일정이 모두 삭제됐어요`),
+                onError: () => toast.error("삭제 실패", "삭제 중 오류가 생겼어요"),
               });
             } else {
               deleteTodo.mutate(deleteTargetId, {
-                onSuccess: () => toast.success("삭제 완료", `"${title}" 프로젝트가 삭제되었습니다`),
-                onError: () => toast.error("삭제 실패", "삭제 중 오류가 발생했습니다"),
+                onSuccess: () => toast.success("삭제 완료", `"${title}" 프로젝트가 삭제됐어요`),
+                onError: () => toast.error("삭제 실패", "삭제 중 오류가 생겼어요"),
               });
             }
           }
@@ -245,6 +252,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         isOpen={isAddChildOpen}
         setIsOpen={setIsAddChildOpen}
         disabled={isAddChildSubmitting}
+        submitLabel="추가"
         children={
           <TodoForm
             parentId={parentTodoId ?? undefined}
@@ -269,6 +277,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
       <PriorityFilterChips
         selected={filter.priorities}
         onToggle={togglePriority}
+        trailing={<ViewSwitch current="list" />}
       />
 
       <ListWrapper
@@ -292,7 +301,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         ) : projectCards.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
-            title="할 일이 없습니다"
+            title="할 일이 없어요"
             description="새로운 할 일을 추가하고 생산적인 하루를 시작해보세요!"
             actionLabel="새 할일 추가"
             actionIcon={Plus}
@@ -304,13 +313,6 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
               <ProjectCountText>
                 프로젝트 {projectCards.length}개
               </ProjectCountText>
-              <NewProjectLink
-                onClick={() => setIsOpen(true)}
-                aria-label="새 프로젝트 추가"
-              >
-                <Plus size={14} />
-                새 프로젝트
-              </NewProjectLink>
             </ProjectListToolbar>
             {projectCards.map((card) => (
               <ProjectCard
@@ -330,15 +332,16 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
       </ListWrapper>
 
       {tab === "active" && (
+        // 순서·이름은 앱 목록 화면(TodoListScreen)과 같다: 보조(AI) 왼쪽, 주 동작(추가) 오른쪽.
         <AddButtonRow>
-          <AddButton onClick={() => setIsOpen(true)}>
-            <Plus size={16} />
-            새 할일
-          </AddButton>
           <AiPlanButton onClick={() => setIsAiPlanOpen(true)}>
             <Sparkles size={16} aria-hidden="true" />
             AI로 계획
           </AiPlanButton>
+          <AddButton onClick={() => setIsOpen(true)}>
+            <Plus size={16} />
+            할 일 추가
+          </AddButton>
         </AddButtonRow>
       )}
       {isAiPlanOpen && (

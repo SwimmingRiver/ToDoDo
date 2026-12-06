@@ -153,7 +153,7 @@ const Calendar = () => {
     });
 
     if (failed) {
-      toast.error("연동 실패", "구글 캘린더 연동 중 오류가 발생했습니다");
+      toast.error("연동 실패", "구글 캘린더 연동 중 오류가 생겼어요");
       return;
     }
 
@@ -163,7 +163,7 @@ const Calendar = () => {
     (async () => {
       try {
         await markConnected();
-        toast.success("연동 완료", "구글 캘린더 연동이 완료됐습니다");
+        toast.success("연동 완료", "구글 캘린더 연동이 완료됐어요");
       } catch (error) {
         console.error("캘린더 연동 상태 저장 실패:", error);
         Sentry.captureException(error);
@@ -318,7 +318,7 @@ const Calendar = () => {
       info.revert();
       toast.error(
         "변경 불가",
-        "반복 할 일의 날짜는 드래그로 바꿀 수 없습니다. 수정 화면에서 변경해주세요",
+        "반복 할 일의 날짜는 드래그로 바꿀 수 없어요. 수정 화면에서 변경해주세요",
       );
       return;
     }
@@ -334,7 +334,7 @@ const Calendar = () => {
       {
         onError: () => {
           info.revert();
-          toast.error("저장 실패", "할 일 날짜 변경 중 오류가 발생했습니다");
+          toast.error("저장 실패", "할 일 날짜 변경 중 오류가 생겼어요");
         },
       }
     );
@@ -406,7 +406,7 @@ const Calendar = () => {
     return (
       <EmptyState
         icon={AlertCircle}
-        title="캘린더 데이터를 불러오지 못했습니다"
+        title="캘린더 데이터를 불러오지 못했어요"
         description="네트워크 연결을 확인하고 다시 시도해주세요"
       />
     );
@@ -527,7 +527,7 @@ const Calendar = () => {
             ))}
           </DayDetailList>
         ) : (
-          <EmptyMessage>이 날짜에 할 일이 없습니다</EmptyMessage>
+          <EmptyMessage>이 날짜에 할 일이 없어요</EmptyMessage>
         )}
         <AddButton
           onClick={() => setIsCreateModalOpen(true)}
@@ -538,9 +538,9 @@ const Calendar = () => {
         </AddButton>
       </BottomSheet>
 
-      <Modal isOpen={isCreateModalOpen} setIsOpen={setIsCreateModalOpen} disabled={isCreateSubmitting}>
+      <Modal isOpen={isCreateModalOpen} setIsOpen={setIsCreateModalOpen} disabled={isCreateSubmitting} submitLabel="추가">
         <TodoForm
-          initialDueAt={selectedDate ? `${selectedDate}T00:00` : undefined}
+          initialStartDate={selectedDate ?? undefined}
           onClose={() => setIsCreateModalOpen(false)}
           onSubmittingChange={setIsCreateSubmitting}
         />

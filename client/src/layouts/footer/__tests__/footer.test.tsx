@@ -19,9 +19,9 @@ describe("Footer", () => {
     expect(within(nav).getByRole("link", { name: "환불 정책" })).toHaveAttribute("href", "/refund");
   });
 
-  it("Contact는 법적 문서와 같은 문의 메일로 간다", () => {
+  it("문의하기는 법적 문서와 같은 문의 메일로 간다", () => {
     renderFooter();
-    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "문의하기" })).toHaveAttribute(
       "href",
       "mailto:dodonriver@gmail.com",
     );

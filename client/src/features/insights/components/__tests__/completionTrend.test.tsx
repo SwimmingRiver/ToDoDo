@@ -29,13 +29,13 @@ describe("CompletionTrend", () => {
   it("버킷이 비면 빈 상태를 보여준다", () => {
     render(<CompletionTrend buckets={[]} title="전체 기간 완료 추이" />);
 
-    expect(screen.getByText("이 기간에 기록이 없습니다")).toBeInTheDocument();
+    expect(screen.getByText("이 기간에 기록이 없어요")).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
   it("버킷이 전부 0이어도 빈 상태를 보여준다", () => {
     render(<CompletionTrend buckets={[{ key: "2026-09-01", label: "9/1", count: 0 }]} title="이번 주 완료 추이" />);
 
-    expect(screen.getByText("이 기간에 기록이 없습니다")).toBeInTheDocument();
+    expect(screen.getByText("이 기간에 기록이 없어요")).toBeInTheDocument();
   });
 });

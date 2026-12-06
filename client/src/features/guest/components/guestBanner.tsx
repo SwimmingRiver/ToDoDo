@@ -14,7 +14,7 @@ const GuestBanner = ({ onLoginClick }: GuestBannerProps) => {
     <BannerContainer role="note">
       <Message>
         <Info size={16} aria-hidden="true" />
-        체험 모드입니다. 새로고침하거나 로그인해도 작성한 내용은 저장되지
+        체험 모드예요. 새로고침하거나 로그인해도 작성한 내용은 저장되지
         않아요.
       </Message>
       <LoginButton type="button" onClick={onLoginClick}>

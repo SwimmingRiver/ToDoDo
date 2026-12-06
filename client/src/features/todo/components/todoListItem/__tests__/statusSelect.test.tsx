@@ -26,7 +26,7 @@ describe('StatusSelect 컴포넌트', () => {
     await user.click(screen.getByText('할 일'))
 
     // 바텀시트 타이틀 확인
-    expect(screen.getByText('상태 선택')).toBeInTheDocument()
+    expect(screen.getByText('상태 변경')).toBeInTheDocument()
   })
 
   it('바텀시트에서 상태 선택 시 onChange가 호출되어야 한다', async () => {

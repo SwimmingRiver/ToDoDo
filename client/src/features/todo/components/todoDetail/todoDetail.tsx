@@ -258,12 +258,12 @@ const TodoDetailView = ({ id }: { id: string }) => {
     if (todo.recurrenceId) {
       deleteRecurringSeries.mutate(todo.recurrenceId, {
         onSuccess: () => {
-          toast.success("삭제 완료", `"${title}" 반복 일정이 모두 삭제되었습니다`);
+          toast.success("삭제 완료", `"${title}" 반복 일정이 모두 삭제됐어요`);
           setIsDeleteConfirmOpen(false);
           handleClose();
         },
         onError: () => {
-          toast.error("삭제 실패", "삭제 중 오류가 발생했습니다");
+          toast.error("삭제 실패", "삭제 중 오류가 생겼어요");
           setIsDeleteConfirmOpen(false);
         },
       });
@@ -272,12 +272,12 @@ const TodoDetailView = ({ id }: { id: string }) => {
 
     deleteTodo.mutate(todo.id, {
       onSuccess: () => {
-        toast.success("삭제 완료", `"${title}"이(가) 삭제되었습니다`);
+        toast.success("삭제 완료", `"${title}"이(가) 삭제됐어요`);
         setIsDeleteConfirmOpen(false);
         handleClose();
       },
       onError: () => {
-        toast.error("삭제 실패", "삭제 중 오류가 발생했습니다");
+        toast.error("삭제 실패", "삭제 중 오류가 생겼어요");
         setIsDeleteConfirmOpen(false);
       },
     });
@@ -287,12 +287,12 @@ const TodoDetailView = ({ id }: { id: string }) => {
     if (!pendingSeriesUpdate) return;
     editRecurringSeries.mutate(pendingSeriesUpdate, {
       onSuccess: () => {
-        toast.success("저장 완료", "반복 일정이 성공적으로 저장되었습니다");
+        toast.success("저장 완료", "반복 일정이 저장됐어요");
         closeSeriesConfirm();
         handleClose();
       },
       onError: () => {
-        toast.error("저장 실패", "반복 일정 저장 중 오류가 발생했습니다. 다시 시도해주세요");
+        toast.error("저장 실패", "반복 일정 저장 중 오류가 생겼어요. 다시 시도해주세요");
         closeSeriesConfirm();
       },
     });
@@ -346,20 +346,20 @@ const TodoDetailView = ({ id }: { id: string }) => {
         onSuccess: () => {
           deleteTodo.mutate(todo.id, {
             onSuccess: () => {
-              toast.success("반복 설정 완료", "할 일이 반복 일정으로 전환되었습니다");
+              toast.success("반복 설정 완료", "할 일이 반복 일정으로 전환됐어요");
               handleClose();
             },
             onError: () => {
               toast.error(
                 "정리 실패",
-                "새 반복 일정은 생성되었지만 기존 항목 정리에 실패했습니다. 목록을 확인해주세요",
+                "새 반복 일정은 만들었지만 기존 항목을 정리하지 못했어요. 목록을 확인해주세요",
               );
               handleClose();
             },
           });
         },
         onError: () => {
-          toast.error("저장 실패", "할 일 저장 중 오류가 발생했습니다. 다시 시도해주세요");
+          toast.error("저장 실패", "할 일 저장 중 오류가 생겼어요. 다시 시도해주세요");
         },
       });
       return;
@@ -367,11 +367,11 @@ const TodoDetailView = ({ id }: { id: string }) => {
 
     updateTodo.mutate(updatedFields, {
       onSuccess: () => {
-        toast.success("저장 완료", "할 일이 성공적으로 저장되었습니다");
+        toast.success("저장 완료", "할 일이 저장됐어요");
         handleClose();
       },
       onError: () => {
-        toast.error("저장 실패", "할 일 저장 중 오류가 발생했습니다. 다시 시도해주세요");
+        toast.error("저장 실패", "할 일 저장 중 오류가 생겼어요. 다시 시도해주세요");
       },
     });
   };
@@ -385,7 +385,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
       <Overlay onClick={handleClose} />
       <Panel>
         <PanelHeader>
-          <PanelTitle>Todo 상세</PanelTitle>
+          <PanelTitle>할 일 상세</PanelTitle>
           <CloseButton onClick={handleClose} aria-label="닫기">
             <X size={20} />
           </CloseButton>
@@ -433,7 +433,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
                     {todo.priority === "high"
                       ? "높음"
                       : todo.priority === "medium"
-                      ? "중간"
+                      ? "보통"
                       : "낮음"}
                   </PriorityBadge>
                 </div>
@@ -501,7 +501,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
                 <Label>우선순위</Label>
                 <Select {...register("priority")}>
                   <option value="low">낮음</option>
-                  <option value="medium">중간</option>
+                  <option value="medium">보통</option>
                   <option value="high">높음</option>
                 </Select>
               </FormGroup>
@@ -546,7 +546,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
                       aria-disabled={todo.recurrence != null}
                       title={
                         todo.recurrence != null
-                          ? "반복 할 일에는 하위 작업을 추가할 수 없습니다"
+                          ? "반복 할 일에는 하위 작업을 추가할 수 없어요"
                           : undefined
                       }
                       aria-label="하위 할 일 추가"
@@ -573,7 +573,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
 
                 {isSubtaskExpanded && childTodos.length === 0 && (
                   <>
-                    <EmptyChildMessage>하위 항목이 없습니다</EmptyChildMessage>
+                    <EmptyChildMessage>하위 항목이 없어요</EmptyChildMessage>
                     <EmptyChildAddButton
                       type="button"
                       onClick={() => setIsAddChildOpen(true)}
@@ -635,9 +635,9 @@ const TodoDetailView = ({ id }: { id: string }) => {
         isOpen={isSeriesConfirmOpen}
         title="반복 일정 수정"
         message={
-          "이 변경은 이 일정과 이후 일정에 적용됩니다.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다."
+          "이 변경은 이 일정과 이후 일정에 적용돼요.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 둬요."
         }
-        confirmText="전체 적용"
+        confirmText="이후 일정에 적용"
         cancelText="취소"
         confirmDisabled={editRecurringSeries.isPending}
         onConfirm={handleConfirmSeriesEdit}
@@ -649,8 +649,8 @@ const TodoDetailView = ({ id }: { id: string }) => {
         title="할 일 삭제"
         message={
           todo.recurrenceId
-            ? `"${todo.title}"은(는) 반복 일정입니다.\n\n삭제하면 이 반복 시리즈의 모든 일정이 함께 삭제됩니다.`
-            : `"${todo.title}"을(를) 삭제하시겠습니까?`
+            ? `"${todo.title}"은(는) 반복 일정이에요.\n\n삭제하면 이 반복의 모든 일정이 함께 삭제돼요.`
+            : `"${todo.title}"을(를) 삭제할까요?`
         }
         confirmText="삭제"
         cancelText="취소"
@@ -659,7 +659,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
         onCancel={() => setIsDeleteConfirmOpen(false)}
       />
 
-      <Modal isOpen={isAddChildOpen} setIsOpen={setIsAddChildOpen} disabled={isAddChildSubmitting}>
+      <Modal isOpen={isAddChildOpen} setIsOpen={setIsAddChildOpen} disabled={isAddChildSubmitting} submitLabel="추가">
         <TodoForm
           parentId={todo.id}
           onClose={() => setIsAddChildOpen(false)}

@@ -35,7 +35,7 @@ const FeedbackAdminItem = ({ item }: { item: FeedbackItem }) => {
           </option>
         ))}
       </StatusSelect>
-      {isError && <ErrorText role="alert">상태를 바꾸지 못했습니다</ErrorText>}
+      {isError && <ErrorText role="alert">상태를 바꾸지 못했어요</ErrorText>}
     </Card>
   );
 };

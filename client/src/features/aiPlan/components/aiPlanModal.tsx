@@ -17,6 +17,7 @@ import { useGeneratePlan, usePlanDraft, toSubmission, checkedCount } from "../ho
 import { aiPlanErrorMessage } from "../utils/aiPlanErrorMessage";
 import PlanGoalStep from "./planGoalStep";
 import PlanPreviewStep from "./planPreviewStep";
+import { PREMIUM_TRIAL_HINT } from "@/features/billing/config";
 
 type PendingConfirm = "close" | "regenerate" | null;
 
@@ -128,8 +129,8 @@ const AiPlanModal = ({ onClose }: { onClose: () => void }) => {
     if (!isPremium || serverLocked) {
       return (
         <PremiumLockedNotice
-          title="AI 할 일 플랜은 프리미엄 기능입니다"
-          description="목표를 적으면 AI가 실행 단계와 날짜를 나눠 제안해요. 프리미엄 구독이 필요합니다"
+          title="AI 할 일 플랜은 프리미엄 기능이에요"
+          description={`목표를 적으면 AI가 실행 단계와 날짜를 나눠 제안해요. 프리미엄 구독이 필요해요.${PREMIUM_TRIAL_HINT}`}
           ctaLabel={premiumCta.ctaLabel}
           onCtaClick={premiumCta.onCtaClick}
         />

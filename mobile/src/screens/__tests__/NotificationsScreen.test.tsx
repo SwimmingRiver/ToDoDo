@@ -82,7 +82,7 @@ describe("NotificationsScreen", () => {
 
   it("changing default calls setReminderDefault with 'off'", async () => {
     await renderScreen();
-    await fireEvent.press(screen.getByLabelText("기본 알림 시점 알림 없음"));
+    await fireEvent.press(screen.getByLabelText("기본 알림 알림 없음"));
     expect(mockSetDefault).toHaveBeenCalledWith("off");
   });
 

@@ -69,13 +69,20 @@ const collectGoogleEventIds = async (uid: string): Promise<string[]> => {
 /**
  * 탈퇴. 웹과 같은 순서: (Apple 사용자면 토큰 해지) → 캘린더 연동 해제 → (기기 FCM 토큰 삭제) 알림 저장소 삭제 → 결제 서버(구독 해지·데이터·계정 삭제).
  * 각 단계는 멱등이라 실패하면 처음부터 다시 부르면 된다.
+ * onStep은 각 단계를 시작하기 직전에 불린다(웹 deleteAccount와 같은 단계 이름).
  */
-export const deleteAccount = async (): Promise<void> => {
+export type AccountDeletionStep = "apple" | "calendar" | "reminders" | "account";
+
+export const deleteAccount = async (onStep?: (step: AccountDeletionStep) => void): Promise<void> => {
   const urls = readProxyUrls();
   const user = auth.currentUser;
   if (!user) throw new Error("Not authenticated");
   // Apple 토큰부터 해지한다 — 실패하거나 창을 닫으면 아무것도 지우지 않고 멈춘다.
-  if (needsAppleRevoke(user)) await revokeAppleOrThrow(user);
+  if (needsAppleRevoke(user)) {
+    onStep?.("apple");
+    await revokeAppleOrThrow(user);
+  }
+  onStep?.("calendar");
   const idToken = await user.getIdToken();
 
   const googleEventIds = await collectGoogleEventIds(user.uid);
@@ -97,6 +104,7 @@ export const deleteAccount = async (): Promise<void> => {
     // 탈퇴는 삭제 확인 id로 Firestore를 정리하지 않는다(계정 데이터가 통째로 지워진다).
     return { deletedGoogleEventIds: [] };
   });
+  onStep?.("reminders");
   // 기기 FCM 토큰은 알림 저장소를 지우기 전에, 동기화와 같은 pushClient 큐에서 지운다. 래치가 걸려
   // 이후 이 uid의 동기화(onTokenRefresh·권한 이벤트)는 등록하지 않으므로, 도는 동기화가 DELETE /account
   // 뒤에 끝나 삭제된 계정의 DO에 토큰을 다시 넣을 틈이 없다. 다음 계정이 같은 토큰을 받지도 않는다.
@@ -108,6 +116,7 @@ export const deleteAccount = async (): Promise<void> => {
   }
   try {
     await callWorker("reminder-proxy", urls.reminder, "/account", { method: "DELETE" }, idToken);
+    onStep?.("account");
     await callWorker("billing-proxy", urls.billing, "/account/delete", { method: "POST" }, idToken);
   } catch (error) {
     // 계정이 남아 사용자는 계속 로그인 상태다. 래치를 풀고 지운 토큰을 다시 등록한다(재시도하면 다시 건다).

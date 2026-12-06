@@ -55,7 +55,7 @@ describe("StatusBreakdownCard", () => {
   it("0건이면 안내 문구만 보이고 범례는 없다", async () => {
     await render(<StatusBreakdownCard breakdown={{ todo: 0, doing: 0, done: 0 }} />);
     expect(screen.getByText("프로젝트 상태 구성")).toBeTruthy();
-    expect(screen.getByText("하위 할 일이 없습니다")).toBeTruthy();
+    expect(screen.getByText("하위 할 일이 없어요")).toBeTruthy();
     expect(screen.queryByText("진행 중 0")).toBeNull();
   });
 
@@ -83,15 +83,15 @@ describe("CompletionTrendCard", () => {
     await render(
       <CompletionTrendCard title="이번 주 완료 추이" buckets={[{ key: "월", label: "월", count: 0 }, { key: "화", label: "화", count: 0 }]} />,
     );
-    expect(screen.getByText("이 기간에 기록이 없습니다")).toBeTruthy();
-    expect(screen.getByText("할 일을 완료하면 여기에 추이가 쌓입니다")).toBeTruthy();
+    expect(screen.getByText("이 기간에 기록이 없어요")).toBeTruthy();
+    expect(screen.getByText("할 일을 완료하면 여기에 추이가 쌓여요")).toBeTruthy();
   });
 
   it("기록이 있으면 최대값을 접근성 라벨에 담는다", async () => {
     await render(
       <CompletionTrendCard title="이번 주 완료 추이" buckets={[{ key: "월", label: "월", count: 1 }, { key: "화", label: "화", count: 4 }]} />,
     );
-    expect(screen.queryByText("이 기간에 기록이 없습니다")).toBeNull();
+    expect(screen.queryByText("이 기간에 기록이 없어요")).toBeNull();
     expect(screen.getByLabelText("이번 주 완료 추이, 최대 4건")).toBeTruthy();
   });
 });
@@ -100,7 +100,7 @@ describe("InsightsLockedNotice", () => {
   it("구독 버튼을 누르면 onSubscribe", async () => {
     const onSubscribe = jest.fn();
     await render(<InsightsLockedNotice onSubscribe={onSubscribe} />);
-    expect(screen.getByText("완료 통계는 프리미엄 기능입니다")).toBeTruthy();
+    expect(screen.getByText("완료 통계는 프리미엄 기능이에요")).toBeTruthy();
     fireEvent.press(screen.getByText("구독 알아보기"));
     expect(onSubscribe).toHaveBeenCalledTimes(1);
   });

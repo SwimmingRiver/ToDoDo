@@ -22,6 +22,6 @@ describe("StatusBreakdownCard", () => {
     render(<StatusBreakdownCard breakdown={{ todo: 0, doing: 0, done: 0 }} />);
 
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByText("하위 할 일이 없습니다")).toBeInTheDocument();
+    expect(screen.getByText("하위 할 일이 없어요")).toBeInTheDocument();
   });
 });

@@ -125,7 +125,7 @@ describe("KanbanBoard 뮤테이션 실패 토스트", () => {
     expect(updateMutate).toHaveBeenCalled();
     expect(screen.getByText("상태 변경 실패")).toBeInTheDocument();
     expect(
-      screen.getByText("할 일 상태 변경 중 오류가 발생했습니다"),
+      screen.getByText("할 일 상태 변경 중 오류가 생겼어요"),
     ).toBeInTheDocument();
   });
 
@@ -139,7 +139,7 @@ describe("KanbanBoard 뮤테이션 실패 토스트", () => {
     expect(reorderMutate).toHaveBeenCalled();
     expect(screen.getByText("순서 변경 실패")).toBeInTheDocument();
     expect(
-      screen.getByText("할 일 순서 변경 중 오류가 발생했습니다"),
+      screen.getByText("할 일 순서 변경 중 오류가 생겼어요"),
     ).toBeInTheDocument();
   });
 
@@ -157,7 +157,7 @@ describe("KanbanBoard 뮤테이션 실패 토스트", () => {
     expect(updateMutate).toHaveBeenCalled();
     expect(screen.getByText("상태 변경 실패")).toBeInTheDocument();
     expect(
-      screen.getByText("할 일 상태 변경 중 오류가 발생했습니다"),
+      screen.getByText("할 일 상태 변경 중 오류가 생겼어요"),
     ).toBeInTheDocument();
   });
 });
@@ -228,8 +228,8 @@ describe("KanbanBoard 검색·우선순위 필터", () => {
     renderKanbanBoard("/kanban?q=" + encodeURIComponent("없는말"));
     // 빈 열 세 개를 그리지 않는다
     expect(columnCalls).toHaveLength(0);
-    expect(screen.getByText("검색 결과가 없습니다")).toBeInTheDocument();
-    expect(screen.getByText('"없는말"에 대한 결과를 찾을 수 없습니다')).toBeInTheDocument();
+    expect(screen.getByText("검색 결과가 없어요")).toBeInTheDocument();
+    expect(screen.getByText('"없는말"에 대한 결과를 찾을 수 없어요')).toBeInTheDocument();
     // 검색칸·칩은 그대로 남는다
     expect(screen.getByPlaceholderText("할 일 검색...")).toHaveValue("없는말");
     expect(screen.getByRole("button", { name: "높음" })).toBeInTheDocument();
@@ -239,14 +239,14 @@ describe("KanbanBoard 검색·우선순위 필터", () => {
       buttons[buttons.length - 1].click();
     });
 
-    expect(screen.queryByText("검색 결과가 없습니다")).not.toBeInTheDocument();
+    expect(screen.queryByText("검색 결과가 없어요")).not.toBeInTheDocument();
     expect(titlesOf("todo")).toEqual(["보고서 작성", "장보기"]);
     expect(screen.getByPlaceholderText("할 일 검색...")).toHaveValue("");
   });
 
   it("검색어와 칩이 함께 있고 결과가 0건이면 빈 상태 버튼도 '필터 해제'다", () => {
     renderKanbanBoard("/kanban?q=" + encodeURIComponent("장보기") + "&p=high");
-    expect(screen.getByText("검색 결과가 없습니다")).toBeInTheDocument();
+    expect(screen.getByText("검색 결과가 없어요")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "검색 취소" })).not.toBeInTheDocument();
     // 결과 줄 버튼 + 빈 상태 버튼
     expect(screen.getAllByRole("button", { name: "필터 해제" })).toHaveLength(2);
@@ -255,9 +255,9 @@ describe("KanbanBoard 검색·우선순위 필터", () => {
   it("모바일 탭 카운트는 걸러진 수를 보여준다", () => {
     isTabletMock.mockReturnValue(true);
     renderKanbanBoard("/kanban?q=" + encodeURIComponent("보고서"));
-    expect(screen.getByRole("button", { name: /To Do \(1\)/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Doing \(1\)/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Done \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /할 일 \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /진행 중 \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /완료 \(1\)/ })).toBeInTheDocument();
   });
 });
 

@@ -15,11 +15,14 @@ const Modal = ({
   isOpen,
   setIsOpen,
   disabled,
+  submitLabel = "저장",
 }: {
   children: React.ReactNode;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   disabled?: boolean;
+  /** 만들 때는 "추가", 고칠 때는 "저장"(앱과 같은 용어). */
+  submitLabel?: "추가" | "저장";
 }) => {
   if (!isOpen) return null;
   const handleClose = () => {
@@ -36,7 +39,7 @@ const Modal = ({
           </ModalHeader>
           <ModalBody>{children}</ModalBody>
           <ModalFooter>
-            <ModalSubmitButton type="submit" form="todo-form" disabled={disabled}>저장</ModalSubmitButton>
+            <ModalSubmitButton type="submit" form="todo-form" disabled={disabled}>{submitLabel}</ModalSubmitButton>
           </ModalFooter>
         </ModalContainer>
       </ModalBackground>

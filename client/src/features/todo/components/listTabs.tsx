@@ -4,7 +4,7 @@ import { TabList, TabButton } from "./completedList.styles";
 import { LIST_TAB_PANEL_ID, listTabId } from "./listTabIds";
 
 const TABS: readonly { value: ListTab; label: string }[] = [
-  { value: "active", label: "진행 중" },
+  { value: "active", label: "남은 일" },
   { value: "done", label: "완료" },
 ];
 
@@ -13,7 +13,7 @@ interface ListTabsProps {
   onChange: (tab: ListTab) => void;
 }
 
-/** 목록 상단 `진행 중 | 완료` 전환. 방향키로도 옮길 수 있다(WAI-ARIA tabs 패턴). */
+/** 목록 상단 `남은 일 | 완료` 전환. "진행 중"이라 하지 않는 이유: 보드의 진행 중(doing) 상태와 뜻이 달라서다. 방향키로도 옮길 수 있다(WAI-ARIA tabs 패턴). */
 export const ListTabs = ({ tab, onChange }: ListTabsProps) => {
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 

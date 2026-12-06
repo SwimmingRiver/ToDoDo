@@ -10,6 +10,7 @@ import {
   writeLastSuccess,
 } from "./maintenanceSchedule";
 import { reportError } from "../shared/lib/sentry";
+import { ARCHIVED_TODOS_KEY } from "../hooks/archivedTodosKey";
 
 // 앱이 며칠씩 백그라운드에 머물 수 있어 웹처럼 "페이지 수명당 1회"로는 부족하다.
 // 콜드 스타트/로그인 때 uid당 1회 + 포그라운드 복귀 시 마지막 성공 후 24시간 경과하면 재실행한다.
@@ -44,6 +45,8 @@ async function run(uid: string, queryClient: QueryClient): Promise<void> {
     }
     if (written > 0) {
       queryClient.invalidateQueries({ queryKey: ["todos"] });
+      // 스윕이 30일 지난 완료를 보관했을 수 있다(written엔 다른 스윕 쓰기도 섞이지만 드물다).
+      queryClient.invalidateQueries({ queryKey: ARCHIVED_TODOS_KEY });
     }
   } catch (e) {
     reportError(e, "maintenance");

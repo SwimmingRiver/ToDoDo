@@ -22,7 +22,7 @@ describe("RecurrenceFields", () => {
     );
     expect(screen.getByRole("checkbox")).toBeDisabled();
     expect(
-      screen.getByText("반복 설정은 시작일시를 입력해야 사용할 수 있습니다"),
+      screen.getByText("반복은 시작일시를 입력해야 설정할 수 있어요"),
     ).toBeInTheDocument();
   });
 
@@ -35,7 +35,7 @@ describe("RecurrenceFields", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByText(/계속 반복됩니다/)).toBeInTheDocument();
+    expect(screen.getByText(/계속 반복돼요/)).toBeInTheDocument();
   });
 
   it("값에 종료일이 있으면 그 날짜까지 반복된다는 요약을 보여준다", () => {
@@ -47,7 +47,7 @@ describe("RecurrenceFields", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByText("2026-12-31까지 반복됩니다")).toBeInTheDocument();
+    expect(screen.getByText("2026-12-31까지 반복돼요")).toBeInTheDocument();
   });
 
   it("종료일이 시작일보다 이전이면 에러 문구를 보여준다", () => {
@@ -74,7 +74,7 @@ describe("RecurrenceFields", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByText("매월 15일에 반복됩니다 (시작일시 기준)")).toBeInTheDocument();
+    expect(screen.getByText("매월 15일에 반복돼요 (시작일시 기준)")).toBeInTheDocument();
   });
 });
 
@@ -89,7 +89,7 @@ describe("RecurrenceFields 반복 종료 컨트롤", () => {
     expect(screen.getByText("반복 종료")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "없음" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "날짜 지정" })).toHaveAttribute("aria-selected", "false");
-    expect(screen.getByText("계속 반복됩니다")).toBeInTheDocument();
+    expect(screen.getByText("계속 반복돼요")).toBeInTheDocument();
     expect(screen.queryByLabelText("반복 종료일")).not.toBeInTheDocument();
   });
 
@@ -119,7 +119,7 @@ describe("RecurrenceFields 반복 종료 컨트롤", () => {
 
   it("untilDate + 빈 날짜면 '계속 반복됩니다' 안내 없이 오류만 보인다", () => {
     renderWith({ type: "daily", endType: "untilDate", endDate: null });
-    expect(screen.queryByText("계속 반복됩니다")).not.toBeInTheDocument();
+    expect(screen.queryByText("계속 반복돼요")).not.toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(END_DATE_REQUIRED_ERROR);
   });
 

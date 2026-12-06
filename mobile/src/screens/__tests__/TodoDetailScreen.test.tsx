@@ -116,7 +116,7 @@ describe("TodoDetailScreen", () => {
     const { TodoDetailScreen } = await import("../TodoDetailScreen");
     await render(<TodoDetailScreen />);
 
-    expect(screen.getByText("할 일을 찾을 수 없습니다")).toBeTruthy();
+    expect(screen.getByText("할 일을 찾을 수 없어요")).toBeTruthy();
   });
 
   it("마운트 시점엔 캐시에 아직 없다가 나중에 데이터가 도착하면 폼 값이 갱신된다", async () => {
@@ -125,7 +125,7 @@ describe("TodoDetailScreen", () => {
     const { TodoDetailScreen } = await import("../TodoDetailScreen");
     const { rerender } = await render(<TodoDetailScreen />);
 
-    expect(screen.getByText("할 일을 찾을 수 없습니다")).toBeTruthy();
+    expect(screen.getByText("할 일을 찾을 수 없어요")).toBeTruthy();
 
     mockUseTodos.mockReturnValue({ data: [rootTodo()] });
     await act(async () => {
@@ -194,7 +194,7 @@ describe("TodoDetailScreen", () => {
     });
 
     expect(
-      await screen.findByText("시작일시는 마감일시보다 늦을 수 없습니다"),
+      await screen.findByText("시작일시는 마감일시보다 늦을 수 없어요"),
     ).toBeTruthy();
     expect(mockUpdateTodoMutateAsync).not.toHaveBeenCalled();
   });
@@ -223,7 +223,7 @@ describe("TodoDetailScreen", () => {
 
     fireEvent.press(screen.getByTestId("detail-status-badge"));
 
-    expect(screen.queryByText("상태 선택")).toBeNull();
+    expect(screen.queryByText("상태 변경")).toBeNull();
     expect(mockUpdateTodoMutate).not.toHaveBeenCalled();
   });
 
@@ -382,7 +382,7 @@ describe("TodoDetailScreen", () => {
     const lastButtons = (alertSpy: jest.Mock) =>
       (alertSpy.mock.calls.at(-1) as [string, string, AlertButton[]])[2];
 
-    it("반복 할 일의 제목만 바꿔 저장해도 시리즈 수정 확인을 띄우고, 전체 적용 시 editRecurringSeries만 호출한다", async () => {
+    it("반복 할 일의 제목만 바꿔 저장해도 시리즈 수정 확인을 띄우고, 이후 일정에 적용 시 editRecurringSeries만 호출한다", async () => {
       const alertSpy = spyAlert();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockEditSeries.mockResolvedValue(undefined);
@@ -395,10 +395,10 @@ describe("TodoDetailScreen", () => {
 
       expect(alertSpy).toHaveBeenCalledWith(
         "반복 일정 수정",
-        "이 변경은 이 일정과 이후 일정에 적용됩니다.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다.",
+        "이 변경은 이 일정과 이후 일정에 적용돼요.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 둬요.",
         expect.any(Array),
       );
-      const apply = lastButtons(alertSpy).find((b) => b.text === "전체 적용");
+      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
@@ -429,11 +429,11 @@ describe("TodoDetailScreen", () => {
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      expect(screen.getByText("2026-12-31까지 반복됩니다")).toBeTruthy();
+      expect(screen.getByText("2026-12-31까지 반복돼요")).toBeTruthy();
       await fireEvent.press(screen.getByLabelText("반복 주기 매주"));
       await fireEvent.press(screen.getByLabelText("화요일"));
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "전체 적용");
+      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
@@ -458,7 +458,7 @@ describe("TodoDetailScreen", () => {
       await fireEvent.changeText(screen.getByDisplayValue("루트 할 일"), "바뀐 제목");
       await screen.findByDisplayValue("바뀐 제목");
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "전체 적용");
+      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
@@ -478,7 +478,7 @@ describe("TodoDetailScreen", () => {
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByRole("radio", { name: "반복 종료 없음" }));
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "전체 적용");
+      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
@@ -488,11 +488,11 @@ describe("TodoDetailScreen", () => {
       );
     });
 
-    it("기존 시리즈 수정에서는 만료일시가 보인다", async () => {
+    it("기존 시리즈 수정에서는 마감일시가 보인다", async () => {
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      expect(screen.getByText("만료일시")).toBeTruthy();
+      expect(screen.getByText("마감일시")).toBeTruthy();
     });
 
     it("endDate가 없는 옛 untilDate 문서는 「날짜 지정」+빈 날짜로 열리고 저장이 막힌다", async () => {
@@ -540,18 +540,18 @@ describe("TodoDetailScreen", () => {
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "전체 적용");
+      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
 
       expect(
-        await screen.findByText("반복 일정 저장 중 오류가 발생했습니다. 다시 시도해주세요"),
+        await screen.findByText("반복 일정을 저장하지 못했어요. 다시 시도해주세요"),
       ).toBeTruthy();
       expect(mockGoBack).not.toHaveBeenCalled();
     });
 
-    it("전체 적용을 두 번 눌러도 pending 동안 editRecurringSeries는 한 번만 호출된다", async () => {
+    it("이후 일정에 적용을 두 번 눌러도 pending 동안 editRecurringSeries는 한 번만 호출된다", async () => {
       const alertSpy = spyAlert();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockEditSeries.mockReturnValue(new Promise(() => {}));
@@ -559,7 +559,7 @@ describe("TodoDetailScreen", () => {
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "전체 적용");
+      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         void apply?.onPress?.();
         void apply?.onPress?.();
@@ -575,7 +575,7 @@ describe("TodoDetailScreen", () => {
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
       await fireEvent.press(screen.getByText("저장"));
 
       expect(mockCreateRecurring).toHaveBeenCalledWith(
@@ -595,10 +595,10 @@ describe("TodoDetailScreen", () => {
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
       await fireEvent.press(screen.getByText("저장"));
 
-      expect(await screen.findByText("생성 실패")).toBeTruthy();
+      expect(await screen.findByText("저장하지 못했어요. 다시 시도해주세요")).toBeTruthy();
       expect(mockDeleteTodoMutateAsync).not.toHaveBeenCalled();
       expect(mockGoBack).not.toHaveBeenCalled();
     });
@@ -611,12 +611,12 @@ describe("TodoDetailScreen", () => {
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
       await fireEvent.press(screen.getByText("저장"));
 
       expect(alertSpy).toHaveBeenCalledWith(
         expect.any(String),
-        "새 반복 일정은 생성되었지만 기존 항목 정리에 실패했습니다. 목록을 확인해주세요",
+        "새 반복 일정은 만들었지만 기존 항목을 정리하지 못했어요. 목록을 확인해주세요",
       );
       expect(mockGoBack).toHaveBeenCalled();
     });
@@ -632,7 +632,7 @@ describe("TodoDetailScreen", () => {
 
       expect(alertSpy).toHaveBeenCalledWith(
         "할 일 삭제",
-        '"루트 할 일"은(는) 반복 일정입니다.\n\n삭제하면 이 반복 시리즈의 모든 일정이 함께 삭제됩니다.',
+        '"루트 할 일"은(는) 반복 일정이에요.\n\n삭제하면 이 반복의 모든 일정이 함께 삭제돼요.',
         expect.any(Array),
       );
       const destructive = lastButtons(alertSpy).find((b) => b.style === "destructive");
@@ -687,7 +687,7 @@ describe("TodoDetailScreen", () => {
       expect(mockUpdateTodoMutateAsync).not.toHaveBeenCalled();
     });
 
-    it("시리즈 삭제와 같은 틱에 저장 확인(전체 적용)이 눌려도 editRecurringSeries는 호출되지 않는다", async () => {
+    it("시리즈 삭제와 같은 틱에 저장 확인(이후 일정에 적용)이 눌려도 editRecurringSeries는 호출되지 않는다", async () => {
       const alertSpy = spyAlert();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockDeleteSeries.mockReturnValue(new Promise(() => {}));
@@ -695,7 +695,7 @@ describe("TodoDetailScreen", () => {
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "전체 적용");
+      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
       await fireEvent.press(screen.getByText("삭제"));
       const destructive = lastButtons(alertSpy).find((b) => b.style === "destructive");
       await act(async () => {
@@ -731,7 +731,7 @@ describe("TodoDetailScreen", () => {
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
 
-      expect(screen.getByLabelText("이 할 일을 반복합니다").props.value).toBe(true);
+      expect(screen.getByLabelText("이 할 일을 반복해요").props.value).toBe(true);
     });
 
     it("하위 할 일이 있는 루트에서는 반복 섹션이 비활성이고 하위 할 일 사유를 먼저 보여 준다", async () => {
@@ -742,8 +742,8 @@ describe("TodoDetailScreen", () => {
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
 
-      expect(screen.getByLabelText("이 할 일을 반복합니다").props.disabled).toBe(true);
-      expect(screen.getByText("하위 할 일이 있는 항목은 반복을 설정할 수 없습니다")).toBeTruthy();
+      expect(screen.getByLabelText("이 할 일을 반복해요").props.disabled).toBe(true);
+      expect(screen.getByText("하위 할 일이 있는 항목은 반복을 설정할 수 없어요")).toBeTruthy();
     });
 
     it("하위 할 일 상세에서는 반복 섹션을 렌더링하지 않는다", async () => {
@@ -755,7 +755,7 @@ describe("TodoDetailScreen", () => {
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
 
-      expect(screen.queryByText("이 할 일을 반복합니다")).toBeNull();
+      expect(screen.queryByText("이 할 일을 반복해요")).toBeNull();
     });
   });
   describe("마감 알림", () => {
@@ -775,13 +775,15 @@ describe("TodoDetailScreen", () => {
       expect(screen.getByLabelText("마감 알림 기본값(30분 전)").props.accessibilityState.selected).toBe(false);
     });
 
-    it("hides the reminder field without dueAt and recurrence", async () => {
+    it("disables the reminder field with a hint without dueAt and recurrence", async () => {
       mockUseTodos.mockReturnValue({ data: [rootTodo({ reminderOffsetMinutes: 60 })] });
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
 
-      expect(screen.queryByText("마감 알림")).toBeNull();
+      expect(screen.getByText("마감 알림")).toBeTruthy();
+      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(true);
+      expect(screen.getByText("마감일시를 정하면 알림을 고를 수 있어요")).toBeTruthy();
     });
 
     it("plain edit passes reminderOffsetMinutes", async () => {
@@ -841,7 +843,7 @@ describe("TodoDetailScreen", () => {
       await fireEvent.press(screen.getByLabelText("마감 알림 정각"));
       await fireEvent.press(screen.getByText("저장"));
       const apply = (alertSpy.mock.calls.at(-1) as [string, string, AlertButton[]])[2].find(
-        (b) => b.text === "전체 적용",
+        (b) => b.text === "이후 일정에 적용",
       );
       await act(async () => {
         await apply?.onPress?.();
@@ -861,8 +863,9 @@ describe("TodoDetailScreen", () => {
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      expect(screen.queryByText("마감 알림")).toBeNull();
-      await fireEvent(screen.getByLabelText("이 할 일을 반복합니다"), "valueChange", true);
+      expect(screen.getByLabelText("마감 알림 하루 전").props.accessibilityState.disabled).toBe(true);
+      await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
+      expect(screen.getByLabelText("마감 알림 하루 전").props.accessibilityState.disabled).toBe(false);
       await fireEvent.press(screen.getByLabelText("마감 알림 하루 전"));
       await fireEvent.press(screen.getByText("저장"));
 

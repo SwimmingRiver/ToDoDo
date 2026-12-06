@@ -30,12 +30,12 @@ describe("getTodoDateValidationError", () => {
   it("같은 날짜라도 startAt 시각이 dueAt 시각보다 늦으면 에러를 반환한다", () => {
     expect(
       getTodoDateValidationError("2026-07-10T18:00:00.000Z", "2026-07-10T09:00:00.000Z"),
-    ).toBe("시작일시는 마감일시보다 늦을 수 없습니다");
+    ).toBe("시작일시는 마감일시보다 늦을 수 없어요");
   });
 
   it("startAt 날짜 자체가 dueAt 날짜보다 미래면 에러를 반환한다", () => {
     expect(
       getTodoDateValidationError("2026-07-11T00:00:00.000Z", "2026-07-10T23:59:00.000Z"),
-    ).toBe("시작일시는 마감일시보다 늦을 수 없습니다");
+    ).toBe("시작일시는 마감일시보다 늦을 수 없어요");
   });
 });

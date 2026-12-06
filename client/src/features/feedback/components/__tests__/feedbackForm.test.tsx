@@ -71,14 +71,14 @@ describe('FeedbackForm 컴포넌트', () => {
     mutationState.isSuccess = true
     render(<FeedbackForm isOpen onClose={vi.fn()} />)
 
-    expect(screen.getByText('감사합니다! 의견이 전달되었습니다.')).toBeInTheDocument()
+    expect(screen.getByText('고마워요! 의견이 잘 전달됐어요.')).toBeInTheDocument()
   })
 
   it('isError가 true면 에러 메시지를 보여준다', () => {
     mutationState.isError = true
     render(<FeedbackForm isOpen onClose={vi.fn()} />)
 
-    expect(screen.getByText('전송에 실패했습니다. 잠시 후 다시 시도해주세요.')).toBeInTheDocument()
+    expect(screen.getByText('보내지 못했어요. 잠시 후 다시 시도해주세요.')).toBeInTheDocument()
   })
 
   it('에러가 TOO_FREQUENT면 과다 전송 안내 문구를 보여준다', () => {
@@ -87,7 +87,7 @@ describe('FeedbackForm 컴포넌트', () => {
     render(<FeedbackForm isOpen onClose={vi.fn()} />)
 
     expect(screen.getByText('잠시 후 다시 보내주세요. 짧은 시간에 너무 많이 보냈어요.')).toBeInTheDocument()
-    expect(screen.queryByText('전송에 실패했습니다. 잠시 후 다시 시도해주세요.')).not.toBeInTheDocument()
+    expect(screen.queryByText('보내지 못했어요. 잠시 후 다시 시도해주세요.')).not.toBeInTheDocument()
   })
 
   it('닫기를 누르면 onClose가 호출되고 입력 상태가 초기화된다', async () => {

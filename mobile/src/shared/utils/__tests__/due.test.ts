@@ -1,5 +1,15 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
-import { DUE_SOON_DAYS, getDaysLeft, getDueBadgeLabel, getDueLabel, getUrgency } from "../due";
+import type { Todo } from "@tododo/core";
+import {
+  DUE_SOON_DAYS,
+  getDaysLeft,
+  getDueBadgeLabel,
+  getDueLabel,
+  getMissedLabel,
+  getUrgency,
+  isPastDateTodo,
+  isTodoMissed,
+} from "../due";
 
 // client/src/shared/utils/__tests__/due.test.ts의 핵심 케이스를 그대로 포팅.
 describe("DUE_SOON_DAYS", () => {
@@ -111,5 +121,82 @@ describe("getDueLabel", () => {
   it("시간 단위는 당일에만 쓴다 (날짜 경계)", () => {
     expect(getDueLabel(at(16, 0, 30), new Date(2026, 5, 15, 23, 30))).toBe("D-1 · 00:30");
     expect(getDueLabel(at(14, 23), new Date(2026, 5, 15, 0, 10))).toBe("1일 초과");
+  });
+});
+
+describe("놓친 일 판정", () => {
+  // 로컬 생성자로 만든 ISO(UTC Z) — 어느 TZ에서도 같은 로컬 날짜를 가리킨다
+  const NOW = new Date(2026, 11, 6, 9, 0);
+  const iso = (d: number, h = 0) => new Date(2026, 11, d, h, 0).toISOString();
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  type T = {
+    status: Todo["status"];
+    startAt: string | null;
+    dueAt: string | null;
+    overdueArchived?: boolean;
+    recurrenceId?: string | null;
+  };
+  const base = (o: Partial<T>): T => ({ status: "todo", startAt: null, dueAt: null, ...o });
+
+  it.each<[string, T, boolean, boolean]>([
+    ["마감 어제 23:00", base({ dueAt: iso(5, 23) }), true, true],
+    ["마감 오늘 00:00", base({ dueAt: iso(6, 0) }), false, false],
+    ["마감 내일", base({ dueAt: iso(7, 12) }), false, false],
+    ["시작만 어제 00:00", base({ startAt: iso(5, 0) }), true, true],
+    ["시작만 오늘 00:00", base({ startAt: iso(6, 0) }), false, false],
+    ["시작 그저께 + 마감 내일", base({ startAt: iso(4, 0), dueAt: iso(7, 12) }), false, false],
+    ["마감 어제 + done", base({ dueAt: iso(5, 23), status: "done" }), true, false],
+    ["마감 어제 + overdueArchived", base({ dueAt: iso(5, 23), overdueArchived: true }), true, false],
+    ["마감 어제 + recurrenceId", base({ dueAt: iso(5, 23), recurrenceId: "r1" }), true, false],
+    ["날짜 없음", base({}), false, false],
+  ])("%s", (_desc, todo, past, missed) => {
+    expect(isPastDateTodo(todo)).toBe(past);
+    expect(isTodoMissed(todo)).toBe(missed);
+  });
+
+  it('getMissedLabel: 마감 어제는 "어제"', () => {
+    expect(getMissedLabel(base({ dueAt: iso(5, 23) }))).toBe("어제");
+  });
+
+  it('getMissedLabel: 시작만 3일 전은 "3일 전"', () => {
+    expect(getMissedLabel(base({ startAt: iso(3, 0) }))).toBe("3일 전");
+  });
+});
+
+describe("DST 경계의 날짜 차이", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('봄 전환(NY 2026-03-08) 다음 날: 어제 마감은 놓친 일이고 "어제"다', () => {
+    const now = new Date(2026, 2, 9, 9, 0);
+    jest.setSystemTime(now);
+    const due = new Date(2026, 2, 8, 23, 0);
+    expect(getDaysLeft(due.toISOString(), now)).toBe(-1);
+    expect(isPastDateTodo({ startAt: null, dueAt: due.toISOString() })).toBe(true);
+    expect(getMissedLabel({ startAt: null, dueAt: due.toISOString() })).toBe("어제");
+  });
+
+  it('봄 전환을 가로지르는 3일 전은 "3일 전"이다', () => {
+    jest.setSystemTime(new Date(2026, 2, 9, 9, 0));
+    const due = new Date(2026, 2, 6, 12, 0);
+    expect(getMissedLabel({ startAt: null, dueAt: due.toISOString() })).toBe("3일 전");
+  });
+
+  it("가을 전환(NY 2026-11-01): 내일은 1, 어제는 -1이다", () => {
+    const now = new Date(2026, 10, 1, 9, 0);
+    expect(getDaysLeft(new Date(2026, 10, 2, 9, 0).toISOString(), now)).toBe(1);
+    expect(getDaysLeft(new Date(2026, 9, 31, 9, 0).toISOString(), now)).toBe(-1);
   });
 });
