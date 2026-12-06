@@ -61,12 +61,13 @@ const App = () => {
           <Header
             onMenuOpen={() => setIsMobileMenuOpen(true)}
             onDeleteAccountClick={() => setIsDeletionOpen(true)}
+            isSidebarOpen={isopen}
+            onSidebarToggle={() => setIsOpen((open) => !open)}
           />
         )}
         <ContentContainer>
           <SNB
             isopen={isopen}
-            setIsOpen={setIsOpen}
             onFeedbackClick={() => setIsFeedbackOpen(true)}
           />
           <Main $bottomInset={isMobile ? BOTTOM_TAB_BAR_HEIGHT : 0}>

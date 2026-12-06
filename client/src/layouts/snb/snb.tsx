@@ -1,7 +1,5 @@
 import {
   Sun,
-  ArrowLeft,
-  ArrowRight,
   ListTodo,
   CalendarDays,
   BarChart3,
@@ -20,18 +18,17 @@ const NAV_ITEMS = [
   { path: "/insights", icon: <BarChart3 size={16} />, label: "인사이트" },
 ];
 
+// 펼침/접기 토글은 헤더(로고 왼쪽)에 있다. 이 컴포넌트는 열림 상태만 받아 그린다.
 const SNB = ({
   isopen,
-  setIsOpen,
   onFeedbackClick,
 }: {
   isopen: boolean;
-  setIsOpen: (isOpen: boolean) => void;
   onFeedbackClick: () => void;
 }) => {
   const isNavActive = useNavItemActive();
   return (
-    <SNBContainer $isopen={isopen}>
+    <SNBContainer id="app-sidebar" $isopen={isopen}>
       <NavGroup>
         {NAV_ITEMS.map(({ path, icon, label }) => {
           const isActive = isNavActive(path);
@@ -54,12 +51,6 @@ const SNB = ({
             </SidebarNavLink>
           );
         })}
-        <SidebarButton
-          onClick={() => setIsOpen(!isopen)}
-          aria-label={isopen ? "사이드바 닫기" : "사이드바 열기"}
-        >
-          {isopen ? <ArrowLeft size={20} /> : <ArrowRight size={20} />}
-        </SidebarButton>
       </NavGroup>
       <FeedbackTrigger
         type="button"
@@ -80,20 +71,18 @@ const SNBContainer = styled.div<{ $isopen: boolean }>`
   display: flex;
   flex-direction: column;
   height: 100%;
-  width: ${({ $isopen }) => ($isopen ? "200px" : "40px")};
+  /* 접힘 폭 36px = 아이콘(36px) 한 줄. 가운데(18px)가 펼침 상태 아이콘 열·헤더 햄버거와 같은 세로줄에 온다. */
+  width: ${({ $isopen }) => ($isopen ? "200px" : "36px")};
   background-color: ${colors.background.secondary};
   border-right: 1px solid ${colors.border.tertiary};
   transition: all 0.3s ease;
-  transform: translateX(${({ $isopen }) => ($isopen ? "0" : "-10%")});
 
   ${media.tablet} {
     display: none;
   }
 `;
 
-// 펼침/접기 버튼의 기준. 메뉴 개수가 바뀌어도 버튼이 마지막 메뉴 바로 아래에 오게 한다.
 const NavGroup = styled.div`
-  position: relative;
   display: flex;
   flex-direction: column;
 `;
@@ -182,23 +171,6 @@ const SidebarNavLink = styled(Link)<{ $isopen: boolean }>`
     &:hover ${IconWrapper} {
       background-color: color-mix(in srgb, ${colors.brand.strong} 12%, ${colors.brand.tint});
     }
-  }
-`;
-
-const SidebarButton = styled.button`
-  cursor: pointer;
-  border-radius: 100%;
-  position: absolute;
-  top: calc(100% + 24px);
-  right: -20px;
-  width: 40px;
-  height: 40px;
-  border: 1px solid ${colors.border.tertiary};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  &:hover {
-    background-color: ${colors.border.tertiary};
   }
 `;
 
