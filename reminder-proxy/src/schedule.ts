@@ -22,6 +22,9 @@ export interface ReminderTodo {
   archived: boolean;
   dueAt: string | null;
   reminderOffsetMinutes: unknown;
+  /** 알림 상황 문구의 기간 계산용. 문자열이 아니면 null. */
+  startAt: string | null;
+  createdAt: string | null;
 }
 
 export interface ScheduleEntry {

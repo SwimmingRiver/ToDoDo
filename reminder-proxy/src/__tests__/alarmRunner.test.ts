@@ -17,6 +17,8 @@ const todo = (overrides: Partial<ReminderTodo> = {}): ReminderTodo => ({
   archived: false,
   dueAt: iso(60 * MIN),
   reminderOffsetMinutes: undefined,
+  startAt: null,
+  createdAt: null,
   ...overrides,
 });
 

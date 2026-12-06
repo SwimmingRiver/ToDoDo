@@ -1,4 +1,5 @@
 import type { ReminderTodo } from "./schedule";
+import type { ChildProgress } from "@tododo/core/dist/reminders/index.js";
 
 export type FirestoreValue = {
   stringValue?: string;
@@ -48,6 +49,8 @@ export const toReminderTodo = (id: string, fields: Record<string, FirestoreValue
     archived: data.archived === true,
     dueAt: typeof data.dueAt === "string" ? data.dueAt : null,
     reminderOffsetMinutes: data.reminderOffsetMinutes,
+    startAt: typeof data.startAt === "string" ? data.startAt : null,
+    createdAt: typeof data.createdAt === "string" ? data.createdAt : null,
   };
 };
 
@@ -108,6 +111,35 @@ export class FirestoreClient {
     return rows
       .filter((row): row is { document: FirestoreDocument } => !!row.document)
       .map(({ document }) => toReminderTodo(docId(document.name), document.fields ?? {}));
+  }
+
+  /**
+   * 하위 할 일 진행도(알림 상황 문구용). 보관된 하위 할 일도 센다 — 보관은 주로 완료된 일이라
+   * 빼면 실제보다 덜 끝난 것으로 보인다. 등호 필터 2개라 복합 색인이 필요 없다.
+   */
+  async getChildProgress(uid: string, parentId: string): Promise<ChildProgress> {
+    const res = await this.request(":runQuery", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: "todos" }],
+          where: {
+            compositeFilter: {
+              op: "AND",
+              filters: [
+                fieldFilter("userId", "EQUAL", { stringValue: uid }),
+                fieldFilter("parentId", "EQUAL", { stringValue: parentId }),
+              ],
+            },
+          },
+        },
+      }),
+    });
+    if (!res.ok) throw new FirestoreError(res.status, ":runQuery");
+    const rows = (await res.json()) as { document?: FirestoreDocument }[];
+    const statuses = rows.flatMap(({ document }) => (document ? [decodeFields(document.fields ?? {}).status] : []));
+    return { total: statuses.length, done: statuses.filter((s) => s === "done").length };
   }
 
   async getTodo(uid: string, todoId: string): Promise<ReminderTodo | null> {
