@@ -19,6 +19,9 @@ export const Container = styled.main`
   }
 `;
 
+/* 정확한 세로 가운데는 눈에 아래로 처져 보인다(무거운 버튼이 아래쪽에 몰려 있어 더 그렇다).
+   아래 여백을 더해 덩어리를 화면 높이의 약 5%만큼 올려 시각적 중심을 45% 근처에 둔다.
+   화면이 낮으면 이 여백 때문에 스크롤이 생기므로 높이가 넉넉할 때만 적용한다. */
 export const Content = styled.div`
   display: flex;
   flex-direction: column;
@@ -26,6 +29,10 @@ export const Content = styled.div`
   width: 100%;
   max-width: 360px;
   text-align: center;
+
+  @media (min-height: 700px) {
+    margin-bottom: 10vh;
+  }
 `;
 
 // eslint-disable-next-line no-restricted-syntax -- 도도 그림의 흰 날개(#FDFDFD)와 같은 순백이어야 얼굴·날개가 한 색으로 보인다
