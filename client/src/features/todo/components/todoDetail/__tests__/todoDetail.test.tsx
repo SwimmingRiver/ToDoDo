@@ -233,8 +233,8 @@ describe('반복 회차 수정 시 시리즈 종료 조건', () => {
     expect(await screen.findByText('반복 일정 수정')).toBeInTheDocument()
     // 시리즈 수정은 이 회차와 이후 회차에만 적용된다(core editRecurringSeries 계약과 같은 안내).
     expect(
-      screen.getByText('이 변경은 이 일정과 이후 일정에 적용됩니다.', { exact: false }),
-    ).toHaveTextContent('이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 유지됩니다.')
+      screen.getByText('이 변경은 이 일정과 이후 일정에 적용돼요.', { exact: false }),
+    ).toHaveTextContent('이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 둬요.')
     await user.click(screen.getByText('이후 일정에 적용'))
 
     expect(mockState.editRecurringSeries).toHaveBeenCalledTimes(1)
@@ -269,7 +269,7 @@ describe('반복 회차 수정 시 시리즈 종료 조건', () => {
     })
     renderDetail()
 
-    expect(screen.getByText('계속 반복됩니다')).toBeInTheDocument()
+    expect(screen.getByText('계속 반복돼요')).toBeInTheDocument()
   })
 
   it('비반복 할 일을 반복으로 전환하면 dueAt이 있어도 무기한으로 시작한다 (종료는 폼 값에서 온다)', async () => {
@@ -278,7 +278,7 @@ describe('반복 회차 수정 시 시리즈 종료 조건', () => {
     mockState.todo = makeTodo({ startAt: occurrenceIso(1), dueAt })
     renderDetail()
 
-    await user.click(screen.getByLabelText('이 할 일을 반복합니다'))
+    await user.click(screen.getByLabelText('이 할 일을 반복해요'))
     fireEvent.submit(screen.getByPlaceholderText('할 일 제목').closest('form')!)
 
     await waitFor(() => expect(mockState.createRecurringTodo).toHaveBeenCalledTimes(1))
@@ -306,10 +306,10 @@ describe('반복 종료 컨트롤과 마감일시 숨김', () => {
     renderDetail()
     expect(dueAtInput()).not.toBeNull()
 
-    await user.click(screen.getByLabelText('이 할 일을 반복합니다'))
+    await user.click(screen.getByLabelText('이 할 일을 반복해요'))
     expect(dueAtInput()).toBeNull()
 
-    await user.click(screen.getByLabelText('이 할 일을 반복합니다'))
+    await user.click(screen.getByLabelText('이 할 일을 반복해요'))
     expect(dueAtInput()).not.toBeNull()
   })
 

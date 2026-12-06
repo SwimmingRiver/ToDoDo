@@ -96,16 +96,16 @@ describe("FeedbackAdminPage", () => {
   it("목록이 비면 안내 문구를 표시한다", async () => {
     m.listFeedback.mockResolvedValue({ items: [], nextCursor: null });
     renderPage();
-    expect(await screen.findByText("의견이 없습니다")).toBeTruthy();
+    expect(await screen.findByText("의견이 없어요")).toBeTruthy();
   });
 
   it("목록 조회가 실패하면 오류 안내를 표시하고 빈 목록 문구는 숨긴다", async () => {
     m.listFeedback.mockRejectedValue(new Error("permission-denied"));
     renderPage();
     expect(
-      await screen.findByText("의견을 불러오지 못했습니다. 다시 로그인하거나 잠시 후 새로고침해 주세요."),
+      await screen.findByText("의견을 불러오지 못했어요. 다시 로그인하거나 잠시 후 새로고침해 주세요."),
     ).toBeTruthy();
-    expect(screen.queryByText("의견이 없습니다")).toBeNull();
+    expect(screen.queryByText("의견이 없어요")).toBeNull();
   });
 
   it("상태 변경이 실패하면 항목 아래에 안내를 표시하고 다음 시도 때 지운다", async () => {
@@ -113,16 +113,16 @@ describe("FeedbackAdminPage", () => {
     renderPage();
     await screen.findByText("새 내용입니다");
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "planned" } });
-    expect(await screen.findByText("상태를 바꾸지 못했습니다")).toBeTruthy();
+    expect(await screen.findByText("상태를 바꾸지 못했어요")).toBeTruthy();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "done" } });
-    await waitFor(() => expect(screen.queryByText("상태를 바꾸지 못했습니다")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("상태를 바꾸지 못했어요")).toBeNull());
   });
 
   it("처음 불러오는 동안 불러오는 중 문구를 표시한다", async () => {
     m.listFeedback.mockReturnValue(new Promise(() => {}));
     renderPage();
     expect(await screen.findByText("불러오는 중…")).toBeTruthy();
-    expect(screen.queryByText("의견이 없습니다")).toBeNull();
+    expect(screen.queryByText("의견이 없어요")).toBeNull();
   });
 
   it("다음 페이지가 있으면 더 보기 버튼으로 이어서 불러온다", async () => {

@@ -33,11 +33,11 @@ describe('Toast 컴포넌트', () => {
   it('토스트 메시지가 표시되어야 한다', () => {
     render(
       <Toast
-        toasts={[makeToast({ title: '성공', message: '할 일이 저장되었습니다' })]}
+        toasts={[makeToast({ title: '성공', message: '할 일이 저장됐어요' })]}
         onClose={vi.fn()}
       />,
     )
-    expect(screen.getByText('할 일이 저장되었습니다')).toBeInTheDocument()
+    expect(screen.getByText('할 일이 저장됐어요')).toBeInTheDocument()
   })
 
   it('메시지가 없으면 제목만 표시되어야 한다', () => {

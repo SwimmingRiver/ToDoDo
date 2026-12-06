@@ -21,11 +21,11 @@ export const SearchEmptyState = ({
   return (
     <EmptyState
       icon={SearchX}
-      title="검색 결과가 없습니다"
+      title="검색 결과가 없어요"
       description={
         trimmed
-          ? `"${trimmed}"에 대한 결과를 찾을 수 없습니다`
-          : "조건에 맞는 할 일이 없습니다"
+          ? `"${trimmed}"에 대한 결과를 찾을 수 없어요`
+          : "조건에 맞는 할 일이 없어요"
       }
       {...(onCancelSearch
         ? { actionLabel, onAction: onCancelSearch }

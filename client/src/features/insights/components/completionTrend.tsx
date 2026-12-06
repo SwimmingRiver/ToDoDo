@@ -22,7 +22,7 @@ const CompletionTrend = ({ buckets, title }: CompletionTrendProps) => {
     <Card>
       <Title>{title}</Title>
       {isEmpty ? (
-        <EmptyState icon={BarChart3} title="이 기간에 기록이 없습니다" description="할 일을 완료하면 여기에 추이가 쌓입니다" />
+        <EmptyState icon={BarChart3} title="이 기간에 기록이 없어요" description="할 일을 완료하면 여기에 추이가 쌓여요" />
       ) : (
         <ChartArea ref={ref}>
           <BarChart points={points} width={width} ariaLabel={`${title}, 최대 ${max}건`} formatTitle={formatBarTitle} />

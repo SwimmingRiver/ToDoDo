@@ -45,10 +45,10 @@ const FeedbackAdminPage = () => {
           ))}
         </FilterBar>
         {isError && (
-          <EmptyText role="alert">의견을 불러오지 못했습니다. 다시 로그인하거나 잠시 후 새로고침해 주세요.</EmptyText>
+          <EmptyText role="alert">의견을 불러오지 못했어요. 다시 로그인하거나 잠시 후 새로고침해 주세요.</EmptyText>
         )}
         {isPending && !isError && <EmptyText>불러오는 중…</EmptyText>}
-        {data && visible.length === 0 && <EmptyText>의견이 없습니다</EmptyText>}
+        {data && visible.length === 0 && <EmptyText>의견이 없어요</EmptyText>}
         {visible.map((item) => (
           <FeedbackAdminItem key={item.id} item={item} />
         ))}

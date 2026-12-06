@@ -45,11 +45,11 @@ const ChildTodoCard = memo(({
     deleteTodo.mutate(todo.id, {
       onSuccess: () => {
         setIsDeleteOpen(false);
-        toast.success("삭제 완료", `"${todo.title}" 할 일이 삭제되었습니다`);
+        toast.success("삭제 완료", `"${todo.title}" 할 일이 삭제됐어요`);
       },
       onError: () => {
         setIsDeleteOpen(false);
-        toast.error("삭제 실패", "할 일 삭제 중 오류가 발생했습니다");
+        toast.error("삭제 실패", "할 일 삭제 중 오류가 생겼어요");
       },
     });
   };
@@ -59,9 +59,9 @@ const ChildTodoCard = memo(({
       { ...todo, status: newStatus },
       {
         onSuccess: () =>
-          toast.success("상태 변경", `"${todo.title}" 상태가 변경되었습니다`),
+          toast.success("상태 변경", `"${todo.title}" 상태가 변경됐어요`),
         onError: () =>
-          toast.error("변경 실패", "상태 변경 중 오류가 발생했습니다"),
+          toast.error("변경 실패", "상태 변경 중 오류가 생겼어요"),
       }
     );
     setIsStatusOpen(false);
@@ -72,7 +72,7 @@ const ChildTodoCard = memo(({
       <ConfirmModal
         isOpen={isDeleteOpen}
         title="할 일 삭제"
-        message={`"${todo.title}"을(를) 삭제하시겠습니까?`}
+        message={`"${todo.title}"을(를) 삭제할까요?`}
         confirmText="삭제"
         cancelText="취소"
         onConfirm={handleDelete}

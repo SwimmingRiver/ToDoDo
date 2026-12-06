@@ -47,7 +47,7 @@ const GuestTodayPage = () => {
         {!hasTodos && (
           <EmptyState
             icon={Sun}
-            title="체험할 할 일이 없습니다"
+            title="체험할 할 일이 없어요"
             description="위 입력창에 새 할 일을 추가해보세요"
           />
         )}

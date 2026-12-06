@@ -11,13 +11,13 @@ import { isAutoRenewingStore } from "@tododo/core/dist/entitlement/index.js";
 import { deleteAccount, type AccountDeletionStep } from "../api/deleteAccount";
 import { warmUpPopupResolver } from "@/features/auth/api/warmUpPopup";
 
-const BASE_MESSAGE = "할 일·설정·구글 캘린더 연동이 모두 삭제되며 복구할 수 없습니다.";
-const SUBSCRIPTION_NOTICE = "구독이 즉시 해지되고 남은 기간은 사라집니다. 결제 14일 이내라면 환불을 요청할 수 있습니다.";
+const BASE_MESSAGE = "할 일·설정·구글 캘린더 연동이 모두 삭제되고 복구할 수 없어요.";
+const SUBSCRIPTION_NOTICE = "구독이 즉시 해지되고 남은 기간은 사라져요. 결제 14일 이내라면 환불을 요청할 수 있어요.";
 // Apple은 서버가 해지할 수 없어 경고하고, Google은 서버가 탈퇴 때 함께 해지하므로 안내만 한다(스펙 7절).
 const APPLE_WARNING = "App Store 구독은 탈퇴해도 해지되지 않고 Apple을 통해 계속 결제돼요. 먼저 구독을 해지해 주세요.";
 const GOOGLE_NOTICE = "Google Play 구독은 탈퇴하면 함께 해지돼요.";
 const APPLE_REAUTH_NOTICE = "Apple 계정 확인 창이 한 번 더 열려요.";
-const FAILURE_MESSAGE = "일부만 처리되었습니다. 다시 시도해 주세요.";
+const FAILURE_MESSAGE = "일부만 처리됐어요. 다시 시도해 주세요.";
 // Apple 단계는 맨 앞이라 여기서 실패하면 아무것도 지우지 않았다.
 const APPLE_FAILURE_MESSAGE = "Apple 확인에 실패해 아무것도 삭제되지 않았어요. 다시 시도해 주세요.";
 const APPLE_POPUP_BLOCKED_MESSAGE = "Apple 확인 창이 열리지 않았어요. 아무것도 삭제되지 않았으니 한 번 더 눌러 주세요.";
@@ -96,7 +96,7 @@ const AccountDeletionDialog = ({ onClose }: AccountDeletionDialogProps) => {
     }
     queryClient.clear();
     navigate("/", { replace: true });
-    toast.success("탈퇴가 완료되었습니다");
+    toast.success("탈퇴가 완료됐어요");
   };
 
   const message = [

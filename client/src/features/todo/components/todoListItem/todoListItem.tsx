@@ -39,10 +39,10 @@ const TodoListItem = memo(({
   const handleDelete = () => {
     deleteTodo.mutate(todo.id, {
       onSuccess: () => {
-        toast.success("삭제 완료", `"${todo.title}" 할 일이 삭제되었습니다`);
+        toast.success("삭제 완료", `"${todo.title}" 할 일이 삭제됐어요`);
       },
       onError: () => {
-        toast.error("삭제 실패", "할 일 삭제 중 오류가 발생했습니다");
+        toast.error("삭제 실패", "할 일 삭제 중 오류가 생겼어요");
       },
     });
     setIsDeleteModalOpen(false);
@@ -64,7 +64,7 @@ const TodoListItem = memo(({
     }, {
       onSuccess: () => {
         if (newStatus === "done") {
-          toast.success("완료!", `"${todo.title}" 할 일을 완료했습니다`);
+          toast.success("완료!", `"${todo.title}" 할 일을 완료했어요`);
         } else {
           toast.info("상태 변경", `"${todo.title}" → ${getStatusLabel(newStatus)}`);
         }
@@ -83,7 +83,7 @@ const TodoListItem = memo(({
       <ConfirmModal
         isOpen={isDeleteModalOpen}
         title="할 일 삭제"
-        message={`"${todo.title}"을(를) 삭제하시겠습니까?`}
+        message={`"${todo.title}"을(를) 삭제할까요?`}
         confirmText="삭제"
         cancelText="취소"
         onConfirm={handleDelete}

@@ -57,9 +57,9 @@ const RecurrenceFields = ({
   const rangeText =
     value?.endType === "untilDate"
       ? value.endDate
-        ? `${value.endDate}까지 반복됩니다`
+        ? `${value.endDate}까지 반복돼요`
         : null
-      : "계속 반복됩니다";
+      : "계속 반복돼요";
 
   // 종료일 선택 하한 = 시작일시의 로컬 날짜(검증과 같은 기준, UTC 문자열 자르기 금지).
   const startDateKey =
@@ -112,7 +112,7 @@ const RecurrenceFields = ({
           onChange={handleToggle}
           aria-describedby={disabled ? hintId : undefined}
         />
-        이 할 일을 반복합니다
+        이 할 일을 반복해요
       </CheckboxLabel>
 
       {disabled && (
@@ -120,8 +120,8 @@ const RecurrenceFields = ({
           <Info size={14} aria-hidden="true" />
           <span>
             {disabledReason === "hasChildren"
-              ? "하위 할 일이 있는 항목은 반복을 설정할 수 없습니다"
-              : "반복 설정은 시작일시를 입력해야 사용할 수 있습니다"}
+              ? "하위 할 일이 있는 항목은 반복을 설정할 수 없어요"
+              : "반복은 시작일시를 입력해야 설정할 수 있어요"}
           </span>
         </DisabledHint>
       )}
@@ -150,11 +150,11 @@ const RecurrenceFields = ({
                 <MonthlyInfo>
                   <InfoLine>
                     <Info size={14} aria-hidden="true" />
-                    <span>매월 {startDay}일에 반복됩니다 (시작일시 기준)</span>
+                    <span>매월 {startDay}일에 반복돼요 (시작일시 기준)</span>
                   </InfoLine>
                   {startDay >= 29 && (
                     <MonthlySubCaption>
-                      31일이 없는 달은 해당 월 마지막 날에 생성됩니다
+                      31일이 없는 달은 그달 마지막 날에 만들어져요
                     </MonthlySubCaption>
                   )}
                 </MonthlyInfo>

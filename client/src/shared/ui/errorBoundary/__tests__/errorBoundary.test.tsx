@@ -47,7 +47,7 @@ describe('ErrorBoundary 컴포넌트', () => {
       </ErrorBoundary>,
     )
 
-    expect(screen.getByText('문제가 발생했습니다')).toBeInTheDocument()
+    expect(screen.getByText('문제가 생겼어요')).toBeInTheDocument()
     expect(screen.queryByText('정상 화면')).not.toBeInTheDocument()
   })
 

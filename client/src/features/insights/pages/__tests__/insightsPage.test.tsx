@@ -66,7 +66,7 @@ describe("InsightsPage", () => {
     expect(screen.getByText("이번 달 완료율")).toBeInTheDocument();
     expect(screen.getByText("이번 달 완료한 할 일의 우선순위 분포")).toBeInTheDocument();
     expect(screen.getByText(/완료 추이/)).toBeInTheDocument();
-    expect(screen.queryByText("완료 통계는 프리미엄 기능입니다")).not.toBeInTheDocument();
+    expect(screen.queryByText("완료 통계는 프리미엄 기능이에요")).not.toBeInTheDocument();
   });
 
   it("프리미엄이 아니면 잠금 안내만 보여주고 통계 콘텐츠는 렌더링하지 않는다", async () => {
@@ -75,7 +75,7 @@ describe("InsightsPage", () => {
 
     render(<InsightsPage />);
 
-    expect(screen.getByText("완료 통계는 프리미엄 기능입니다")).toBeInTheDocument();
+    expect(screen.getByText("완료 통계는 프리미엄 기능이에요")).toBeInTheDocument();
     expect(screen.queryByText("이번 달 완료율")).not.toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe("InsightsPage", () => {
 
     render(<InsightsPage />);
 
-    expect(screen.getByText("통계를 불러오지 못했습니다")).toBeInTheDocument();
+    expect(screen.getByText("통계를 불러오지 못했어요")).toBeInTheDocument();
     expect(screen.queryByText("이번 달 완료율")).not.toBeInTheDocument();
   });
 

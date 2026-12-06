@@ -190,7 +190,7 @@ describe('todoApi', () => {
             dueAt: '2026-07-10T09:00:00.000Z',
           }),
         ),
-      ).rejects.toThrow('시작일시는 마감일시보다 늦을 수 없습니다')
+      ).rejects.toThrow('시작일시는 마감일시보다 늦을 수 없어요')
 
       expect(addDoc).not.toHaveBeenCalled()
     })

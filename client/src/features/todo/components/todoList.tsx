@@ -197,6 +197,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         isOpen={isOpen}
         setIsOpen={setIsOpen}
         disabled={isAddSubmitting}
+        submitLabel="추가"
         children={
           <TodoForm
             onClose={() => setIsOpen(false)}
@@ -221,10 +222,10 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         title="프로젝트 삭제"
         message={
           deleteTargetTodo?.recurrenceId
-            ? `"${deleteTargetTodo?.title ?? ""}"은(는) 반복 일정입니다.\n\n삭제하면 이 반복 시리즈의 모든 일정이 함께 삭제됩니다.`
+            ? `"${deleteTargetTodo?.title ?? ""}"은(는) 반복 일정이에요.\n\n삭제하면 이 반복의 모든 일정이 함께 삭제돼요.`
             : deleteTargetChildCount > 0
-              ? `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제하시겠습니까?\n\n하위 할 일 ${deleteTargetChildCount}개도 함께 삭제되며, 되돌릴 수 없습니다.`
-              : `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제하시겠습니까?\n\n삭제하면 되돌릴 수 없습니다.`
+              ? `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제할까요?\n\n하위 할 일 ${deleteTargetChildCount}개도 함께 삭제되고, 되돌릴 수 없어요.`
+              : `"${deleteTargetTodo?.title ?? ""}"을(를) 삭제할까요?\n\n삭제하면 되돌릴 수 없어요.`
         }
         confirmText="삭제"
         cancelText="취소"
@@ -233,13 +234,13 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
             const title = deleteTargetTodo?.title ?? "";
             if (deleteTargetTodo?.recurrenceId) {
               deleteRecurringSeries.mutate(deleteTargetTodo.recurrenceId, {
-                onSuccess: () => toast.success("삭제 완료", `"${title}" 반복 일정이 모두 삭제되었습니다`),
-                onError: () => toast.error("삭제 실패", "삭제 중 오류가 발생했습니다"),
+                onSuccess: () => toast.success("삭제 완료", `"${title}" 반복 일정이 모두 삭제됐어요`),
+                onError: () => toast.error("삭제 실패", "삭제 중 오류가 생겼어요"),
               });
             } else {
               deleteTodo.mutate(deleteTargetId, {
-                onSuccess: () => toast.success("삭제 완료", `"${title}" 프로젝트가 삭제되었습니다`),
-                onError: () => toast.error("삭제 실패", "삭제 중 오류가 발생했습니다"),
+                onSuccess: () => toast.success("삭제 완료", `"${title}" 프로젝트가 삭제됐어요`),
+                onError: () => toast.error("삭제 실패", "삭제 중 오류가 생겼어요"),
               });
             }
           }
@@ -251,6 +252,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         isOpen={isAddChildOpen}
         setIsOpen={setIsAddChildOpen}
         disabled={isAddChildSubmitting}
+        submitLabel="추가"
         children={
           <TodoForm
             parentId={parentTodoId ?? undefined}
@@ -299,7 +301,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         ) : projectCards.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
-            title="할 일이 없습니다"
+            title="할 일이 없어요"
             description="새로운 할 일을 추가하고 생산적인 하루를 시작해보세요!"
             actionLabel="새 할일 추가"
             actionIcon={Plus}

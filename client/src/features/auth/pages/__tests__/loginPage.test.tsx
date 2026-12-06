@@ -129,14 +129,14 @@ describe('LoginPage 컴포넌트', () => {
       fireEvent.click(screen.getByText('Apple로 로그인'))
       await waitFor(() => expect(signInWithApple).toHaveBeenCalled())
       await waitFor(() => expect(screen.getByText('Apple로 로그인')).not.toBeDisabled())
-      expect(screen.queryByText(/오류가 발생했습니다|이미 다른 방법/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/못했어요|이미 다른 방법/)).not.toBeInTheDocument()
     })
 
     it('그 밖의 실패는 기존 오류 문구를 보여준다', async () => {
       vi.mocked(signInWithApple).mockRejectedValue({ code: 'auth/network-request-failed' })
       renderLogin()
       fireEvent.click(screen.getByText('Apple로 로그인'))
-      expect(await screen.findByText('로그인 중 오류가 발생했습니다. 다시 시도해주세요.')).toBeInTheDocument()
+      expect(await screen.findByText('로그인하지 못했어요. 다시 시도해주세요.')).toBeInTheDocument()
     })
   })
 

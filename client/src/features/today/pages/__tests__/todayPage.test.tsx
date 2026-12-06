@@ -121,7 +121,7 @@ describe('TodayPage 컴포넌트', () => {
     renderPage()
 
     expect(screen.getByText('로딩 스켈레톤')).toBeInTheDocument()
-    expect(screen.queryByText('오늘 할 일이 없습니다')).not.toBeInTheDocument()
+    expect(screen.queryByText('오늘 할 일이 없어요')).not.toBeInTheDocument()
   })
 
   it('에러 상태이면 에러 안내와 다시 시도 버튼을 표시해야 한다', () => {
@@ -131,7 +131,7 @@ describe('TodayPage 컴포넌트', () => {
 
     renderPage()
 
-    expect(screen.getByText('할 일을 불러오지 못했습니다')).toBeInTheDocument()
+    expect(screen.getByText('할 일을 불러오지 못했어요')).toBeInTheDocument()
     expect(screen.getByText('다시 시도')).toBeInTheDocument()
   })
 
@@ -151,7 +151,7 @@ describe('TodayPage 컴포넌트', () => {
 
     renderPage()
 
-    expect(screen.getByText('오늘 할 일이 없습니다')).toBeInTheDocument()
+    expect(screen.getByText('오늘 할 일이 없어요')).toBeInTheDocument()
   })
 
   it('할 일이 없을 때 EmptyState 자체에는 더 이상 액션 버튼이 없어야 한다', () => {
@@ -413,7 +413,7 @@ describe('TodayPage 컴포넌트', () => {
       }),
     )
     renderPage()
-    expect(screen.queryByText('오늘 할 일이 없습니다')).not.toBeInTheDocument()
+    expect(screen.queryByText('오늘 할 일이 없어요')).not.toBeInTheDocument()
     expect(screen.getByText('놓친 것')).toBeInTheDocument()
   })
 

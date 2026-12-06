@@ -143,7 +143,7 @@ describe('TodoList', () => {
     const { onDelete } = projectCardCalls[projectCardCalls.length - 1] as { onDelete: (id: string) => void }
     act(() => onDelete('todo-b'))
 
-    expect(await screen.findByText(/하위 할 일 2개도 함께 삭제되며, 되돌릴 수 없습니다/)).toBeInTheDocument()
+    expect(await screen.findByText(/하위 할 일 2개도 함께 삭제되고, 되돌릴 수 없어요/)).toBeInTheDocument()
   })
 
   it('한 프로젝트를 펼쳐도 다른 프로젝트의 data prop 참조는 바뀌지 않아야 한다 (memo가 실제로 걸러내려면 필요)', () => {
@@ -268,7 +268,7 @@ describe('TodoList', () => {
       renderTodoList(searchTodos())
 
       await user.type(screen.getByPlaceholderText('할 일 검색...'), '없는검색어')
-      expect(await screen.findByText('검색 결과가 없습니다', undefined, SEARCH_APPLIED)).toBeInTheDocument()
+      expect(await screen.findByText('검색 결과가 없어요', undefined, SEARCH_APPLIED)).toBeInTheDocument()
     })
 
     it('직접 펼친 카드 A는 검색을 지운 뒤에도 펼쳐져 있고, 검색으로 자동 펼쳐진 카드 B는 접힌다', async () => {
@@ -323,7 +323,7 @@ describe('TodoList', () => {
 
       const input = screen.getByPlaceholderText('할 일 검색...')
       await user.type(input, '없는검색어')
-      const emptyTitle = await screen.findByText('검색 결과가 없습니다', undefined, SEARCH_APPLIED)
+      const emptyTitle = await screen.findByText('검색 결과가 없어요', undefined, SEARCH_APPLIED)
       // 검색칸 자체의 "검색 취소"가 아니라 빈 상태 안의 버튼을 누른다
       const emptyState = emptyTitle.parentElement as HTMLElement
       await user.click(within(emptyState).getByRole('button', { name: '검색 취소' }))
@@ -333,7 +333,7 @@ describe('TodoList', () => {
         await new Promise((resolve) => setTimeout(resolve, 600))
       })
       expect(screen.getByPlaceholderText('할 일 검색...')).toHaveValue('')
-      expect(screen.queryByText('검색 결과가 없습니다')).not.toBeInTheDocument()
+      expect(screen.queryByText('검색 결과가 없어요')).not.toBeInTheDocument()
       expect(document.body.textContent).not.toContain('검색 결과')
       expect(lastRenderedIds(3)).toEqual(['todo-a', 'todo-b', 'todo-c'])
     })
@@ -410,12 +410,12 @@ describe('TodoList', () => {
       renderTodoList(chipTodos())
 
       await user.click(screen.getByRole('button', { name: '낮음' }))
-      const emptyTitle = await screen.findByText('검색 결과가 없습니다')
+      const emptyTitle = await screen.findByText('검색 결과가 없어요')
       const emptyState = emptyTitle.parentElement as HTMLElement
       await user.click(within(emptyState).getByRole('button', { name: '필터 해제' }))
       await wait(400)
 
-      expect(screen.queryByText('검색 결과가 없습니다')).not.toBeInTheDocument()
+      expect(screen.queryByText('검색 결과가 없어요')).not.toBeInTheDocument()
       expect(document.body.textContent).not.toContain('검색 결과')
       expect(lastRenderedIds(2)).toEqual(['todo-a', 'todo-b'])
     })
@@ -435,7 +435,7 @@ describe('TodoList', () => {
         </QueryClientProvider>,
       )
 
-      const emptyTitle = await screen.findByText('검색 결과가 없습니다')
+      const emptyTitle = await screen.findByText('검색 결과가 없어요')
       const emptyState = emptyTitle.parentElement as HTMLElement
       await user.click(within(emptyState).getByRole('button', { name: '필터 해제' }))
 
