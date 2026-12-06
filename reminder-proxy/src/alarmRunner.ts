@@ -28,6 +28,27 @@ export const REFRESH_RETRY_MS = 5_000;
 export const ALARM_RETRY_MS = 60_000;
 
 /**
+ * 하위 할 일 조회 제한 시간. 예약은 차례로 처리되므로 이 조회가 멈추면 같은 실행의 뒤 알림까지
+ * 늦어진다. 넘기면 진행도 없이 문구를 정한다(문구 한 줄보다 알림이 제때 가는 게 중요하다).
+ */
+export const CHILD_PROGRESS_TIMEOUT_MS = 2_000;
+
+const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${ms}ms 초과`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+
+/**
  * Firestore에서 창 안의 할 일과 기본값을 읽어 예약표를 통째로 교체한다.
  *
  * pending은 조회 "전에" 내린다. DO 입력 게이트는 await 동안 다른 RPC를 들여보내므로,
@@ -79,14 +100,17 @@ export const refreshSchedule = async (
  */
 const composeBody = async (deps: AlarmDeps, entry: ScheduleEntry, todo: ReminderTodo): Promise<string> => {
   let children: ChildProgress | null = null;
-  try {
-    children = await deps.firestore.getChildProgress(deps.uid, entry.todoId);
-  } catch (error) {
-    console.error(`하위 할 일 조회 실패, 진행도 없이 문구 결정 (todo ${entry.todoId}):`, error);
+  if (todo.parentId === null) {
+    try {
+      children = await withTimeout(deps.firestore.getChildProgress(deps.uid, entry.todoId), CHILD_PROGRESS_TIMEOUT_MS);
+    } catch (error) {
+      console.error(`하위 할 일 조회 실패, 진행도 없이 문구 결정 (todo ${entry.todoId}):`, error);
+    }
   }
   const { situation, days } = classifyReminderSituation({
     status: todo.status,
     dueAt: entry.dueAt,
+    fireAt: entry.fireAt,
     startAt: todo.startAt,
     createdAt: todo.createdAt,
     children,

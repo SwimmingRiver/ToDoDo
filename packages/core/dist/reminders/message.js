@@ -26,13 +26,17 @@ const EXCLUDED_LINES_BY_OFFSET = {
     1440: ["{days}일 동안 함께한 일이에요. 오늘 끝내 봐요!"],
 };
 const DAY_MS = 24 * 60 * 60000;
-/** 시작(없으면 생성)부터 마감까지 일수. 날짜를 모르거나 시작이 마감보다 뒤면 null. ms 차이라 타임존과 무관하다. */
+/**
+ * 시작(없거나 빈 값이면 생성)부터 알림 시각까지 지난 일수. 문구가 "N일 동안 시간이 있었는데"라
+ * 마감이 아니라 알림 시각까지 잰다. 날짜를 모르거나 시작이 알림·마감보다 뒤면 null.
+ * ms 차이라 타임존과 무관하다.
+ */
 const taskDays = (input) => {
-    const from = Date.parse(input.startAt ?? input.createdAt ?? "");
+    const from = Date.parse(input.startAt || input.createdAt || "");
     const due = Date.parse(input.dueAt);
-    if (Number.isNaN(from) || Number.isNaN(due) || due < from)
+    if (Number.isNaN(from) || Number.isNaN(due) || due < from || input.fireAt < from)
         return null;
-    return Math.floor((due - from) / DAY_MS);
+    return Math.floor((Math.min(input.fireAt, due) - from) / DAY_MS);
 };
 export const classifyReminderSituation = (input) => {
     const days = taskDays(input);
@@ -56,12 +60,16 @@ const hash = (seed) => {
     }
     return h >>> 0;
 };
+/** 후보 중 하나를 seed로 고른다. 후보가 없으면 null — 문구 한 줄 때문에 알림이 실패하면 안 된다. */
+export const pickReminderLine = (lines, seed) => lines.length === 0 ? null : lines[hash(seed) % lines.length];
 export const buildReminderMessage = (args) => {
     const timing = reminderBody(args.offset);
     if (args.situation === "none")
         return timing;
     const excluded = EXCLUDED_LINES_BY_OFFSET[args.offset] ?? [];
     const lines = REMINDER_SITUATION_LINES[args.situation].filter((line) => !excluded.includes(line));
-    const line = lines[hash(args.seed) % lines.length].replace("{days}", String(args.days ?? ""));
-    return `${line} ${timing}`;
+    const line = pickReminderLine(lines, args.seed);
+    if (line === null)
+        return timing;
+    return `${line.replace("{days}", String(args.days ?? ""))} ${timing}`;
 };

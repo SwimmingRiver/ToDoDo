@@ -16,6 +16,8 @@ export interface ChildProgress {
 export interface SituationInput {
   status: string;
   dueAt: string;
+  /** 알림이 울리는 시각(ms). "N일 동안"은 시작부터 이 시각까지 지난 기간이다. */
+  fireAt: number;
   startAt: string | null;
   createdAt: string | null;
   /** null = 조회 실패 등으로 모름. */
@@ -47,12 +49,16 @@ const EXCLUDED_LINES_BY_OFFSET: Partial<Record<ReminderOffsetMinutes, readonly s
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/** 시작(없으면 생성)부터 마감까지 일수. 날짜를 모르거나 시작이 마감보다 뒤면 null. ms 차이라 타임존과 무관하다. */
+/**
+ * 시작(없거나 빈 값이면 생성)부터 알림 시각까지 지난 일수. 문구가 "N일 동안 시간이 있었는데"라
+ * 마감이 아니라 알림 시각까지 잰다. 날짜를 모르거나 시작이 알림·마감보다 뒤면 null.
+ * ms 차이라 타임존과 무관하다.
+ */
 const taskDays = (input: SituationInput): number | null => {
-  const from = Date.parse(input.startAt ?? input.createdAt ?? "");
+  const from = Date.parse(input.startAt || input.createdAt || "");
   const due = Date.parse(input.dueAt);
-  if (Number.isNaN(from) || Number.isNaN(due) || due < from) return null;
-  return Math.floor((due - from) / DAY_MS);
+  if (Number.isNaN(from) || Number.isNaN(due) || due < from || input.fireAt < from) return null;
+  return Math.floor((Math.min(input.fireAt, due) - from) / DAY_MS);
 };
 
 export const classifyReminderSituation = (
@@ -80,6 +86,10 @@ const hash = (seed: string): number => {
   return h >>> 0;
 };
 
+/** 후보 중 하나를 seed로 고른다. 후보가 없으면 null — 문구 한 줄 때문에 알림이 실패하면 안 된다. */
+export const pickReminderLine = (lines: readonly string[], seed: string): string | null =>
+  lines.length === 0 ? null : lines[hash(seed) % lines.length];
+
 export const buildReminderMessage = (args: {
   situation: ReminderSituation;
   days: number | null;
@@ -90,6 +100,7 @@ export const buildReminderMessage = (args: {
   if (args.situation === "none") return timing;
   const excluded = EXCLUDED_LINES_BY_OFFSET[args.offset] ?? [];
   const lines = REMINDER_SITUATION_LINES[args.situation].filter((line) => !excluded.includes(line));
-  const line = lines[hash(args.seed) % lines.length].replace("{days}", String(args.days ?? ""));
-  return `${line} ${timing}`;
+  const line = pickReminderLine(lines, args.seed);
+  if (line === null) return timing;
+  return `${line.replace("{days}", String(args.days ?? ""))} ${timing}`;
 };

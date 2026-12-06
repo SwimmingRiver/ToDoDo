@@ -13,6 +13,8 @@ export interface ChildProgress {
 export interface SituationInput {
     status: string;
     dueAt: string;
+    /** 알림이 울리는 시각(ms). "N일 동안"은 시작부터 이 시각까지 지난 기간이다. */
+    fireAt: number;
     startAt: string | null;
     createdAt: string | null;
     /** null = 조회 실패 등으로 모름. */
@@ -26,6 +28,8 @@ export declare const classifyReminderSituation: (input: SituationInput) => {
     situation: ReminderSituation;
     days: number | null;
 };
+/** 후보 중 하나를 seed로 고른다. 후보가 없으면 null — 문구 한 줄 때문에 알림이 실패하면 안 된다. */
+export declare const pickReminderLine: (lines: readonly string[], seed: string) => string | null;
 export declare const buildReminderMessage: (args: {
     situation: ReminderSituation;
     days: number | null;

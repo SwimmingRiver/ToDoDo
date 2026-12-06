@@ -25,6 +25,8 @@ export interface ReminderTodo {
   /** 알림 상황 문구의 기간 계산용. 문자열이 아니면 null. */
   startAt: string | null;
   createdAt: string | null;
+  /** 하위 할 일이면 상위 id. 하위 할 일은 다시 하위를 가질 수 없어 진행도 조회를 건너뛴다. */
+  parentId: string | null;
 }
 
 export interface ScheduleEntry {

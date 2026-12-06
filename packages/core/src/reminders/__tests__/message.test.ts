@@ -3,6 +3,7 @@ import {
   REMINDER_SITUATION_LINES,
   buildReminderMessage,
   classifyReminderSituation,
+  pickReminderLine,
   type SituationInput,
 } from "../message";
 import { REMINDER_OFFSETS, reminderBody } from "../index";
@@ -14,6 +15,7 @@ const iso = (days: number) => new Date(BASE + days * DAY).toISOString();
 const input = (overrides: Partial<SituationInput> = {}): SituationInput => ({
   status: "todo",
   dueAt: iso(0),
+  fireAt: BASE,
   startAt: null,
   createdAt: null,
   children: null,
@@ -81,8 +83,38 @@ describe("classifyReminderSituation", () => {
     });
   });
 
+  it("기간은 시작부터 알림이 울리는 시각까지 잰다(하루 전 알림이면 하루 적다)", () => {
+    expect(
+      classifyReminderSituation(input({ status: "doing", startAt: iso(-10), fireAt: BASE - DAY })),
+    ).toEqual({ situation: "inProgressLong", days: 9 });
+  });
+
+  it("알림 시각이 시작보다 앞이면 기간을 모르는 것으로 본다", () => {
+    expect(classifyReminderSituation(input({ status: "doing", startAt: iso(-1), fireAt: BASE - 2 * DAY }))).toEqual({
+      situation: "inProgress",
+      days: null,
+    });
+  });
+
+  it("startAt이 빈 문자열이면 생성일로 잰다", () => {
+    expect(classifyReminderSituation(input({ status: "doing", startAt: "", createdAt: iso(-8) }))).toEqual({
+      situation: "inProgressLong",
+      days: 8,
+    });
+  });
+
   it("알 수 없는 상태는 none", () => {
     expect(classifyReminderSituation(input({ status: "weird" })).situation).toBe("none");
+  });
+});
+
+describe("pickReminderLine", () => {
+  it("후보가 없으면 null(알림 자체는 시점 문구로 나가야 한다)", () => {
+    expect(pickReminderLine([], "t1:1")).toBeNull();
+  });
+
+  it("후보가 있으면 그중 하나", () => {
+    expect(["a", "b"]).toContain(pickReminderLine(["a", "b"], "t1:1"));
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { runAlarm, ALARM_RETRY_MS, REFRESH_RETRY_MS, type AlarmDeps } from "../alarmRunner";
+import { runAlarm, ALARM_RETRY_MS, CHILD_PROGRESS_TIMEOUT_MS, REFRESH_RETRY_MS, type AlarmDeps } from "../alarmRunner";
 import { TransientFcmError, type PushMessage, type SendResult } from "../fcm";
 import { WINDOW_MS, type ReminderTodo } from "../schedule";
 import { HISTORY_RETENTION_MS } from "../history";
@@ -20,6 +20,7 @@ const todo = (overrides: Partial<ReminderTodo> = {}): ReminderTodo => ({
   reminderOffsetMinutes: undefined,
   startAt: null,
   createdAt: null,
+  parentId: null,
   ...overrides,
 });
 
@@ -155,8 +156,32 @@ describe("runAlarm", () => {
       expect(store.nextFireAt()).toBeNull();
     });
 
+    it("하위 할 일 자신은 하위 조회를 하지 않는다(읽기 절약)", async () => {
+      db.set("t1", todo({ parentId: "p1" }));
+      await fire();
+      expect(firestore.getChildProgress).not.toHaveBeenCalled();
+      expect(startsWithOneOf(sentBody(), REMINDER_SITUATION_LINES.notStarted)).toBe(true);
+    });
+
+    it("하위 조회가 제한 시간 안에 끝나지 않으면 진행도 없이 보낸다", async () => {
+      vi.useFakeTimers();
+      try {
+        firestore.getChildProgress = vi.fn(() => new Promise<never>(() => {}));
+        await runAlarm(deps());
+        now = NOW + 30 * MIN;
+        const run = runAlarm(deps());
+        await vi.advanceTimersByTimeAsync(CHILD_PROGRESS_TIMEOUT_MS);
+        await run;
+        expect(sendPush).toHaveBeenCalledTimes(1);
+        expect(startsWithOneOf(sentBody(), REMINDER_SITUATION_LINES.notStarted)).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("진행 중이고 시작일부터 10일이면 기간을 넣은 문구", async () => {
-      db.set("t1", todo({ status: "doing", startAt: iso(60 * MIN - 10 * 24 * 60 * MIN) }));
+      // 알림 시각(NOW+30분)까지 정확히 10일이 지나도록 시작일을 잡는다.
+      db.set("t1", todo({ status: "doing", startAt: iso(30 * MIN - 10 * 24 * 60 * MIN) }));
       await fire();
       expect(sentBody()).toContain("10일");
       expect(startsWithOneOf(sentBody(), REMINDER_SITUATION_LINES.inProgressLong)).toBe(true);
