@@ -66,7 +66,7 @@ describe("반복 시리즈 훅", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["todos", "u1"] });
   });
 
-  it("useDeleteRecurringSeries: core 호출 + 무효화", async () => {
+  it("useDeleteRecurringSeries: core 호출 + 무효화(보관된 회차도 지우므로 보관분 포함)", async () => {
     const { deleteRecurringSeries } = await import("@tododo/core");
     const { useDeleteRecurringSeries } = await import("../useDeleteRecurringSeries");
     const { invalidateSpy, wrapper } = setup();
@@ -75,5 +75,6 @@ describe("반복 시리즈 훅", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(deleteRecurringSeries).toHaveBeenCalledWith({}, "u1", "rec-1");
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["todos", "u1"] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["archivedTodos", "u1"] });
   });
 });
