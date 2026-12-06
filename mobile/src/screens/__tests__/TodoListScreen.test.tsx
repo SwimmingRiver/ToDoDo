@@ -61,7 +61,7 @@ describe("TodoListScreen", () => {
     });
   });
 
-  it("루트 할 일 제목과 프로젝트 개수를 렌더링한다", async () => {
+  it("루트 할 일 제목과 할 일 개수를 렌더링한다", async () => {
     mockUseTodos.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -72,7 +72,7 @@ describe("TodoListScreen", () => {
     await render(<TodoListScreen />);
 
     expect(screen.getByText("루트 할 일")).toBeTruthy();
-    expect(screen.getByText("프로젝트 1개")).toBeTruthy();
+    expect(screen.getByText("할 일 1개")).toBeTruthy();
   });
 
   it("하위 할 일은 펼치기 전에는 보이지 않다가, 펼치면 보인다", async () => {
@@ -254,10 +254,13 @@ describe("TodoListScreen", () => {
     fireEvent.press(screen.getByTestId("status-dot-root-1"));
     fireEvent.press(await screen.findByText("진행 중"));
 
-    expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
-      id: "root-1",
-      fields: { status: "doing", doneAt: null },
-    });
+    expect(mockUpdateTodoMutate).toHaveBeenCalledWith(
+      {
+        id: "root-1",
+        fields: { status: "doing", doneAt: null },
+      },
+      { onError: expect.any(Function) },
+    );
   });
 
   it("바텀시트에서 '완료'를 선택하면 doneAt이 현재 시간으로 설정된다", async () => {
@@ -275,10 +278,13 @@ describe("TodoListScreen", () => {
     const sheet = await screen.findByTestId("bottom-sheet-options");
     fireEvent.press(within(sheet).getByText("완료"));
 
-    expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
-      id: "root-1",
-      fields: { status: "done", doneAt: expect.any(String) },
-    });
+    expect(mockUpdateTodoMutate).toHaveBeenCalledWith(
+      {
+        id: "root-1",
+        fields: { status: "done", doneAt: expect.any(String) },
+      },
+      { onError: expect.any(Function) },
+    );
   });
 
   it("자식 할 일의 상태 점을 눌러도 같은 바텀시트가 해당 자식 기준으로 열린다", async () => {
@@ -295,10 +301,50 @@ describe("TodoListScreen", () => {
     fireEvent.press(await screen.findByTestId("status-dot-child-1"));
     fireEvent.press(await screen.findByText("진행 중"));
 
-    expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
-      id: "child-1",
-      fields: { status: "doing", doneAt: null },
+    expect(mockUpdateTodoMutate).toHaveBeenCalledWith(
+      {
+        id: "child-1",
+        fields: { status: "doing", doneAt: null },
+      },
+      { onError: expect.any(Function) },
+    );
+  });
+
+  it("상태 변경이 실패하면 알림으로 알려 준다(조용히 끝나지 않음)", async () => {
+    const { Alert } = await import("react-native");
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockUpdateTodoMutate.mockImplementation((...args: unknown[]) => {
+      const options = args[1] as { onError: (e: Error) => void };
+      options.onError(new Error("permission-denied"));
     });
+    mockUseTodos.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: [rootTodo()],
+    });
+
+    const { TodoListScreen } = await import("../TodoListScreen");
+    await render(<TodoListScreen />);
+
+    await fireEvent.press(screen.getByTestId("status-dot-root-1"));
+    await fireEvent.press(await screen.findByText("진행 중"));
+
+    expect(alertSpy).toHaveBeenCalledWith("상태를 바꾸지 못했어요", "잠시 후 다시 시도해주세요");
+    alertSpy.mockRestore();
+  });
+
+  it("하위 할 일이 없는 할 일은 자기 상태를 부제와 상태 점 라벨에 보여 준다", async () => {
+    mockUseTodos.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: [rootTodo({ status: "doing" })],
+    });
+
+    const { TodoListScreen } = await import("../TodoListScreen");
+    await render(<TodoListScreen />);
+
+    expect(screen.getByText("진행 중")).toBeTruthy();
+    expect(screen.getByLabelText("상태 변경, 지금: 진행 중")).toBeTruthy();
   });
 
   it("이전 상태 변경이 진행 중이면 상태 점을 눌러도 바텀시트가 열리지 않는다(더블탭 방지)", async () => {
@@ -385,12 +431,12 @@ describe("TodoListScreen", () => {
 
       await fireEvent.changeText(screen.getByTestId("todo-search-input"), "장보기");
 
-      expect(await screen.findByText("프로젝트 2개")).toBeTruthy();
+      expect(await screen.findByText("할 일 2개")).toBeTruthy();
       expect(screen.queryByText("운동")).toBeNull();
       expect(screen.getByText("검색 취소")).toBeTruthy();
 
       await fireEvent.press(screen.getByTestId("todo-search-reset"));
-      expect(await screen.findByText("프로젝트 3개")).toBeTruthy();
+      expect(await screen.findByText("할 일 3개")).toBeTruthy();
     });
 
     it("하위만 걸리면 부모 카드가 자동으로 펼쳐지고 안 걸린 하위는 흐리게 보인다", async () => {
@@ -432,14 +478,14 @@ describe("TodoListScreen", () => {
       await render(<TodoListScreen />);
 
       await fireEvent.press(screen.getByTestId("priority-filter-high"));
-      expect(await screen.findByText("프로젝트 1개")).toBeTruthy();
+      expect(await screen.findByText("할 일 1개")).toBeTruthy();
       await fireEvent.press(screen.getByTestId("priority-filter-low"));
-      expect(await screen.findByText("프로젝트 2개")).toBeTruthy();
+      expect(await screen.findByText("할 일 2개")).toBeTruthy();
       expect(screen.queryByText("보통 일")).toBeNull();
       expect(screen.getByText("필터 해제")).toBeTruthy();
 
       await fireEvent.press(screen.getByTestId("todo-search-reset"));
-      expect(await screen.findByText("프로젝트 3개")).toBeTruthy();
+      expect(await screen.findByText("할 일 3개")).toBeTruthy();
     });
 
     it("걸리는 게 없으면 검색 빈 상태를 보여주고, 버튼으로 검색어와 칩을 함께 지운다", async () => {
@@ -459,7 +505,7 @@ describe("TodoListScreen", () => {
 
       // 결과 줄과 빈 상태에 같은 문구가 있다 — 빈 상태 버튼(접근성 이름이 있는 쪽)을 누른다
       await fireEvent.press(screen.getByLabelText("필터 해제"));
-      expect(await screen.findByText("프로젝트 1개")).toBeTruthy();
+      expect(await screen.findByText("할 일 1개")).toBeTruthy();
       expect(screen.getByTestId("todo-search-input").props.value).toBe("");
     });
   });
@@ -580,7 +626,7 @@ describe("TodoListScreen", () => {
       const { TodoListScreen } = await import("../TodoListScreen");
       await render(<TodoListScreen />);
       await fireEvent.press(screen.getByTestId("list-tab-done"));
-      expect(await screen.findByText("완료한 프로젝트가 아직 없어요")).toBeTruthy();
+      expect(await screen.findByText("완료한 할 일이 아직 없어요")).toBeTruthy();
     });
 
     it("보관분을 못 읽으면 「아직 없다」고 단정하지 않고 안내만 보여준다", async () => {
@@ -590,7 +636,7 @@ describe("TodoListScreen", () => {
       await render(<TodoListScreen />);
       await fireEvent.press(screen.getByTestId("list-tab-done"));
       expect(await screen.findByText("지난 기록을 불러오지 못했어요")).toBeTruthy();
-      expect(screen.queryByText("완료한 프로젝트가 아직 없어요")).toBeNull();
+      expect(screen.queryByText("완료한 할 일이 아직 없어요")).toBeNull();
     });
   });
 });

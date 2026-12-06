@@ -246,8 +246,8 @@ export const TodoDetailScreen = () => {
         });
         promptIfDue();
         navigation.goBack();
-      } catch (e) {
-        reportError(e);
+      } catch {
+        // 보고는 useUpdateTodo의 onError가 이미 했다(두 번 보내지 않는다).
         setError(SAVE_ERROR);
       }
     });
