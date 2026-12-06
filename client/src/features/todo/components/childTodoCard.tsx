@@ -86,7 +86,10 @@ const ChildTodoCard = memo(({
       >
         <ChildCardContainer>
           <ChildCardLeft>
+            {/* 상세 화면에서는 이 카드가 <form> 안에 렌더된다. type이 없으면 기본값 submit이라
+                클릭이 상위 할 일 저장으로 이어지므로 모든 버튼에 type="button"을 명시한다. */}
             <StatusDotTrigger
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsStatusOpen(!isStatusOpen);
@@ -100,10 +103,11 @@ const ChildTodoCard = memo(({
             </ChildCardTitle>
           </ChildCardLeft>
           <ChildCardRight>
-            <IconButton onClick={() => onEdit(todo)} aria-label="할 일 편집">
+            <IconButton type="button" onClick={() => onEdit(todo)} aria-label="할 일 편집">
               <PencilIcon size={14} />
             </IconButton>
             <IconButton
+              type="button"
               $variant="danger"
               onClick={() => setIsDeleteOpen(true)}
               aria-label="할 일 삭제"
@@ -116,6 +120,7 @@ const ChildTodoCard = memo(({
           <InlineStatusRow>
             {(["todo", "doing", "done"] as Status[]).map((status) => (
               <StatusPill
+                type="button"
                 key={status}
                 $status={status}
                 $isActive={status === todo.status}
