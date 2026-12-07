@@ -63,7 +63,7 @@ describe("AdminStatsPage", () => {
       isPending: false,
     });
     renderPage();
-    const card = screen.getAllByText("7일 활성")[0].closest("div")!;
+    const card = screen.getByRole("group", { name: "7일 활성" });
     expect(within(card).getByText("12")).toBeTruthy();
     expect(within(card).getByText("▲ 3")).toBeTruthy();
     const rows = screen.getAllByRole("row");
@@ -89,5 +89,57 @@ describe("AdminStatsPage", () => {
     m.useAdminStats.mockReturnValue({ data: [], isError: false, isPending: false });
     renderPage();
     expect(screen.getByText("아직 쌓인 통계가 없어요")).toBeTruthy();
+  });
+
+  it("월을 누르면 365일로 조회한다", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "월" }));
+    expect(m.useAdminStats).toHaveBeenLastCalledWith(true, 365);
+    expect(screen.getByRole("button", { name: "월" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("주 보기: 전부 없는 묶음은 스냅샷 없음, 일부 빠진 묶음은 N일 빠짐을 보여 준다", () => {
+    m.useAdminStats.mockReturnValue({
+      data: [snap("2026-12-28", 12, 5), snap("2026-12-22", 9, 2), snap("2026-12-07", 4, 1)],
+      isError: false,
+      isPending: false,
+    });
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "주" }));
+    const nullRow = screen.getByRole("row", { name: /12-14 주/ });
+    expect(within(nullRow).getByText("스냅샷 없음")).toBeTruthy();
+    const partial = screen.getByRole("row", { name: /12-21 주/ });
+    expect(within(partial).getByText("6일 빠짐")).toBeTruthy();
+    expect(within(screen.getByRole("row", { name: /12-28 주/ })).queryByText(/일 빠짐/)).toBeNull();
+  });
+
+  it("재방문은 코호트가 0이면 —로 표시한다", () => {
+    const s = snap("2026-12-28", 12, 5);
+    s.returning = { cohortSize: 0, returned: 0 };
+    m.useAdminStats.mockReturnValue({ data: [s], isError: false, isPending: false });
+    renderPage();
+    const row = screen.getByRole("row", { name: /12-28/ });
+    expect(within(row).getByText("—")).toBeTruthy();
+  });
+
+  it("스냅샷이 하나뿐이면 7일 활성 증감을 생략한다", () => {
+    m.useAdminStats.mockReturnValue({ data: [snap("2026-12-28", 12, 5)], isError: false, isPending: false });
+    renderPage();
+    const card = screen.getByRole("group", { name: "7일 활성" });
+    expect(card.textContent).not.toMatch(/▲|▼|변동 없음/);
+  });
+
+  it("근사·순증 도움말을 화면에 보여 주고 열 머리와 연결한다", () => {
+    renderPage();
+    expect(screen.getByText("앱·웹을 연 시각 기준 근사예요")).toBeTruthy();
+    expect(screen.getByText("해지와 상쇄된 순증이에요")).toBeTruthy();
+    expect(screen.getByRole("table", { name: "관리자 통계" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "7일 활성(근사)" }).getAttribute("aria-describedby")).toBe("hint-active");
+  });
+
+  it("불러오는 중에는 status를 보여 준다", () => {
+    m.useAdminStats.mockReturnValue({ data: undefined, isError: false, isPending: true });
+    renderPage();
+    expect(screen.getByRole("status").textContent).toBe("불러오는 중…");
   });
 });

@@ -102,6 +102,23 @@ const Table = styled.table`
   }
 `;
 
+const Caption = styled.caption`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+`;
+
+const HintList = styled.ul`
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: ${colors.text.tertiary};
+`;
+
 const MissingCell = styled.td`
   text-align: center !important;
   color: ${colors.text.tertiary} !important;
@@ -127,5 +144,7 @@ export {
   TableWrap,
   Table,
   MissingCell,
+  Caption,
+  HintList,
   Note,
 };

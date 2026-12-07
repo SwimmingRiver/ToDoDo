@@ -44,15 +44,15 @@ const AdminStatsPage = () => {
   return (
     <AdminStatsContainer>
       <AdminStatsBody>
-        <UnitBar>
+        <UnitBar role="group" aria-label="보기 단위">
           {UNITS.map(({ value, label }) => (
-            <UnitButton key={value} type="button" $active={unit === value} onClick={() => setUnit(value)}>
+            <UnitButton key={value} type="button" $active={unit === value} aria-pressed={unit === value} onClick={() => setUnit(value)}>
               {label}
             </UnitButton>
           ))}
         </UnitBar>
         {isError && <EmptyText role="alert">통계를 불러오지 못했어요. 잠시 후 새로고침해 주세요.</EmptyText>}
-        {isPending && !isError && <EmptyText>불러오는 중…</EmptyText>}
+        {isPending && !isError && <EmptyText role="status">불러오는 중…</EmptyText>}
         {data && data.length === 0 && <EmptyText>아직 쌓인 통계가 없어요</EmptyText>}
         {data && data.length > 0 && (
           <>
