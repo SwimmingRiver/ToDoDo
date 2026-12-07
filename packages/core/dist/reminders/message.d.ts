@@ -1,0 +1,38 @@
+/**
+ * 마감 알림 본문의 "도도 상황 문구". 할 일의 진행도·상태·기간으로 상황을 고르고,
+ * 상황마다 미리 정한 문구 중 하나를 붙인다(2026-12-06 사용자 확정 문구).
+ * reminder-proxy가 발송 직전에 쓰고, 웹·앱이 같은 규칙을 볼 수 있게 core에 둔다.
+ * firebase를 import하지 않는다.
+ */
+import { type ReminderOffsetMinutes } from "./index";
+export type ReminderSituation = "almostDone" | "inProgressLong" | "inProgress" | "notStarted" | "none";
+export interface ChildProgress {
+    total: number;
+    done: number;
+}
+export interface SituationInput {
+    status: string;
+    dueAt: string;
+    /** 알림이 울리는 시각(ms). "N일 동안"은 시작부터 이 시각까지 지난 기간이다. */
+    fireAt: number;
+    startAt: string | null;
+    createdAt: string | null;
+    /** null = 조회 실패 등으로 모름. */
+    children: ChildProgress | null;
+}
+export declare const ALMOST_DONE_MIN_CHILDREN = 2;
+export declare const ALMOST_DONE_RATIO = 0.7;
+export declare const LONG_TASK_DAYS = 7;
+export declare const REMINDER_SITUATION_LINES: Record<Exclude<ReminderSituation, "none">, readonly string[]>;
+export declare const classifyReminderSituation: (input: SituationInput) => {
+    situation: ReminderSituation;
+    days: number | null;
+};
+/** 후보 중 하나를 seed로 고른다. 후보가 없으면 null — 문구 한 줄 때문에 알림이 실패하면 안 된다. */
+export declare const pickReminderLine: (lines: readonly string[], seed: string) => string | null;
+export declare const buildReminderMessage: (args: {
+    situation: ReminderSituation;
+    days: number | null;
+    offset: ReminderOffsetMinutes;
+    seed: string;
+}) => string;

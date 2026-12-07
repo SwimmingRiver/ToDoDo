@@ -33,3 +33,5 @@ npx wrangler dev   # http://localhost:8787
 
 ## 알고 감수한 한계
 스펙 §9 참고(웹 외 경로의 늦은 반영, 브라우저 실행 필요, 제목이 FCM 경유, iOS 브라우저 미지원, Firestore 무료 읽기 한도, 자정 마감).
+
+도도 상황 문구(`docs/superpowers/specs/2026-12-06-dodo-reminder-messages-design.md`)로 발송 1건마다 하위 할 일 runQuery가 1회 늘어난다. Firestore 읽기는 하위 문서 수만큼(없으면 최소 1회) 더 든다. 조회가 실패하면 진행도 없이 문구를 정하고 알림은 그대로 보낸다.

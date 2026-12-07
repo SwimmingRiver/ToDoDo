@@ -1,11 +1,12 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Pencil, Trash2 } from "lucide-react-native";
+import { Flag, Pencil, Trash2 } from "lucide-react-native";
 import type { Todo } from "@tododo/core";
 import { ColorDot } from "../colorDot/ColorDot";
 import { IconButton } from "../iconButton/IconButton";
 import { colors } from "../../../theme/colors";
 import { statusColors } from "../../../theme/statusColors";
 import { radius, spacing } from "../../../theme/spacing";
+import { STATUS_TEXT } from "../../utils/projectUtils";
 
 interface ChildTodoCardProps {
   todo: Todo;
@@ -53,11 +54,22 @@ export const ChildTodoCard = ({
           testID={`status-dot-${todo.id}`}
           color={statusColor.main}
           onPress={() => onOpenStatusSheet(todo)}
-          accessibilityLabel="할 일 상태 변경"
+          accessibilityLabel={`상태 변경, 지금: ${STATUS_TEXT[todo.status]}`}
         />
-        <Text style={styles.title} numberOfLines={2}>
+        {/* 완료는 색만이 아니라 취소선으로도, 우선순위 높음은 왼쪽 빨간 선 말고 깃발로도 알린다(웹 #287). */}
+        <Text style={[styles.title, todo.status === "done" && styles.titleDone]} numberOfLines={2}>
           {todo.title}
         </Text>
+        {isHighPriority && (
+          <View
+            testID={`priority-high-${todo.id}`}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel="우선순위 높음"
+          >
+            <Flag size={12} color={colors.danger.main} />
+          </View>
+        )}
         <View style={styles.actions}>
           <IconButton
             testID={`edit-child-${todo.id}`}
@@ -109,6 +121,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "400",
     color: colors.text.primary,
+  },
+  titleDone: {
+    textDecorationLine: "line-through",
+    color: colors.text.secondary,
   },
   actions: {
     flexDirection: "row",

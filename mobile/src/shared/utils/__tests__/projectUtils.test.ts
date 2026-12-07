@@ -3,6 +3,7 @@ import type { Todo } from "@tododo/core";
 import {
   collapseRecurringInstances,
   getProjectOverdue,
+  getProjectSubtaskInfo,
   getRecurringMissedCount,
 } from "../projectUtils";
 
@@ -124,6 +125,33 @@ describe("getProjectOverdue", () => {
     const result = getProjectOverdue([project], project);
 
     expect(result).toEqual({ isOverdue: false, daysOver: 0 });
+  });
+});
+
+describe("getProjectSubtaskInfo", () => {
+  it("하위 할 일이 없으면 자기 상태를 그대로 보여준다", () => {
+    expect(getProjectSubtaskInfo([], "p", "doing")).toEqual({ total: 0, statusText: "진행 중" });
+    expect(getProjectSubtaskInfo([], "p", "done")).toEqual({ total: 0, statusText: "완료" });
+    expect(getProjectSubtaskInfo([], "p", "todo")).toEqual({ total: 0, statusText: "시작 전" });
+  });
+
+  it("완료한 하위가 없어도 상위나 하위가 진행 중이면 \"진행 중\"이다", () => {
+    const children = [
+      makeTodo({ id: "c1", parentId: "p", status: "todo" }),
+      makeTodo({ id: "c2", parentId: "p", status: "todo" }),
+    ];
+    expect(getProjectSubtaskInfo(children, "p", "doing").statusText).toBe("진행 중");
+
+    const withDoingChild = [children[0], makeTodo({ id: "c3", parentId: "p", status: "doing" })];
+    expect(getProjectSubtaskInfo(withDoingChild, "p", "todo").statusText).toBe("진행 중");
+  });
+
+  it("하위가 모두 시작 전이고 상위도 시작 전이면 \"시작 전\", 모두 완료면 \"완료\"다", () => {
+    const todoChildren = [makeTodo({ id: "c1", parentId: "p", status: "todo" })];
+    expect(getProjectSubtaskInfo(todoChildren, "p", "todo")).toEqual({ total: 1, statusText: "시작 전" });
+
+    const doneChildren = [makeTodo({ id: "c1", parentId: "p", status: "done" })];
+    expect(getProjectSubtaskInfo(doneChildren, "p", "todo").statusText).toBe("완료");
   });
 });
 

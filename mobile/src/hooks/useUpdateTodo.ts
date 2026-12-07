@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateTodo, type Todo, type TodoFields } from "@tododo/core";
 import { db } from "../firebase";
 import { useAuthState } from "../auth/useAuthState";
+import { reportError } from "../shared/lib/sentry";
 
 type UpdatePayload = {
   id: string;
@@ -26,6 +27,11 @@ export const useUpdateTodo = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["todos", user?.uid] });
+    },
+    // 실패는 여기서 한 번만 보고한다(목록·오늘·상세의 상태 변경 mutate가 모두 이 경로).
+    // 사용자 안내는 화면마다 다르므로 호출부가 맡는다. 호출부 catch에서 다시 보고하지 않는다.
+    onError: (error) => {
+      reportError(error);
     },
   });
 };

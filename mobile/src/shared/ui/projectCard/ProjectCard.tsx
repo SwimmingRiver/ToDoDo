@@ -10,6 +10,8 @@ import { RecurrenceMissedBadge } from "../recurrenceMissedBadge/RecurrenceMissed
 import { Button } from "../button/Button";
 import { ChildTodoCard } from "../childTodoCard/ChildTodoCard";
 import { colors } from "../../../theme/colors";
+import { statusColors } from "../../../theme/statusColors";
+import { getDaysLeft, getDueLabel } from "../../utils/due";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../../../theme/spacing";
 
 interface ProjectCardProps {
@@ -50,10 +52,20 @@ export const ProjectCard = ({
   const { todo, childTodos, progress, subtaskInfo, overdueInfo, recurringMissedCount } = data;
   const { isOverdue, daysOver } = overdueInfo;
 
-  const subtitleText =
-    subtaskInfo.total > 0
-      ? `${subtaskInfo.total}개 할일 · ${subtaskInfo.statusText}`
-      : subtaskInfo.statusText;
+  // 마감은 남아 있을 때만 부제에 붙인다(웹 #287). 지났으면 "N일 초과" 배지가, 완료했으면
+  // 의미가 없어서 뺀다. dueAt은 UTC Z 문자열이라 getDaysLeft·getDueLabel이 로컬로 바꿔 계산한다.
+  const now = new Date();
+  const dueText =
+    todo.dueAt && todo.status !== "done" && getDaysLeft(todo.dueAt, now) >= 0
+      ? `마감 ${getDueLabel(todo.dueAt, now)}`
+      : null;
+  const subtitleText = [
+    subtaskInfo.total > 0 ? `하위 할 일 ${subtaskInfo.total}개` : null,
+    subtaskInfo.statusText,
+    dueText,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <View
@@ -63,9 +75,10 @@ export const ProjectCard = ({
       <View style={styles.header}>
         <ColorDot
           testID={`status-dot-${todo.id}`}
-          color={isOverdue ? colors.danger.main : colors.brand.fill}
+          // 점은 상태 색(하위 점과 같은 의미). 기한 초과는 카드 테두리와 "N일 초과" 배지가 알린다.
+          color={statusColors[todo.status].main}
           onPress={() => onOpenStatusSheet(todo)}
-          accessibilityLabel="프로젝트 상태 변경"
+          accessibilityLabel={`상태 변경, 지금: ${subtaskInfo.statusText}`}
         />
         <Pressable
           testID={`toggle-expand-title-${todo.id}`}
@@ -88,7 +101,7 @@ export const ProjectCard = ({
             testID={`toggle-expand-chevron-${todo.id}`}
             onPress={() => onToggleExpand(todo.id)}
             accessibilityRole="button"
-            accessibilityLabel={isExpanded ? "프로젝트 접기" : "프로젝트 펼치기"}
+            accessibilityLabel={isExpanded ? "하위 할 일 접기" : "하위 할 일 펼치기"}
             style={styles.expandButton}
             hitSlop={8}
           >
@@ -160,8 +173,8 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 2,
-    fontSize: 11,
-    color: colors.text.tertiary,
+    fontSize: 12,
+    color: colors.text.secondary,
   },
   actions: {
     flexDirection: "row",

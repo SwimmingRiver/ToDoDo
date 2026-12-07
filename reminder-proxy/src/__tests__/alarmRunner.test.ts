@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { runAlarm, ALARM_RETRY_MS, REFRESH_RETRY_MS, type AlarmDeps } from "../alarmRunner";
+import { runAlarm, ALARM_RETRY_MS, CHILD_PROGRESS_TIMEOUT_MS, REFRESH_RETRY_MS, type AlarmDeps } from "../alarmRunner";
 import { TransientFcmError, type PushMessage, type SendResult } from "../fcm";
 import { WINDOW_MS, type ReminderTodo } from "../schedule";
 import { HISTORY_RETENTION_MS } from "../history";
 import { MemoryReminderStore } from "./memoryStore";
+import { REMINDER_SITUATION_LINES } from "@tododo/core/dist/reminders/index.js";
 
 const NOW = Date.parse("2026-10-01T00:00:00.000Z");
 const MIN = 60_000;
@@ -17,6 +18,9 @@ const todo = (overrides: Partial<ReminderTodo> = {}): ReminderTodo => ({
   archived: false,
   dueAt: iso(60 * MIN),
   reminderOffsetMinutes: undefined,
+  startAt: null,
+  createdAt: null,
+  parentId: null,
   ...overrides,
 });
 
@@ -46,6 +50,7 @@ beforeEach(() => {
     queryUpcomingTodos: vi.fn(async () => [...db.values()]),
     getTodo: vi.fn(async (_uid: string, id: string) => db.get(id) ?? null),
     getReminderDefault: vi.fn(async () => userDefault),
+    getChildProgress: vi.fn(async () => ({ total: 0, done: 0 })),
   };
   store.upsertToken("tok-a", "web", NOW);
   store.setMeta("refreshPending", "1");
@@ -109,7 +114,6 @@ describe("runAlarm", () => {
     expect(sendPush.mock.calls.map(([m]) => m.token).sort()).toEqual(["tok-a", "tok-b"]);
     expect(sendPush.mock.calls[0][0]).toMatchObject({
       title: "보고서",
-      body: "30분 후 마감이에요",
       link: "https://app.example.com/todo/t1",
       todoId: "t1",
       // 마감(NOW+60분) + 5분 유예 - 발송 시각(NOW+30분) = 35분
@@ -117,6 +121,71 @@ describe("runAlarm", () => {
     });
     expect(store.isSent("t1", NOW + 30 * MIN)).toBe(true);
     expect(store.nextFireAt()).toBeNull();
+  });
+
+  describe("도도 상황 문구", () => {
+    const sentBody = () => sendPush.mock.calls[0][0].body;
+    const startsWithOneOf = (body: string, lines: readonly string[]) =>
+      lines.some((line) => body === `${line.replace("{days}", "10")} 30분 후 마감이에요`);
+    const fire = async () => {
+      await runAlarm(deps()); // 예약 생성
+      now = NOW + 30 * MIN;
+      await runAlarm(deps());
+    };
+
+    it("시작 전 할 일은 notStarted 문구 + 시점 문구", async () => {
+      await fire();
+      expect(startsWithOneOf(sentBody(), REMINDER_SITUATION_LINES.notStarted)).toBe(true);
+    });
+
+    it("하위 할 일이 다 끝났으면 almostDone 문구", async () => {
+      firestore.getChildProgress = vi.fn(async () => ({ total: 3, done: 3 }));
+      await fire();
+      expect(firestore.getChildProgress).toHaveBeenCalledWith("u1", "t1");
+      expect(startsWithOneOf(sentBody(), REMINDER_SITUATION_LINES.almostDone)).toBe(true);
+    });
+
+    it("하위 할 일 조회가 실패해도 상태 기반 문구로 보내고 재시도로 남기지 않는다", async () => {
+      firestore.getChildProgress = vi.fn(async () => {
+        throw new Error("firestore down");
+      });
+      await fire();
+      expect(sendPush).toHaveBeenCalledTimes(1);
+      expect(startsWithOneOf(sentBody(), REMINDER_SITUATION_LINES.notStarted)).toBe(true);
+      expect(store.isSent("t1", NOW + 30 * MIN)).toBe(true);
+      expect(store.nextFireAt()).toBeNull();
+    });
+
+    it("하위 할 일 자신은 하위 조회를 하지 않는다(읽기 절약)", async () => {
+      db.set("t1", todo({ parentId: "p1" }));
+      await fire();
+      expect(firestore.getChildProgress).not.toHaveBeenCalled();
+      expect(startsWithOneOf(sentBody(), REMINDER_SITUATION_LINES.notStarted)).toBe(true);
+    });
+
+    it("하위 조회가 제한 시간 안에 끝나지 않으면 진행도 없이 보낸다", async () => {
+      vi.useFakeTimers();
+      try {
+        firestore.getChildProgress = vi.fn(() => new Promise<never>(() => {}));
+        await runAlarm(deps());
+        now = NOW + 30 * MIN;
+        const run = runAlarm(deps());
+        await vi.advanceTimersByTimeAsync(CHILD_PROGRESS_TIMEOUT_MS);
+        await run;
+        expect(sendPush).toHaveBeenCalledTimes(1);
+        expect(startsWithOneOf(sentBody(), REMINDER_SITUATION_LINES.notStarted)).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("진행 중이고 시작일부터 10일이면 기간을 넣은 문구", async () => {
+      // 알림 시각(NOW+30분)까지 정확히 10일이 지나도록 시작일을 잡는다.
+      db.set("t1", todo({ status: "doing", startAt: iso(30 * MIN - 10 * 24 * 60 * MIN) }));
+      await fire();
+      expect(sentBody()).toContain("10일");
+      expect(startsWithOneOf(sentBody(), REMINDER_SITUATION_LINES.inProgressLong)).toBe(true);
+    });
   });
 
   // Review Focus 3: 다른 기기에서 옮기거나 완료했는데 이 사용자의 refresh가 안 온 경우.
