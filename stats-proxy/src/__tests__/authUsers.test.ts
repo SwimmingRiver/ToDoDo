@@ -127,6 +127,17 @@ describe("fetchUserStats", () => {
     expect(stats.returning).toEqual({ cohortSize: 2, returned: 1 });
   });
 
+  it("재방문 코호트 경계: D−6·D−8과 endMs−7d 정각은 제외, startMs−7d 정각은 포함", async () => {
+    const d = day();
+    const { stats } = await run([
+      { localId: "in", createdAt: String(d.startMs - 7 * DAY) },
+      { localId: "out-end", createdAt: String(d.endMs - 7 * DAY) },
+      { localId: "d6", createdAt: String(d.startMs - 6 * DAY + 1000) },
+      { localId: "d8", createdAt: String(d.startMs - 8 * DAY + 1000) },
+    ]);
+    expect(stats.returning.cohortSize).toBe(1);
+  });
+
   it("제외 uid는 모든 카운트와 users.total에서 빠진다", async () => {
     const d = day();
     const { stats } = await run(

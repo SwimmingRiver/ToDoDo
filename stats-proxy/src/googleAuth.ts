@@ -1,6 +1,6 @@
 /**
  * feedback-proxy/src/googleAuth.ts의 복제본(네 번째 복제본, 계획상 복사 허용).
- * 공유 패키지화는 reminder-proxy 작업이 끝난 뒤 기술부채로 처리한다.
+ * 공유 패키지화는 별도 기술부채로 처리한다.
  */
 export interface ServiceAccount {
   client_email: string;
@@ -10,7 +10,7 @@ export interface ServiceAccount {
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 // cloud-platform은 Firestore와 Identity Toolkit(커스텀 클레임) 둘 다 포함한다.
 export const GOOGLE_SCOPES = "https://www.googleapis.com/auth/cloud-platform";
-/** 만료 이 시간 전부터는 새 토큰을 받는다(발송 도중 만료 방지). */
+/** 만료 이 시간 전부터는 새 토큰을 받는다(지표 수집 도중 만료 방지). */
 const REFRESH_MARGIN_MS = 5 * 60_000;
 
 export const parseServiceAccount = (json: string): ServiceAccount => {
@@ -59,7 +59,7 @@ export const signServiceAccountJwt = async (
   return `${header}.${payload}.${base64Url(new Uint8Array(signature))}`;
 };
 
-/** DO 인스턴스 메모리에 액세스 토큰을 캐시한다. DO가 퇴거되면 다음 알람에서 다시 받는다. */
+/** 액세스 토큰을 인스턴스 메모리에 캐시한다. 크론 Worker는 실행(invocation)마다 새로 만들어 쓴다. */
 export class GoogleTokenProvider {
   private cached: { token: string; expiresAt: number } | null = null;
 
