@@ -78,6 +78,36 @@ describe("computeBillingStats", () => {
     expect(ex.trialStarted.web).toBe(0);
   });
 
+  it("google Production: 체험·유료·해지 예약을 센다", () => {
+    const t = run([mk({ google: rec({ status: "trialing", startedAt: inDay, environment: "Production" }) })]);
+    expect(t.trialStarted.google).toBe(1);
+    expect(t.trialing.google).toBe(1);
+    expect(run([mk({ google: rec({ environment: "Production" }) })]).activePaid.google).toBe(1);
+    expect(run([mk({ google: rec({ environment: "Production", autoRenew: false }) })]).cancelScheduled).toBe(1);
+  });
+
+  it("apple Production active는 activePaid.apple로 센다", () => {
+    expect(run([mk({ apple: rec({ environment: "Production" }) })]).activePaid.apple).toBe(1);
+  });
+
+  it("web 체험이 trialing이어도 premiumUntil이 과거면 trialing.web 0", () => {
+    const r = run([mk({ trial: rec({ status: "trialing", premiumUntil: past, startedAt: inDay }) })]);
+    expect(r.trialing.web).toBe(0);
+  });
+
+  it("excluded uid의 apple·google Production 기록도 전부 0", () => {
+    const doc = mk({
+      apple: rec({ environment: "Production", autoRenew: false }),
+      google: rec({ status: "trialing", startedAt: inDay, environment: "Production" }),
+    }).doc;
+    expect(run([{ uid: "me", doc }], new Set(["me"]))).toEqual({
+      trialStarted: { web: 0, apple: 0, google: 0 },
+      trialing: { web: 0, apple: 0, google: 0 },
+      activePaid: { paddle: 0, apple: 0, google: 0 },
+      cancelScheduled: 0,
+    });
+  });
+
   it("sources가 비어 있거나 없어도 예외가 없다", () => {
     expect(() => run([{ uid: "u", doc: {} as EntitlementDoc }, mk({})])).not.toThrow();
   });
