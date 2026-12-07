@@ -14,8 +14,14 @@ export const GOOGLE_SCOPES = "https://www.googleapis.com/auth/cloud-platform";
 const REFRESH_MARGIN_MS = 5 * 60_000;
 
 export const parseServiceAccount = (json: string): ServiceAccount => {
-  const data = JSON.parse(json) as Partial<ServiceAccount>;
-  if (typeof data.client_email !== "string" || typeof data.private_key !== "string") {
+  // JSON.parse 오류 메시지엔 입력 조각이 인용될 수 있어(비밀키 노출) 고정 메시지로 바꾼다.
+  let data: Partial<ServiceAccount>;
+  try {
+    data = JSON.parse(json) as Partial<ServiceAccount>;
+  } catch {
+    throw new Error("서비스 계정 JSON을 읽을 수 없음");
+  }
+  if (!data || typeof data !== "object" || typeof data.client_email !== "string" || typeof data.private_key !== "string") {
     throw new Error("GOOGLE_SERVICE_ACCOUNT에 client_email/private_key가 없습니다");
   }
   return { client_email: data.client_email, private_key: data.private_key };

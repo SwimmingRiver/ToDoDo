@@ -41,6 +41,15 @@ describe("parseServiceAccount", () => {
     expect(() => parseServiceAccount("{}")).toThrow();
     expect(() => parseServiceAccount("not json")).toThrow();
   });
+
+  it("깨진 JSON 오류 메시지에 입력 조각을 담지 않는다", () => {
+    expect(() => parseServiceAccount('{"private_key": "SECRET-FRAGMENT')).toThrow("서비스 계정 JSON을 읽을 수 없음");
+    try {
+      parseServiceAccount('{"private_key": "SECRET-FRAGMENT');
+    } catch (e) {
+      expect((e as Error).message).not.toContain("SECRET");
+    }
+  });
 });
 
 describe("signServiceAccountJwt", () => {

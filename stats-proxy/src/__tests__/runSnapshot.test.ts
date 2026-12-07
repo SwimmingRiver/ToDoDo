@@ -1,47 +1,42 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from "vitest";
 import { runSnapshot } from "../runSnapshot";
 import type { Env } from "../env";
 
 const NOW = new Date("2026-12-28T15:10:00Z");
-const SA = JSON.stringify({
-  client_email: "sa@p.iam.gserviceaccount.com",
-  private_key: "unused",
-  token_uri: "https://oauth2.googleapis.com/token",
-});
-
-const env: Env = {
-  FIREBASE_PROJECT_ID: "p",
-  GOOGLE_SERVICE_ACCOUNT: SA,
-  DISCORD_WEBHOOK_URL: "https://discord.test/hook",
-  EXCLUDED_UIDS: "",
-};
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
 
-// getToken을 우회하기 위해 googleAuth를 목으로 대체한다.
-vi.mock("../googleAuth", async (orig) => {
-  const actual = await orig<typeof import("../googleAuth")>();
-  return {
-    ...actual,
-    parseServiceAccount: vi.fn(() => ({})),
-    GoogleTokenProvider: class {
-      getToken = async () => "tok";
-    },
-  };
+// 실제 서명 경로(token 단계)를 태우기 위해 테스트용 RSA 키를 만든다.
+let SA = "";
+let env: Env;
+beforeAll(async () => {
+  const kp = (await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const der = new Uint8Array((await crypto.subtle.exportKey("pkcs8", kp.privateKey)) as ArrayBuffer);
+  const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----`;
+  SA = JSON.stringify({ client_email: "sa@p.iam.gserviceaccount.com", private_key: pem });
+  env = { FIREBASE_PROJECT_ID: "p", GOOGLE_SERVICE_ACCOUNT: SA, DISCORD_WEBHOOK_URL: "https://discord.test/hook", EXCLUDED_UIDS: "" };
 });
 
-const makeFetch = (opts: { entitlementsStatus?: number; discordStatus?: number } = {}) =>
+interface Opts {
+  entitlementsStatus?: number;
+  usersStatus?: number;
+  todosStatus?: number;
+  patchStatus?: number;
+  discordStatus?: number;
+}
+const makeFetch = (opts: Opts = {}) =>
   vi.fn(async (input: any, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes("accounts:batchGet")) return json({ users: [] });
-    if (url.includes("/entitlements")) {
-      return opts.entitlementsStatus && opts.entitlementsStatus !== 200
-        ? json({}, opts.entitlementsStatus)
-        : json({ documents: [] });
-    }
+    if (url.includes("oauth2.googleapis.com")) return json({ access_token: "tok", expires_in: 3600 });
+    if (url.includes("accounts:batchGet")) return json({ users: [] }, opts.usersStatus ?? 200);
+    if (url.includes("/entitlements")) return json({ documents: [] }, opts.entitlementsStatus ?? 200);
     if (url.includes(":runAggregationQuery"))
-      return json([{ result: { aggregateFields: { n: { integerValue: "7" } } } }]);
-    if (url.includes("/adminStats/")) return json({});
+      return json([{ result: { aggregateFields: { n: { integerValue: "7" } } } }], opts.todosStatus ?? 200);
+    if (url.includes("/adminStats/")) return json({}, opts.patchStatus ?? 200);
     if (url.startsWith("https://discord.test")) return new Response(null, { status: opts.discordStatus ?? 204 });
     throw new Error(`unexpected ${url} ${init?.method}`);
   });
@@ -97,5 +92,65 @@ describe("runSnapshot", () => {
     const r = await runSnapshot({ ...env, DISCORD_WEBHOOK_URL: "" }, NOW, { fetchFn: f as unknown as typeof fetch });
     expect(r.ok).toBe(false);
     expect(calls(f, (u) => u.startsWith("https://discord.test"))).toHaveLength(0);
+  });
+
+  const discordCalls = (f: ReturnType<typeof makeFetch>) => calls(f, (u) => u.startsWith("https://discord.test"));
+  const patchCalls = (f: ReturnType<typeof makeFetch>) => calls(f, (u, i) => i?.method === "PATCH");
+
+  it("durationMs·generatedAt은 clockMs(실제 시계)를 쓴다", async () => {
+    const f = makeFetch();
+    const ticks = [1000, 1250];
+    const r = await runSnapshot(env, NOW, {
+      fetchFn: f as unknown as typeof fetch,
+      clockMs: () => ticks.shift() ?? 1250,
+    });
+    expect(r.ok).toBe(true);
+    const fields = JSON.parse((patchCalls(f)[0][1] as RequestInit).body as string).fields;
+    expect(fields.meta.mapValue.fields.durationMs).toEqual({ integerValue: "250" });
+    expect(fields.meta.mapValue.fields.generatedAt).toEqual({ stringValue: new Date(1000).toISOString() });
+  });
+
+  it("서비스 계정 JSON이 깨지면 token 실패, 비밀 조각이 Discord·로그에 없고 PATCH 없음", async () => {
+    const f = makeFetch();
+    const secret = "SECRET-PRIVATE-KEY-FRAGMENT";
+    const r = await runSnapshot({ ...env, GOOGLE_SERVICE_ACCOUNT: `{"private_key": "${secret}` }, NOW, {
+      fetchFn: f as unknown as typeof fetch,
+    });
+    expect(r).toMatchObject({ ok: false, step: "token", error: "서비스 계정 JSON을 읽을 수 없음" });
+    expect(patchCalls(f)).toHaveLength(0);
+    const d = discordCalls(f);
+    expect(d).toHaveLength(1);
+    expect((d[0][1] as RequestInit).body as string).not.toContain(secret);
+    expect(JSON.stringify((console.error as any).mock.calls)).not.toContain(secret);
+  });
+
+  it.each([
+    ["users", { usersStatus: 502 }, "502"],
+    ["todos", { todosStatus: 503 }, "503"],
+  ] as const)("%s 실패면 PATCH 없이 Discord 1회", async (stepName, opts, status) => {
+    const f = makeFetch(opts);
+    const r = await runSnapshot(env, NOW, { fetchFn: f as unknown as typeof fetch });
+    expect(r).toMatchObject({ ok: false, step: stepName });
+    expect(patchCalls(f)).toHaveLength(0);
+    const d = discordCalls(f);
+    expect(d).toHaveLength(1);
+    const content = JSON.parse((d[0][1] as RequestInit).body as string).content as string;
+    expect(content).toContain(stepName);
+    expect(content).toContain(status);
+  });
+
+  it("write 실패면 PATCH 1회 시도, step write, Discord 1회", async () => {
+    const f = makeFetch({ patchStatus: 500 });
+    const r = await runSnapshot(env, NOW, { fetchFn: f as unknown as typeof fetch });
+    expect(r).toMatchObject({ ok: false, step: "write" });
+    expect(patchCalls(f)).toHaveLength(1);
+    expect(discordCalls(f)).toHaveLength(1);
+  });
+
+  it("올바르지 않은 Date여도 throw하지 않고 build 실패를 돌려준다", async () => {
+    const f = makeFetch();
+    const r = await runSnapshot(env, new Date(NaN), { fetchFn: f as unknown as typeof fetch });
+    expect(r).toMatchObject({ ok: false, date: "unknown", step: "build" });
+    expect(patchCalls(f)).toHaveLength(0);
   });
 });

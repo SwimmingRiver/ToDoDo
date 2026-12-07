@@ -53,6 +53,8 @@ export async function countTodosCreated(args: {
   );
   if (!res.ok) throw new Error(`todos 집계 실패 (${res.status})`);
   const body = (await res.json()) as Array<{ result?: { aggregateFields?: { n?: { integerValue?: string } } } }>;
-  const n = Number(body[0]?.result?.aggregateFields?.n?.integerValue ?? 0);
-  return Number.isFinite(n) ? n : 0;
+  const raw = body[0]?.result?.aggregateFields?.n?.integerValue;
+  const n = raw === undefined ? NaN : Number(raw);
+  if (!Number.isFinite(n) || n < 0) throw new Error("todos 집계 응답 형식 오류");
+  return n;
 }

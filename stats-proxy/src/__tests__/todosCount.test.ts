@@ -46,4 +46,18 @@ describe("countTodosCreated", () => {
       }),
     ).rejects.toThrow("503");
   });
+
+  it("집계 값이 없거나 숫자가 아니면 0 대신 형식 오류로 throw한다", async () => {
+    for (const body of [[{ result: { aggregateFields: {} } }], [], [{ result: { aggregateFields: { n: { integerValue: "abc" } } } }]]) {
+      const fetchFn = vi.fn(async () => new Response(JSON.stringify(body)));
+      await expect(
+        countTodosCreated({
+          projectId: "p",
+          getToken: async () => "t",
+          day: kstDayRange(new Date()),
+          fetchFn: fetchFn as unknown as typeof fetch,
+        }),
+      ).rejects.toThrow("todos 집계 응답 형식 오류");
+    }
+  });
 });

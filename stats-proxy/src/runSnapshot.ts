@@ -7,7 +7,7 @@ import { GoogleTokenProvider, parseServiceAccount } from "./googleAuth";
 import { writeSnapshot } from "./snapshotStore";
 import { countTodosCreated } from "./todosCount";
 
-export type SnapshotStep = "token" | "users" | "billing" | "todos" | "write";
+export type SnapshotStep = "token" | "users" | "billing" | "todos" | "build" | "write";
 
 class StepError extends Error {
   constructor(
@@ -34,15 +34,22 @@ const step = async <T>(name: SnapshotStep, fn: () => Promise<T>): Promise<T> => 
 export async function runSnapshot(
   env: Env,
   now: Date,
-  deps: { fetchFn?: typeof fetch; nowMs?: () => number } = {},
+  deps: { fetchFn?: typeof fetch; nowMs?: () => number; clockMs?: () => number } = {},
 ): Promise<{ ok: true; date: string } | { ok: false; date: string; step: SnapshotStep; error: string }> {
   const fetchFn: typeof fetch = deps.fetchFn ?? ((input, init) => fetch(input, init));
+  // nowMs: 결제 유효성 판단용 "지금". clockMs: 실제 시계(generatedAt·durationMs 전용).
   const nowMs = deps.nowMs ?? (() => now.getTime());
-  const startedAt = nowMs();
-  const day = kstDayRange(now);
+  const clockMs = deps.clockMs ?? Date.now;
   const projectId = env.FIREBASE_PROJECT_ID;
+  let date = "unknown";
 
   try {
+    const startedAt = clockMs();
+    const day = await step("build", async () => {
+      if (Number.isNaN(now.getTime())) throw new Error("실행 시각이 올바르지 않음");
+      return kstDayRange(now);
+    });
+    date = day.date;
     // 자격 증명 오류가 users 단계로 오인되지 않게 먼저 토큰을 한 번 받아 둔다(인스턴스에 캐시됨).
     const getToken = await step("token", async () => {
       const provider = new GoogleTokenProvider(parseServiceAccount(env.GOOGLE_SERVICE_ACCOUNT), fetchFn);
@@ -60,29 +67,32 @@ export async function runSnapshot(
       step("todos", () => countTodosCreated({ projectId, getToken, day, fetchFn })),
     ]);
 
-    const snapshot: AdminStatsSnapshot = {
+    const snapshot = await step("build", async (): Promise<AdminStatsSnapshot> => ({
       version: 1,
       date: day.date,
       ...userStats,
       billing,
       todos: { created },
-      meta: { generatedAt: new Date(nowMs()).toISOString(), durationMs: Math.max(0, Math.round(nowMs() - startedAt)) },
-    };
+      meta: {
+        generatedAt: new Date(startedAt).toISOString(),
+        durationMs: Math.max(0, Math.round(clockMs() - startedAt)),
+      },
+    }));
     await step("write", () => writeSnapshot({ projectId, getToken, snapshot, fetchFn }));
-    return { ok: true, date: day.date };
+    return { ok: true, date };
   } catch (e) {
     const failedStep: SnapshotStep = e instanceof StepError ? e.step : "write";
     const error = e instanceof Error ? e.message : String(e);
-    console.error(`관리자 통계 스냅샷 실패 (${day.date}) 단계=${failedStep} 원인=${error}`);
+    console.error(`관리자 통계 스냅샷 실패 (${date}) 단계=${failedStep} 원인=${error}`);
     if (env.DISCORD_WEBHOOK_URL) {
       try {
-        await notifyFailure(env.DISCORD_WEBHOOK_URL, day.date, failedStep, error, fetchFn);
+        await notifyFailure(env.DISCORD_WEBHOOK_URL, date, failedStep, error, fetchFn);
       } catch (notifyError) {
         console.error(notifyError instanceof Error ? notifyError.message : "Discord 알림 실패");
       }
     } else {
       console.error("DISCORD_WEBHOOK_URL이 없어 알림을 건너뛰었어요");
     }
-    return { ok: false, date: day.date, step: failedStep, error };
+    return { ok: false, date, step: failedStep, error };
   }
 }
