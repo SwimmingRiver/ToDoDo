@@ -1,14 +1,28 @@
 import type { StatsRow } from "@tododo/core/dist/adminStats/index.js";
-import { TableWrap, Table, MissingCell, Note, Caption, HintList } from "../pages/adminStatsPage.styles";
+import {
+  TableWrap,
+  Table,
+  MissingCell,
+  Note,
+  Caption,
+  HintList,
+} from "../pages/adminStatsPage.styles";
 
 const HINT_ACTIVE = "앱·웹을 연 시각 기준 근사예요";
 const HINT_PAID = "해지와 상쇄된 순증이에요";
 
 const sum3 = (a: number, b: number, c: number) => a + b + c;
 
-const netText = (n: number | null) => (n === null ? "" : n > 0 ? ` (+${n})` : n < 0 ? ` (${n})` : " (0)");
+const netText = (n: number | null) =>
+  n === null ? "" : n > 0 ? ` (+${n})` : n < 0 ? ` (${n})` : " (0)";
 
-const StatsTable = ({ rows, unit }: { rows: StatsRow[]; unit: "day" | "week" | "month" }) => (
+const StatsTable = ({
+  rows,
+  unit,
+}: {
+  rows: StatsRow[];
+  unit: "day" | "week" | "month";
+}) => (
   <TableWrap>
     <Table>
       <Caption>관리자 통계</Caption>
@@ -50,7 +64,9 @@ const StatsTable = ({ rows, unit }: { rows: StatsRow[]; unit: "day" | "week" | "
             <tr key={row.label}>
               <th scope="row">
                 {row.label}
-                {unit !== "day" && row.missingDays > 0 && <Note>{row.missingDays}일 빠짐</Note>}
+                {unit !== "day" && row.missingDays > 0 && (
+                  <Note>{row.missingDays}일 빠짐</Note>
+                )}
               </th>
               <td>{s.signups.total}</td>
               <td>{s.active.d1}</td>

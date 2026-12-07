@@ -18,7 +18,12 @@ describe("adminStatsApi", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("adminStats 컬렉션을 문서 ID 내림차순·days개로 조회한다", async () => {
-    m.getDocs.mockResolvedValue({ docs: [{ data: () => ({ date: "2026-12-28" }) }, { data: () => ({ date: "2026-12-27" }) }] });
+    m.getDocs.mockResolvedValue({
+      docs: [
+        { data: () => ({ date: "2026-12-28" }) },
+        { data: () => ({ date: "2026-12-27" }) },
+      ],
+    });
     const res = await listAdminStats(30);
     expect(m.collection).toHaveBeenCalledWith({}, "adminStats");
     expect(m.orderBy).toHaveBeenCalledWith("__name__", "desc");

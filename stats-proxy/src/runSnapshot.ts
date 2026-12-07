@@ -23,6 +23,8 @@ const step = async <T>(name: SnapshotStep, fn: () => Promise<T>): Promise<T> => 
   try {
     return await fn();
   } catch (e) {
+    // res.json() SyntaxError는 응답 본문 조각을 메시지에 담을 수 있어 고정 문구로 바꾼다.
+    if (e instanceof SyntaxError) throw new StepError(name, `${name} 응답 형식 오류`);
     throw new StepError(name, e instanceof Error ? e.message : String(e));
   }
 };

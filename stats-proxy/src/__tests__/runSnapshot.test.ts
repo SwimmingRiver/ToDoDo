@@ -153,4 +153,18 @@ describe("runSnapshot", () => {
     expect(r).toMatchObject({ ok: false, date: "unknown", step: "build" });
     expect(patchCalls(f)).toHaveLength(0);
   });
+
+  it("응답 본문이 JSON이 아니면 본문 조각 없이 고정 문구로 실패한다", async () => {
+    const base = makeFetch();
+    const secret = "BODY-FRAGMENT-xyz";
+    const f = vi.fn(async (input: any, init?: RequestInit) =>
+      String(input).includes("accounts:batchGet") ? new Response(`<html>${secret}`, { status: 200 }) : base(input, init),
+    );
+    const r = await runSnapshot(env, NOW, { fetchFn: f as unknown as typeof fetch });
+    expect(r).toMatchObject({ ok: false, step: "users", error: "users 응답 형식 오류" });
+    const d = f.mock.calls.filter(([u]) => String(u).startsWith("https://discord.test"));
+    expect(d).toHaveLength(1);
+    expect((d[0][1] as RequestInit).body as string).not.toContain(secret);
+    expect(JSON.stringify((console.error as any).mock.calls)).not.toContain(secret);
+  });
 });

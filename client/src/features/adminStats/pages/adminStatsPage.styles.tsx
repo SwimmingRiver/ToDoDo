@@ -30,7 +30,8 @@ const UnitButton = styled.button<{ $active: boolean }>`
   font-family: inherit;
   cursor: pointer;
   border-radius: 999px;
-  border: 1px solid ${({ $active }) => ($active ? colors.brand.strong : colors.border.secondary)};
+  border: 1px solid
+    ${({ $active }) => ($active ? colors.brand.strong : colors.border.secondary)};
   color: ${({ $active }) => ($active ? colors.brand.strong : colors.text.secondary)};
   background-color: ${colors.background.primary};
 `;
@@ -71,6 +72,21 @@ const CardValue = styled.strong`
 const CardSub = styled.span`
   font-size: 12px;
   color: ${colors.text.tertiary};
+`;
+
+const SummaryBasis = styled.p`
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: ${colors.text.tertiary};
+`;
+
+const StaleWarning = styled.p`
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: ${colors.danger.background};
+  color: ${colors.danger.text};
 `;
 
 const TableWrap = styled.div`
@@ -141,6 +157,8 @@ export {
   CardLabel,
   CardValue,
   CardSub,
+  SummaryBasis,
+  StaleWarning,
   TableWrap,
   Table,
   MissingCell,

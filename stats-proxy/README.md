@@ -37,6 +37,8 @@ npx wrangler dev --test-scheduled
 curl "http://localhost:8787/__scheduled?cron=10+15+*+*+*"
 ```
 
+`--test-scheduled`는 항상 실행 시각 기준 "어제"를 대상으로 하므로, 다른 날 다시 실행하면 다른 날짜가 기록됩니다(과거 날짜를 백필할 수 없어요).
+
 - 활성 사용자 지표는 **실행 시점 기준 값**이라 크론 시각과 다를 수 있습니다.
 - `.dev.vars`에 운영 자격 증명(서비스 계정·Discord 웹훅)을 넣으면 **실제 운영 데이터에 기록**되고 실제 알림이 갑니다. 주의하세요.
 
@@ -46,6 +48,7 @@ Workers 무료 플랜은 요청당 CPU 시간이 10ms입니다. 데이터가 늘
 
 ## 실패 확인
 
-- Discord 알림 (실패 시 전송)
-- Cloudflare 대시보드의 Cron Events / 로그 (Workers & Pages > tododo-stats-proxy)
-- 관리자 페이지에서 해당 날짜가 비어 있으면 그날 크론이 실패한 것
+- Discord 알림이 1차 신호입니다 (실패 시 전송).
+- Workers Logs(observability, Workers & Pages > tododo-stats-proxy > Logs)에 `console.error`가 남습니다.
+- Cron Events는 "실행됐다"만 보여 주고 실패 여부는 알려 주지 않습니다(실패해도 throw하지 않으므로 성공으로 기록됨).
+- 관리자 페이지에서 해당 날짜가 비어 있으면 그날 크론이 실패한 것입니다. CPU 한도로 중단된 경우까지 잡아 주는 최후의 안전망입니다.
