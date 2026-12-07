@@ -13,14 +13,16 @@ cd stats-proxy
 # 서비스 계정 JSON 파일 내용을 먼저 클립보드에 복사한 뒤
 pbpaste | npx wrangler secret put GOOGLE_SERVICE_ACCOUNT
 npx wrangler secret put DISCORD_WEBHOOK_URL
-npx wrangler secret put EXCLUDED_UIDS   # 통계에서 뺄 uid, 쉼표 구분
+npx wrangler secret put EXCLUDED_UIDS   # 통계에서 뺄 uid, 쉼표 구분 (비워도 동작: 제외 대상 없음)
 ```
 
 ## 첫 배포 순서
 
 시크릿이 없으면 크론이 실패하고, 실패 알림(Discord)도 보내지 못합니다. 그래서 **시크릿을 먼저** 등록합니다.
 
-`wrangler secret put`은 Worker가 아직 없으면 "Worker를 새로 만들고 시크릿을 추가할까요?"라고 묻고(wrangler 4.100 확인), `y`로 답하면 빈 초안 Worker를 만들어 시크릿을 붙입니다. 이후 배포가 코드와 cron을 덮어써도 시크릿은 유지됩니다.
+**세 시크릿을 등록하기 전에는 이 Worker를 포함한 변경을 main에 병합하지 말 것** — CI가 main push마다 배포하므로 시크릿 없이 크론이 켜지고, 실패 알림조차 보낼 수 없습니다.
+
+Worker가 아직 없을 때 `wrangler secret put`은 새 Worker를 만들지 묻습니다. wrangler 4.100 소스(`createDraftWorker`)에서 확인한 동작이며 직접 실행해 본 것은 아니므로, 실제 화면 안내를 따르세요. `y`로 답하면 빈 초안 Worker가 만들어지고, 이후 배포가 코드와 cron을 덮어써도 시크릿은 유지되는 것이 기대 동작입니다.
 
 1. 위 시크릿 3개 등록 (Worker 생성 질문에는 `y`)
 2. main 병합 → CI가 `npm run deploy` 실행 (또는 로컬 `npx wrangler deploy`)
@@ -28,13 +30,15 @@ npx wrangler secret put EXCLUDED_UIDS   # 통계에서 뺄 uid, 쉼표 구분
 
 ## 로컬 수동 실행
 
+로컬 시크릿은 `stats-proxy/.dev.vars`(`.gitignore`에 포함, 커밋 금지)에 `KEY=value` 형태로 둡니다. `GOOGLE_SERVICE_ACCOUNT`는 JSON을 한 줄로 넣습니다.
+
 ```bash
 npx wrangler dev --test-scheduled
 curl "http://localhost:8787/__scheduled?cron=10+15+*+*+*"
 ```
 
 - 활성 사용자 지표는 **실행 시점 기준 값**이라 크론 시각과 다를 수 있습니다.
-- 운영 시크릿으로 로컬 실행하면 **실제 운영 데이터에 기록**됩니다. 주의하세요.
+- `.dev.vars`에 운영 자격 증명(서비스 계정·Discord 웹훅)을 넣으면 **실제 운영 데이터에 기록**되고 실제 알림이 갑니다. 주의하세요.
 
 ## 무료 플랜 CPU 10ms 한계
 
