@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { deleteDoc, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
 import { createEnv, dbAs, seed } from "./env";
 
 let env: RulesTestEnvironment;
@@ -52,6 +52,34 @@ describe("feedback", () => {
   });
   it("운영자도 지울 수 없다", async () => {
     await assertFails(deleteDoc(doc(dbAs(env, "op", OPERATOR), "feedback/f1")));
+  });
+});
+
+describe("adminStats", () => {
+  beforeEach(async () => {
+    await seed(env, "adminStats/2026-12-28", { users: 1 });
+  });
+  it("운영자는 문서를 읽을 수 있다", async () => {
+    await assertSucceeds(getDoc(doc(dbAs(env, "op", OPERATOR), "adminStats/2026-12-28")));
+  });
+  it("운영자는 목록을 조회할 수 있다", async () => {
+    await assertSucceeds(getDocs(collection(dbAs(env, "op", OPERATOR), "adminStats")));
+  });
+  it("일반 사용자는 읽을 수 없다", async () => {
+    await assertFails(getDoc(doc(dbAs(env, "alice"), "adminStats/2026-12-28")));
+  });
+  it("비로그인은 읽을 수 없다", async () => {
+    await assertFails(getDoc(doc(dbAs(env, null), "adminStats/2026-12-28")));
+  });
+  it("operator 클레임이 문자열이면 읽을 수 없다", async () => {
+    await assertFails(getDoc(doc(dbAs(env, "op", { operator: "true" }), "adminStats/2026-12-28")));
+  });
+  it("운영자도 쓸 수 없다", async () => {
+    await assertFails(setDoc(doc(dbAs(env, "op", OPERATOR), "adminStats/2026-12-29"), { users: 2 }));
+    await assertFails(updateDoc(doc(dbAs(env, "op", OPERATOR), "adminStats/2026-12-28"), { users: 2 }));
+  });
+  it("운영자도 지울 수 없다", async () => {
+    await assertFails(deleteDoc(doc(dbAs(env, "op", OPERATOR), "adminStats/2026-12-28")));
   });
 });
 
