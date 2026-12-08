@@ -12,7 +12,14 @@ const m = vi.hoisted(() => ({
 vi.mock("@/features/feedback/hooks", () => ({
   useIsOperator: m.useIsOperator,
 }));
-vi.mock("../../hooks", () => ({ useAdminStats: m.useAdminStats }));
+vi.mock("../../hooks", async () => ({
+  useAdminStats: m.useAdminStats,
+  useKstYesterday: (
+    await vi.importActual<typeof import("../../hooks/useKstYesterday")>(
+      "../../hooks/useKstYesterday",
+    )
+  ).useKstYesterday,
+}));
 
 const snap = (
   date: string,
@@ -89,11 +96,13 @@ describe("AdminStatsPage", () => {
     expect(within(missing).getByText("스냅샷 없음")).toBeTruthy();
   });
 
-  it("주를 누르면 90일로 조회한다", () => {
+  it("단위별로 구간 첫 날부터 조회한다(어제 12-28 기준)", () => {
     renderPage();
-    expect(m.useAdminStats).toHaveBeenLastCalledWith(true, 30);
+    // 일: 12-28 − 29일 = 11-29
+    expect(m.useAdminStats).toHaveBeenLastCalledWith(true, "2026-11-29");
     fireEvent.click(screen.getByRole("button", { name: "주" }));
-    expect(m.useAdminStats).toHaveBeenLastCalledWith(true, 90);
+    // 주: 12-28 − 89일 = 09-30(수) → 그 주 월요일 09-28
+    expect(m.useAdminStats).toHaveBeenLastCalledWith(true, "2026-09-28");
   });
 
   it("조회 오류를 안내한다", () => {
@@ -118,10 +127,11 @@ describe("AdminStatsPage", () => {
     expect(screen.getByText("아직 쌓인 통계가 없어요")).toBeTruthy();
   });
 
-  it("월을 누르면 365일로 조회한다", () => {
+  it("월을 누르면 365일 전이 속한 달 1일부터 조회한다", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "월" }));
-    expect(m.useAdminStats).toHaveBeenLastCalledWith(true, 365);
+    // 12-28 − 364일 = 2025-12-29 → 2025-12-01
+    expect(m.useAdminStats).toHaveBeenLastCalledWith(true, "2025-12-01");
     expect(
       screen.getByRole("button", { name: "월" }).getAttribute("aria-pressed"),
     ).toBe("true");
@@ -148,6 +158,21 @@ describe("AdminStatsPage", () => {
         /일 빠짐/,
       ),
     ).toBeNull();
+  });
+
+  it("월 보기: 가장 오래된 달이 일부만 있어도 데이터 시작 전 날은 만들지 않는다", () => {
+    m.useAdminStats.mockReturnValue({
+      data: [snap("2026-12-28", 12, 5), snap("2026-11-20", 9, 2)],
+      isError: false,
+      isPending: false,
+    });
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "월" }));
+    const rows = screen.getAllByRole("row");
+    expect(rows).toHaveLength(1 + 2); // 2026-12, 2026-11
+    // 11월은 20~30일만 대상(스냅샷 이전은 제외)
+    const nov = screen.getByRole("row", { name: /2026-11/ });
+    expect(within(nov).getByText("10일 빠짐")).toBeTruthy();
   });
 
   it("재방문은 코호트가 0이면 —로 표시한다", () => {
@@ -222,8 +247,8 @@ describe("AdminStatsPage", () => {
     }
   });
 
-  it("00:00~00:10 KST에는 15분 여유로 전날 공백을 만들지 않는다", () => {
-    vi.setSystemTime(new Date("2026-12-28T15:05:00Z")); // 12-29 00:05 KST
+  it("00:00~01:00 KST에는 60분 여유로 전날 공백을 만들지 않는다", () => {
+    vi.setSystemTime(new Date("2026-12-28T15:50:00Z")); // 12-29 00:50 KST
     m.useAdminStats.mockReturnValue({
       data: [snap("2026-12-27", 12, 5)],
       isError: false,
