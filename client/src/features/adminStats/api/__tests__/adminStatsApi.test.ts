@@ -17,17 +17,19 @@ import { listAdminStats } from "../adminStatsApi";
 describe("adminStatsApi", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("adminStats 컬렉션을 sinceDate 이상·문서 ID 내림차순으로 조회한다(개수 제한 없음)", async () => {
+  // Firestore는 문서 ID 범위 조건과 문서 ID 내림차순 정렬을 함께 쓰면 거부한다
+  // ("descending key scans" 미지원, failed-precondition). 그래서 오름차순으로 받아 뒤집는다.
+  it("adminStats 컬렉션을 sinceDate 이상·문서 ID 오름차순으로 조회하고 최신순으로 뒤집는다(개수 제한 없음)", async () => {
     m.getDocs.mockResolvedValue({
       docs: [
-        { data: () => ({ date: "2026-12-28" }) },
         { data: () => ({ date: "2026-12-27" }) },
+        { data: () => ({ date: "2026-12-28" }) },
       ],
     });
     const res = await listAdminStats("2026-12-01");
     expect(m.collection).toHaveBeenCalledWith({}, "adminStats");
     expect(m.where).toHaveBeenCalledWith("__name__", ">=", "2026-12-01");
-    expect(m.orderBy).toHaveBeenCalledWith("__name__", "desc");
+    expect(m.orderBy).toHaveBeenCalledWith("__name__", "asc");
     expect(res.map((s) => s.date)).toEqual(["2026-12-28", "2026-12-27"]);
   });
 });
