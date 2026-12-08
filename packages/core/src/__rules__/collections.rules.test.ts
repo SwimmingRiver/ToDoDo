@@ -1,6 +1,18 @@
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  documentId,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 import { createEnv, dbAs, seed } from "./env";
 
 let env: RulesTestEnvironment;
@@ -64,6 +76,21 @@ describe("adminStats", () => {
   });
   it("운영자는 목록을 조회할 수 있다", async () => {
     await assertSucceeds(getDocs(collection(dbAs(env, "op", OPERATOR), "adminStats")));
+  });
+  // 웹 /admin/stats(listAdminStats)와 같은 모양의 쿼리. 문서 ID 범위 + 내림차순은
+  // Firestore가 거부하므로("descending key scans") 오름차순으로 조회한다.
+  it("운영자는 날짜 이상 범위를 문서 ID 오름차순으로 조회할 수 있다", async () => {
+    await seed(env, "adminStats/2026-11-01", { users: 1 });
+    const snap = await assertSucceeds(
+      getDocs(
+        query(
+          collection(dbAs(env, "op", OPERATOR), "adminStats"),
+          where(documentId(), ">=", "2026-12-01"),
+          orderBy(documentId(), "asc"),
+        ),
+      ),
+    );
+    expect(snap.docs.map((d) => d.id)).toEqual(["2026-12-28"]);
   });
   it("일반 사용자는 읽을 수 없다", async () => {
     await assertFails(getDoc(doc(dbAs(env, "alice"), "adminStats/2026-12-28")));
