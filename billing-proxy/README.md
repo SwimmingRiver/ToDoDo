@@ -27,7 +27,10 @@
    ```bash
    npx wrangler secret put PADDLE_API_KEY
    npx wrangler secret put PADDLE_WEBHOOK_SECRET
-   openssl rand -hex 32 | npx wrangler secret put BILLING_UID_SECRET
+   openssl rand -hex 32 | tr -d '\n' | pbcopy   # 값을 화면·셸 기록에 남기지 않고 클립보드로
+   # → 암호 앱에 "BILLING_UID_SECRET (tododo-billing-proxy 운영)"으로 먼저 저장·확인. wrangler는 값을 다시 보여 주지 않는다
+   pbpaste | npx wrangler secret put BILLING_UID_SECRET
+   echo -n "" | pbcopy
    npx wrangler secret put GOOGLE_SERVICE_ACCOUNT < ~/billing-service-account.json
    ```
 4. 첫 배포는 수동 `npx wrangler deploy`로 확인하고, 이후는 main push 시 CI가 배포한다.
@@ -40,7 +43,10 @@
 2. **서버 알림 URL**: App Store Connect > 앱 > 앱 정보 > App Store 서버 알림에서 **버전 2**로 운영·샌드박스 둘 다 `https://tododo-billing-proxy.<subdomain>.workers.dev/webhooks/apple`(자체 도메인이면 그 주소)을 넣는다. 샌드박스 알림(TestFlight·심사 결제)도 반영하고 `sources.apple.environment`에 `Sandbox`로 기록한다. 등록 후 App Store Server API의 "테스트 알림 요청"을 보내면 `TEST` 알림이 200으로 끝나는지 `wrangler tail`로 확인한다.
 3. **시크릿 등록** (`cd billing-proxy`). `IAP_ACCOUNT_TOKEN_SECRET`은 `appAccountToken`(uid 기반 UUID)을 만드는 키다 — **한 번 정하면 바꾸지 않는다**(바꾸면 기존 구매의 토큰과 달라진다. 연결은 막지 않지만 불일치 로그가 쏟아진다). Issuer ID·Key ID는 비밀은 아니지만 계정 고유 값이라 저장소에 두지 않는다:
    ```bash
-   openssl rand -hex 32 | npx wrangler secret put IAP_ACCOUNT_TOKEN_SECRET
+   openssl rand -hex 32 | tr -d '\n' | pbcopy   # 값을 화면·셸 기록에 남기지 않고 클립보드로
+   # → 암호 앱에 "IAP_ACCOUNT_TOKEN_SECRET (tododo-billing-proxy 운영)"으로 먼저 저장·확인. wrangler는 값을 다시 보여 주지 않는다
+   pbpaste | npx wrangler secret put IAP_ACCOUNT_TOKEN_SECRET
+   echo -n "" | pbcopy
    npx wrangler secret put APPLE_ISSUER_ID
    npx wrangler secret put APPLE_KEY_ID
    npx wrangler secret put APPLE_PRIVATE_KEY < ~/SubscriptionKey_XXXXXXXXXX.p8   # 인앱 구입 키는 SubscriptionKey_<Key ID>.p8로 내려받아진다
@@ -72,9 +78,12 @@
 
 1. 비밀키 — **운영 Worker에만** 등록한다(프리뷰 버전도 운영 Firestore를 쓰므로 프리뷰에 넣으면 테스트 탈퇴가 실제 기록을 남긴다). 없으면 기록·조회를 건너뛴다.
    ```bash
-   openssl rand -hex 32 | npx wrangler secret put TRIAL_HMAC_SECRET
+   openssl rand -hex 32 | tr -d '\n' | pbcopy   # 값을 화면·셸 기록에 남기지 않고 클립보드로
+   # → 암호 앱에 "TRIAL_HMAC_SECRET (tododo-billing-proxy 운영)"으로 먼저 저장·확인. wrangler는 값을 다시 보여 주지 않는다
+   pbpaste | npx wrangler secret put TRIAL_HMAC_SECRET
+   echo -n "" | pbcopy
    ```
-   **바꾸지 않는다** — 문서 id가 이 키로 만든 값이라 바꾸면 기존 기록을 모두 못 찾는다.
+   **바꾸지 않는다** — 문서 id가 이 키로 만든 값이라 바꾸면 기존 기록을 모두 못 찾는다. 값은 Worker 밖에서도 쓴다: 백필 스크립트(`npm run backfill:trial-identities`, 루트)가 같은 값으로 키를 만들므로 보관한 값을 입력해야 한다. 운영 값은 2026-12-07에 다시 등록했다(처음 등록한 값을 보관하지 않아서였고, 시행 전이라 기록이 없어 잃은 것은 없다).
 2. 1년 뒤 만료 — 코드가 조회할 때 `expireAt`을 직접 비교해 지난 기록은 없는 것으로 본다. **Firestore TTL은 쓰지 않는다**: 결제 연결(Blaze) 프로젝트에서만 되는데 이 프로젝트는 무료(Spark)라, `firestore.indexes.json`에 넣었더니 CI 배포가 `403 billing disabled`로 실패했다(2026-11-22). 만료 문서의 실제 삭제는 **2027-12-28(첫 기록 만료) 전까지** 별도 정리 작업(예: billing-proxy 예약 실행)으로 만든다.
 3. 로컬 `.dev.vars`로 실검증했다면 테스트 후 생긴 `trialHistory` 문서를 지운다.
 

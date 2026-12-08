@@ -1,6 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 운영자 판별(커스텀 클레임 operator). 값이 boolean true일 때만 통과한다.
+    function isOperator() {
+      return request.auth != null && request.auth.token.operator == true;
+    }
+
     match /todos/{todoId} {
       // description은 선택 필드다. 없거나 null이면 그대로 통과시키고, 값이 있으면
       // 문자열이면서 길이 상한 이내여야 한다.
@@ -34,10 +39,6 @@ service cloud.firestore {
     }
 
     match /feedback/{feedbackId} {
-      function isOperator() {
-        return request.auth != null && request.auth.token.operator == true;
-      }
-
       // 의견 저장은 feedback-proxy(서비스 계정, 규칙 우회)만 한다. 클라이언트가 직접 쓰면
       // Worker의 연타 제한·내용 검증·Discord 알림을 우회할 수 있어 막는다.
       allow create: if false;
@@ -47,6 +48,12 @@ service cloud.firestore {
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
                     && request.resource.data.status in ["new", "planned", "done", "wontfix"];
       allow delete: if false;
+    }
+
+    match /adminStats/{date} {
+      // 관리자 통계 스냅샷. stats-proxy(서비스 계정, 규칙 우회)만 쓴다.
+      allow read: if isOperator();
+      allow write: if false;
     }
 
     match /calendarIntegrations/{userId} {
