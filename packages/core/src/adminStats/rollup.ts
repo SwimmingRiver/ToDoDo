@@ -20,6 +20,10 @@ const mondayOf = (date: string): string => {
 const groupKey = (date: string, unit: RollupUnit): string =>
   unit === "day" ? date : unit === "week" ? mondayOf(date) : date.slice(0, 7);
 
+/** date가 속한 구간의 첫 날(day=그대로, week=월요일, month=1일). 문자열/UTC 계산만 쓴다. */
+export const periodStart = (date: string, unit: RollupUnit): string =>
+  unit === "day" ? date : unit === "week" ? mondayOf(date) : `${date.slice(0, 7)}-01`;
+
 const labelOf = (key: string, unit: RollupUnit): string =>
   unit === "month" ? key : unit === "week" ? `${key.slice(5)} 주` : key.slice(5);
 

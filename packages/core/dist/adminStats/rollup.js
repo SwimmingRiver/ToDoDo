@@ -6,6 +6,8 @@ const mondayOf = (date) => {
     return new Date(t - ((dow + 6) % 7) * 86400000).toISOString().slice(0, 10);
 };
 const groupKey = (date, unit) => unit === "day" ? date : unit === "week" ? mondayOf(date) : date.slice(0, 7);
+/** date가 속한 구간의 첫 날(day=그대로, week=월요일, month=1일). 문자열/UTC 계산만 쓴다. */
+export const periodStart = (date, unit) => unit === "day" ? date : unit === "week" ? mondayOf(date) : `${date.slice(0, 7)}-01`;
 const labelOf = (key, unit) => unit === "month" ? key : unit === "week" ? `${key.slice(5)} 주` : key.slice(5);
 const paidSum = (s) => s.billing.activePaid.paddle + s.billing.activePaid.apple + s.billing.activePaid.google;
 /** 합산 필드는 합, 시점 필드는 가장 최근 날 값으로 구간 스냅샷을 만든다. snaps는 최신순. */

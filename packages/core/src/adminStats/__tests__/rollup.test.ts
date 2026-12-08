@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rollupSnapshots } from "../rollup.js";
+import { rollupSnapshots, periodStart } from "../rollup.js";
 import type { AdminStatsSnapshot } from "../types.js";
 
 const snap = (date: string, o: { paid?: number; n?: number } = {}): AdminStatsSnapshot => {
@@ -73,5 +73,17 @@ describe("rollupSnapshots", () => {
     b.billing.activePaid = { paddle: 2, apple: 1, google: 1 };
     const rows = rollupSnapshots(["2026-12-29", "2026-12-28"], mapOf(a, b), "day");
     expect(rows[0].paidNetChange).toBe(-2);
+  });
+});
+
+describe("periodStart", () => {
+  it("day는 그대로, week는 월요일, month는 1일", () => {
+    expect(periodStart("2026-12-30", "day")).toBe("2026-12-30");
+    expect(periodStart("2026-12-30", "week")).toBe("2026-12-28"); // 수요일 -> 월요일
+    expect(periodStart("2026-12-28", "week")).toBe("2026-12-28");
+    expect(periodStart("2026-12-27", "week")).toBe("2026-12-21"); // 일요일
+    expect(periodStart("2027-01-01", "week")).toBe("2026-12-28"); // 연도 경계
+    expect(periodStart("2026-12-30", "month")).toBe("2026-12-01");
+    expect(periodStart("2027-01-01", "month")).toBe("2027-01-01");
   });
 });
