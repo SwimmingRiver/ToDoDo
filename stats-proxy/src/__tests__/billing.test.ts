@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { kstDayRange } from "@tododo/core/dist/adminStats/index.js";
 import { normalizeEntitlement, type EntitlementDoc } from "@tododo/core/dist/entitlement/index.js";
-import { computeBillingStats, listEntitlements } from "../billing";
+import { createBillingCounter, scanEntitlements } from "../billing";
 
 // 시스템 시간 대신 명시적 기준: D = KST 어제, now = D 다음 날 00:10 KST.
 const day = kstDayRange(new Date("2026-12-28T15:10:00Z"), -1);
@@ -17,10 +17,34 @@ const rec = (o: Record<string, unknown> = {}) => ({
 });
 const mk = (sources: Record<string, unknown>) =>
   ({ uid: "u", doc: { sources } as unknown as EntitlementDoc });
-const run = (docs: { uid: string; doc: EntitlementDoc }[], excluded = new Set<string>()) =>
-  computeBillingStats(docs, day, NOW, excluded);
+const run = (docs: { uid: string; doc: EntitlementDoc }[], excluded = new Set<string>()) => {
+  const counter = createBillingCounter(day, NOW, excluded);
+  for (const { uid, doc } of docs) counter.add(uid, doc);
+  return counter.result();
+};
 
-describe("computeBillingStats", () => {
+describe("createBillingCounter", () => {
+  it("web 체험은 상태가 canceled여도 D에 시작했으면 trialStarted로 센다(trialing은 0)", () => {
+    const r = run([mk({ trial: rec({ status: "canceled", startedAt: inDay }) })]);
+    expect(r.trialStarted.web).toBe(1);
+    expect(r.trialing.web).toBe(0);
+  });
+
+  it("apple·google 체험은 상태가 canceled면 trialStarted로 세지 않는다(알려진 한계)", () => {
+    const r = run([
+      mk({ apple: rec({ status: "canceled", startedAt: inDay, environment: "Production" }) }),
+      mk({ google: rec({ status: "active", startedAt: inDay, environment: "Production" }) }),
+    ]);
+    expect(r.trialStarted).toEqual({ web: 0, apple: 0, google: 0 });
+  });
+
+  it("add를 여러 번 호출해 누적 집계한다", () => {
+    const c = createBillingCounter(day, NOW, new Set());
+    c.add("a", mk({ paddle: rec() }).doc);
+    c.add("b", mk({ paddle: rec() }).doc);
+    expect(c.result().activePaid.paddle).toBe(2);
+  });
+
   it("trial source 체험 시작·진행 중은 web으로 센다", () => {
     const r = run([mk({ trial: rec({ status: "trialing", startedAt: inDay }) })]);
     expect(r.trialStarted.web).toBe(1);
@@ -116,7 +140,13 @@ describe("computeBillingStats", () => {
 const jsonRes = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-describe("listEntitlements", () => {
+const scan = async (args: Parameters<typeof scanEntitlements>[0]) => {
+  const out: { uid: string; doc: EntitlementDoc }[] = [];
+  await scanEntitlements({ ...args, onDoc: (uid, doc) => out.push({ uid, doc }) });
+  return out;
+};
+
+describe("scanEntitlements", () => {
   it("nextPageToken으로 이어 받고 이름 끝 세그먼트를 uid로 쓴다", async () => {
     const base = "projects/p/databases/(default)/documents/entitlements";
     const fetchFn = vi
@@ -128,7 +158,7 @@ describe("listEntitlements", () => {
         }),
       )
       .mockResolvedValueOnce(jsonRes({ documents: [{ name: `${base}/uidB` }] }));
-    const out = await listEntitlements({ projectId: "p", getToken: async () => "tok", fetchFn: fetchFn as unknown as typeof fetch });
+    const out = await scan({ projectId: "p", getToken: async () => "tok", fetchFn: fetchFn as unknown as typeof fetch, onDoc: () => {} });
     expect(out.map((d) => d.uid)).toEqual(["uidA", "uidB"]);
     expect(out[0].doc).toEqual(normalizeEntitlement({ plan: "premium", status: "active" }));
     expect(out[1].doc.sources).toEqual({});
@@ -139,15 +169,15 @@ describe("listEntitlements", () => {
     expect(fetchFn.mock.calls[1][0]).toContain("pageToken=T2");
   });
 
-  it("문서가 없으면 빈 배열", async () => {
+  it("문서가 없으면 onDoc을 호출하지 않는다", async () => {
     const fetchFn = vi.fn().mockResolvedValue(jsonRes({}));
-    expect(await listEntitlements({ projectId: "p", getToken: async () => "t", fetchFn: fetchFn as unknown as typeof fetch })).toEqual([]);
+    expect(await scan({ projectId: "p", getToken: async () => "t", fetchFn: fetchFn as unknown as typeof fetch, onDoc: () => {} })).toEqual([]);
   });
 
   it("200이 아니면 상태만 담아 던진다", async () => {
     const fetchFn = vi.fn().mockResolvedValue(jsonRes({}, 503));
     await expect(
-      listEntitlements({ projectId: "p", getToken: async () => "t", fetchFn: fetchFn as unknown as typeof fetch }),
+      scan({ projectId: "p", getToken: async () => "t", fetchFn: fetchFn as unknown as typeof fetch, onDoc: () => {} }),
     ).rejects.toThrow("entitlements 조회 실패 (503)");
   });
 });

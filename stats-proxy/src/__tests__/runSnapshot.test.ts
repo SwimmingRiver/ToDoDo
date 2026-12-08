@@ -147,6 +147,21 @@ describe("runSnapshot", () => {
     expect(discordCalls(f)).toHaveLength(1);
   });
 
+  it("어느 단계에도 속하지 않은 예외는 unknown 단계로 알린다", async () => {
+    const f = makeFetch();
+    const r = await runSnapshot(env, NOW, {
+      fetchFn: f as unknown as typeof fetch,
+      clockMs: () => {
+        throw new Error("clock boom");
+      },
+    });
+    expect(r).toMatchObject({ ok: false, step: "unknown", error: "clock boom" });
+    expect(patchCalls(f)).toHaveLength(0);
+    const d = discordCalls(f);
+    expect(d).toHaveLength(1);
+    expect(JSON.parse((d[0][1] as RequestInit).body as string).content).toContain("단계: unknown");
+  });
+
   it("올바르지 않은 Date여도 throw하지 않고 build 실패를 돌려준다", async () => {
     const f = makeFetch();
     const r = await runSnapshot(env, new Date(NaN), { fetchFn: f as unknown as typeof fetch });

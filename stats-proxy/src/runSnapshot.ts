@@ -1,13 +1,13 @@
 import { kstDayRange, type AdminStatsSnapshot } from "@tododo/core/dist/adminStats/index.js";
 import { fetchUserStats, parseExcludedUids } from "./authUsers";
-import { computeBillingStats, listEntitlements } from "./billing";
+import { createBillingCounter, scanEntitlements } from "./billing";
 import { notifyFailure } from "./discord";
 import type { Env } from "./env";
 import { GoogleTokenProvider, parseServiceAccount } from "./googleAuth";
 import { writeSnapshot } from "./snapshotStore";
 import { countTodosCreated } from "./todosCount";
 
-export type SnapshotStep = "token" | "users" | "billing" | "todos" | "build" | "write";
+export type SnapshotStep = "token" | "users" | "billing" | "todos" | "build" | "write" | "unknown";
 
 class StepError extends Error {
   constructor(
@@ -63,8 +63,9 @@ export async function runSnapshot(
     const [userStats, billing, created] = await Promise.all([
       step("users", () => fetchUserStats({ projectId, getToken, day, excluded, fetchFn })),
       step("billing", async () => {
-        const docs = await listEntitlements({ projectId, getToken, fetchFn });
-        return computeBillingStats(docs, day, nowMs(), excluded);
+        const counter = createBillingCounter(day, nowMs(), excluded);
+        await scanEntitlements({ projectId, getToken, fetchFn, onDoc: counter.add });
+        return counter.result();
       }),
       step("todos", () => countTodosCreated({ projectId, getToken, day, fetchFn })),
     ]);
@@ -83,7 +84,7 @@ export async function runSnapshot(
     await step("write", () => writeSnapshot({ projectId, getToken, snapshot, fetchFn }));
     return { ok: true, date };
   } catch (e) {
-    const failedStep: SnapshotStep = e instanceof StepError ? e.step : "write";
+    const failedStep: SnapshotStep = e instanceof StepError ? e.step : "unknown";
     const error = e instanceof Error ? e.message : String(e);
     console.error(`관리자 통계 스냅샷 실패 (${date}) 단계=${failedStep} 원인=${error}`);
     if (env.DISCORD_WEBHOOK_URL) {
