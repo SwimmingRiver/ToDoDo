@@ -1,0 +1,13 @@
+name = "tododo-stats-proxy"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+workers_dev = false
+
+[vars]
+FIREBASE_PROJECT_ID = "tododo-83576"
+
+[triggers]
+crons = ["10 15 * * *"]  # 매일 00:10 KST
+
+[observability]
+enabled = true
