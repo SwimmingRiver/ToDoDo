@@ -55,7 +55,7 @@ describe("runSnapshot", () => {
     vi.restoreAllMocks();
   });
 
-  it("정상이면 PATCH 1회, ok:true, Discord 0회", async () => {
+  it("정상이면 PATCH 1회, ok:true, 저장 뒤 Discord 요약 1회", async () => {
     const f = makeFetch();
     let t = 1000;
     const r = await runSnapshot(env, NOW, { fetchFn: f as unknown as typeof fetch, nowMs: () => (t += 50) });
@@ -66,6 +66,25 @@ describe("runSnapshot", () => {
     const body = JSON.parse((patches[0][1] as RequestInit).body as string);
     expect(body.fields.todos.mapValue.fields.created).toEqual({ integerValue: "7" });
     expect(body.fields.meta.mapValue.fields.durationMs.integerValue).toMatch(/^\d+$/);
+    const d = calls(f, (u) => u.startsWith("https://discord.test"));
+    expect(d).toHaveLength(1);
+    // 요약은 문서 저장이 끝난 뒤에 보낸다.
+    expect(f.mock.calls.indexOf(d[0])).toBeGreaterThan(f.mock.calls.indexOf(patches[0]));
+    const content = JSON.parse((d[0][1] as RequestInit).body as string).content as string;
+    expect(content).toContain("관리자 통계 (2026-12-28)");
+    expect(content).toContain("할 일 생성 7");
+  });
+
+  it("요약 전송이 실패해도 ok:true를 돌려준다", async () => {
+    const f = makeFetch({ discordStatus: 500 });
+    const r = await runSnapshot(env, NOW, { fetchFn: f as unknown as typeof fetch });
+    expect(r).toEqual({ ok: true, date: "2026-12-28" });
+  });
+
+  it("웹훅 URL이 비어 있으면 성공 요약도 건너뛴다", async () => {
+    const f = makeFetch();
+    const r = await runSnapshot({ ...env, DISCORD_WEBHOOK_URL: "" }, NOW, { fetchFn: f as unknown as typeof fetch });
+    expect(r).toEqual({ ok: true, date: "2026-12-28" });
     expect(calls(f, (u) => u.startsWith("https://discord.test"))).toHaveLength(0);
   });
 

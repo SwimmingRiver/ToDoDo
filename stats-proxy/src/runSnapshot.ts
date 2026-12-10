@@ -1,7 +1,7 @@
 import { kstDayRange, type AdminStatsSnapshot } from "@tododo/core/dist/adminStats/index.js";
 import { fetchUserStats, parseExcludedUids } from "./authUsers";
 import { createBillingCounter, scanEntitlements } from "./billing";
-import { notifyFailure } from "./discord";
+import { notifyFailure, notifySummary } from "./discord";
 import type { Env } from "./env";
 import { GoogleTokenProvider, parseServiceAccount } from "./googleAuth";
 import { writeSnapshot } from "./snapshotStore";
@@ -31,7 +31,8 @@ const step = async <T>(name: SnapshotStep, fn: () => Promise<T>): Promise<T> => 
 
 /**
  * 어제(KST) 지표를 모아 adminStats/{date}에 저장한다. 절대 throw하지 않고 결과를 돌려준다.
- * 어느 단계든 실패하면 문서를 쓰지 않고(부분 스냅샷 금지) Discord로 알린다. 알림 실패는 삼킨다.
+ * 성공하면 저장 뒤 Discord로 숫자 요약을 보낸다. 어느 단계든 실패하면 문서를 쓰지 않고
+ * (부분 스냅샷 금지) Discord로 실패를 알린다. 알림 실패는 어느 쪽이든 삼킨다.
  */
 export async function runSnapshot(
   env: Env,
@@ -82,6 +83,14 @@ export async function runSnapshot(
       },
     }));
     await step("write", () => writeSnapshot({ projectId, getToken, snapshot, fetchFn }));
+    // 문서는 이미 저장됐으므로 요약 전송 실패는 결과를 바꾸지 않는다(로그만).
+    if (env.DISCORD_WEBHOOK_URL) {
+      try {
+        await notifySummary(env.DISCORD_WEBHOOK_URL, snapshot, fetchFn);
+      } catch (notifyError) {
+        console.error(notifyError instanceof Error ? notifyError.message : "Discord 요약 실패");
+      }
+    }
     return { ok: true, date };
   } catch (e) {
     const failedStep: SnapshotStep = e instanceof StepError ? e.step : "unknown";
