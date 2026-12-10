@@ -7,9 +7,9 @@
 
 ## 0. 미리 준비 (12-27까지)
 
-- [ ] **서비스 계정 키 준비**: 백필에 필요하다(`GOOGLE_APPLICATION_CREDENTIALS`). 11-23 백필 뒤 키 폐기를 권장했으므로 없으면 새로 발급한다. 역할은 Firebase Admin SDK Administrator Service Agent + Cloud Datastore User. *(사용자)*
+- [x] **서비스 계정 키 준비**: 백필에 필요하다(`GOOGLE_APPLICATION_CREDENTIALS`). 역할은 Firebase Admin SDK Administrator Service Agent + Cloud Datastore User. *(12-09 확인: 11-23에 받은 키 파일이 로컬에 남아 있고, **같은 키를 12-08 stats-proxy `GOOGLE_SERVICE_ACCOUNT` 시크릿으로 등록해 운영 중**이다. 그래서 GCP IAM에서 이 키를 폐기하면 통계 크론이 멈춘다 — §3-1 참고)*
 - [x] **`TRIAL_HMAC_SECRET` 값 찾아 두기**: billing-proxy 운영 Worker에 등록한 값과 똑같아야 한다. wrangler로 다시 꺼낼 수 없으니 등록 때 보관한 값을 쓴다. *(12-07 값 미보관 확인 → 새 값으로 재등록, macOS 암호 앱 "TRIAL_HMAC_SECRET (tododo-billing-proxy 운영)". **12-28 이후 교체 금지**)*
-- [ ] **백필 dry-run**: 12-27 이전에 dry-run(쓰기 없음)으로 키·시크릿·권한이 맞는지만 확인한다. `--apply`는 시행 전이면 스크립트가 거부한다. 명령은 §3-1과 같다. *(사용자, Claude 보조)*
+- [x] **백필 dry-run**: 12-27 이전에 dry-run(쓰기 없음)으로 키·시크릿·권한이 맞는지만 확인한다. `--apply`는 시행 전이면 스크립트가 거부한다. 명령은 §3-1과 같다. *(12-09 완료: entitlements 4개 중 체험 사용 0개 → 백필 대상 0개. 시크릿 대조는 Worker 기록이 12-28부터 생기므로 "확인하지 못했습니다"가 정상)*
 - [ ] **App Store Connect 상태 확인** *(사용자)*
   - 1.0.0 (4)가 "개발자 출시 대기", 구독 2개가 "승인됨" 그대로인지
   - 출시 방식이 **수동**으로 남아 있는지(`checklist.md` §1). 날짜 지정 자동 출시로 바꿨다면 시간대를 다시 본다.
@@ -49,8 +49,8 @@ GOOGLE_APPLICATION_CREDENTIALS=<키 경로> npm run backfill:trial-identities   
 GOOGLE_APPLICATION_CREDENTIALS=<키 경로> npm run backfill:trial-identities -- --apply       # 실제 쓰기
 ```
 
-- [ ] dry-run 개수 확인 → `--apply`. 시크릿 대조 기록이 없다고 멈추면 시크릿 값을 다시 확인한 뒤 `--apply --secret-confirmed`. *(사용자)*
-- [ ] 끝나면 서비스 계정 키 파일을 폐기한다. *(사용자)*
+- [ ] dry-run 개수 확인. **백필 대상이 0개면 `--apply`는 생략**한다(12-09 기준 0개, 12-27까지 웹 체험을 시작한 사람이 있을 때만 생긴다). 1개 이상이면 `--apply`. 시크릿 대조 기록이 없다고 멈추면 시크릿 값을 다시 확인한 뒤 `--apply --secret-confirmed`. 대상이 0개여도 `--secret-confirmed` 없이 `--apply`를 붙이면 시크릿 확인에서 먼저 멈춘다(쓰기는 없음). *(사용자)*
+- [ ] 끝나면 **로컬 키 파일만** 지운다. **GCP IAM의 키는 폐기하지 않는다** — stats-proxy가 같은 키로 매일 00:10 크론을 돌린다. 키를 교체해야 할 때는 새 키를 `pbpaste | npx wrangler secret put GOOGLE_SERVICE_ACCOUNT`(stats-proxy README)로 먼저 등록하고 다음 크론 성공을 본 뒤 옛 키를 폐기한다. *(사용자)*
 
 ### 3-2. 자동 전환 확인 *(Claude, Playwright + 사용자 Safari)*
 
