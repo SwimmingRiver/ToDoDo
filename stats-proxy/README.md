@@ -1,6 +1,6 @@
 # stats-proxy
 
-매일 00:10 KST(cron `10 15 * * *`)에 실행되는 크론 전용 Cloudflare Worker입니다. 구독·체험·할 일 지표를 집계해 Firestore `adminStats`에 하루치 스냅샷을 저장하고, 실패하면 Discord로 알립니다. 운영자 관리자 페이지가 이 스냅샷을 읽습니다.
+매일 00:10 KST(cron `10 15 * * *`)에 실행되는 크론 전용 Cloudflare Worker입니다. 구독·체험·할 일 지표를 집계해 Firestore `adminStats`에 하루치 스냅샷을 저장하고, Discord로 결과를 알립니다(성공 시 숫자 요약, 실패 시 단계·원인). 운영자 관리자 페이지가 이 스냅샷을 읽습니다.
 
 설계: [docs/superpowers/specs/2026-12-07-admin-stats-design.md](../docs/superpowers/specs/2026-12-07-admin-stats-design.md)
 
@@ -49,7 +49,7 @@ Workers 무료 플랜은 요청당 CPU 시간이 10ms입니다. 데이터가 늘
 
 ## 실패 확인
 
-- Discord 알림이 1차 신호입니다 (실패 시 전송).
+- Discord 알림이 1차 신호입니다. 성공하면 매일 00:10 KST 직후 숫자 요약이, 실패하면 단계·원인이 옵니다. **아무 메시지도 안 왔다면** 크론이 아예 돌지 않았거나 CPU 한도로 중단된 것입니다.
 - Workers Logs(observability, Workers & Pages > tododo-stats-proxy > Logs)에 `console.error`가 남습니다.
 - Cron Events는 "실행됐다"만 보여 주고 실패 여부는 알려 주지 않습니다(실패해도 throw하지 않으므로 성공으로 기록됨).
 - 관리자 페이지에서 해당 날짜가 비어 있으면 그날 크론이 실패한 것입니다. CPU 한도로 중단된 경우까지 잡아 주는 최후의 안전망입니다.
