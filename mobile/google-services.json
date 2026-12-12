@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1017984132371-9mkvs4s097hr5k242blm5d01qi2tekbf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swimmingriver.tododo",
+            "certificate_hash": "feb9ee54b1b25eb1acc51dc6b70412a522241960"
+          }
+        },
+        {
           "client_id": "1017984132371-ee5l3sch0gqngqo6qb873gr7f8flamfg.apps.googleusercontent.com",
           "client_type": 3
         }
