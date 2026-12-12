@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import * as AppleAuthentication from "expo-apple-authentication";
@@ -10,6 +10,16 @@ import { isAppleSignInAvailable, signInWithApple } from "../auth/appleSignIn";
 import { consumeLinkedNotice } from "../auth/linkedNotice";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, spacing } from "../theme/spacing";
+
+// 안드로이드 Apple 버튼용 로고(흰색). 경로는 Simple Icons(CC0)의 Apple 마크.
+const AppleIcon = () => (
+  <Svg width={18} height={18} viewBox="0 0 24 24">
+    <Path
+      fill="#FFFFFF"
+      d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+    />
+  </Svg>
+);
 
 const GoogleIcon = () => (
   <Svg width={20} height={20} viewBox="0 0 48 48">
@@ -124,7 +134,26 @@ export const LoginScreen = () => {
               {isLoading ? "로그인 중..." : "Google로 로그인"}
             </Text>
           </Pressable>
-          {appleAvailable && (
+          {appleAvailable && Platform.OS !== "ios" && (
+            // 안드로이드엔 네이티브 Apple 버튼이 없어 직접 그린다(웹 흐름, 설계 2026-12-12). 구글 버튼과 같은 크기.
+            <Pressable
+              testID="apple-login-android"
+              onPress={() => login(signInWithApple)}
+              disabled={isLoading}
+              accessibilityRole="button"
+              accessibilityLabel="Apple로 로그인"
+              accessibilityState={{ disabled: isLoading }}
+              style={({ pressed }) => [
+                styles.appleWebButton,
+                pressed && !isLoading && styles.appleWebButtonPressed,
+                isLoading && styles.googleButtonDisabled,
+              ]}
+            >
+              <AppleIcon />
+              <Text style={styles.appleWebButtonText}>Apple로 로그인</Text>
+            </Pressable>
+          )}
+          {appleAvailable && Platform.OS === "ios" && (
             // 문구·로고·색은 iOS가 그린다(검정 바탕, 기기 언어로 "Apple로 로그인")
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
@@ -218,6 +247,26 @@ const styles = StyleSheet.create({
   appleButton: {
     width: "100%",
     height: MIN_TOUCH_TARGET,
+  },
+  appleWebButton: {
+    width: "100%",
+    minHeight: MIN_TOUCH_TARGET,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.md,
+    paddingVertical: 12,
+    paddingHorizontal: spacing.xl,
+    backgroundColor: "#000000",
+    borderRadius: 8,
+  },
+  appleWebButtonPressed: {
+    opacity: 0.85,
+  },
+  appleWebButtonText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "500",
   },
   hints: {
     width: "100%",

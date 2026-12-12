@@ -98,12 +98,44 @@ describe("LoginScreen", () => {
     expect(screen.getByText(HINT)).toBeTruthy();
   });
 
-  it("Android에서는 Apple 버튼과 안내가 없다", async () => {
-    restorePlatform.restore();
-    restorePlatform = jest.replaceProperty(Platform, "OS", "android");
+  describe("안드로이드(웹 흐름 Apple 버튼)", () => {
+    beforeEach(() => {
+      restorePlatform.restore();
+      restorePlatform = jest.replaceProperty(Platform, "OS", "android");
+    });
+
+    it("안드로이드에서 Apple 버튼(role button, label 'Apple로 로그인')이 보이고 누르면 signInWithApple을 부른다", async () => {
+      await renderScreen();
+      // 네이티브 버튼 목이 아니라 직접 그린 버튼이어야 한다.
+      expect(screen.getByTestId("apple-login-android")).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: "Apple로 로그인" }));
+      expect(mockSignInWithApple).toHaveBeenCalledTimes(1);
+      expect(mockIsAvailableAsync).not.toHaveBeenCalled();
+    });
+
+    it("안드로이드 Apple 버튼은 로딩 중 비활성", async () => {
+      // 로그인이 끝나지 않은 동안을 보려고 결과를 붙잡아 둔다(끝에서 풀어 준다).
+      let finish: (value: unknown) => void = () => {};
+      mockSignInWithApple.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      await renderScreen();
+      const pressing = fireEvent.press(screen.getByRole("button", { name: "Apple로 로그인" }));
+      // 구글 버튼 문구가 "로그인 중..."으로 바뀐 렌더에서 Apple 버튼도 비활성인지 본다.
+      await screen.findByRole("button", { name: "로그인 중..." });
+      expect(screen.getByTestId("apple-login-android").props.accessibilityState).toMatchObject({ disabled: true });
+      finish({ user: { uid: "u1" } });
+      await pressing;
+    });
+
+    it("안드로이드에서도 이메일 가리기 안내(APPLE_HINT)가 보인다", async () => {
+      await renderScreen();
+      expect(screen.getByText(HINT)).toBeTruthy();
+    });
+  });
+
+  it("iOS는 기존 네이티브 AppleAuthenticationButton을 쓴다", async () => {
     await renderScreen();
-    expect(screen.queryByRole("button", { name: "Apple로 로그인" })).toBeNull();
-    expect(screen.queryByText(HINT)).toBeNull();
+    expect(screen.getByRole("button", { name: "Apple로 로그인" })).toBeTruthy();
+    expect(screen.queryByTestId("apple-login-android")).toBeNull();
   });
 
   it("기기가 Apple 로그인을 지원하지 않으면 버튼과 안내가 없다", async () => {
