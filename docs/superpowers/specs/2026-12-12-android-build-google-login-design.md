@@ -56,3 +56,16 @@ App Store 출시(12-28) 이후 할 일이 비는 시점에 Play 출시를 준비
 - EAS 무료 플랜 빌드 횟수 제한: 안드로이드 빌드 사용 횟수를 진행 중 사용자에게 알린다.
 - 빌드 키 생성·`eas credentials`처럼 대화형인 명령은 사용자 터미널(`!` 프리픽스)에서 실행.
 - 빌드 성공 판단은 EAS 로그가 아니라 기기에서 로그인 성공으로 한다.
+
+## 기기 확인 결과 (2026-12-12)
+
+EAS 빌드 `19dabe50`(development-device, APK, versionCode 1), 사용자 안드로이드 실기기, Metro LAN 연결(`http://<Mac IP>:8081` 직접 입력).
+
+- 앱 시작: 크래시 없음(`@react-native-firebase/messaging` 첫 초기화 포함).
+- 구글 로그인 성공 — SHA-1은 빌드 시작 후 등록했지만 재빌드 없이 동작(검증이 서버 쪽 SHA-1 대조이므로).
+- 목록 표시, 할 일 추가·완료 정상.
+- 첫 실행은 번들 다운로드(4016 모듈, 16초) 때문에 스플래시가 길게 보임 — 개발 빌드 한정.
+- Metro 경고 2건(동작 영향 없음, 기존): `packages/core` reminders require cycle, "App Start Span could not be finished. `Sentry.wrap` was called before `Sentry.init`".
+- 사용자 보고상 눈에 띄는 UI 문제 없음. 키보드·뒤로 가기·작은 화면 정밀 점검은 4번 작업에서.
+
+연결 팁: dev client 시작 화면에서 "Fetch development servers"보다 "Enter URL manually"가 확실하다.
