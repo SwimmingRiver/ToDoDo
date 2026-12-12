@@ -1,10 +1,10 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 import { isUserCancelledSignIn } from "@tododo/core/dist/auth/index.js";
 
-let uuidCount = 0;
+let mockUuidCount = 0;
 const mockDigest = jest.fn(async (algorithm: string, data: string) => `hash(${algorithm}:${data})`);
 jest.mock("expo-crypto", () => ({
-  randomUUID: () => `uuid-${++uuidCount}`,
+  randomUUID: () => `uuid-${++mockUuidCount}`,
   digestStringAsync: (algorithm: string, data: string) => mockDigest(algorithm, data),
   CryptoDigestAlgorithm: { SHA256: "SHA-256" },
 }));
@@ -94,7 +94,7 @@ describe("parseAppleCallback", () => {
 describe("authorizeWithAppleWeb", () => {
   const original = process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL;
   beforeEach(() => {
-    uuidCount = 0;
+    mockUuidCount = 0;
     mockDigest.mockClear();
     mockOpenAuthSession.mockReset();
     process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "https://cal.example.dev";
