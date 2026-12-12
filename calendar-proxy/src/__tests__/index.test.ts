@@ -15,6 +15,23 @@ const makeEnv = (): Env => ({
 });
 
 describe("fetch", () => {
+  it("/apple/callback은 POST만 받는다 — GET은 404", async () => {
+    const response = await worker.fetch(new Request("https://proxy.example.com/apple/callback"), makeEnv());
+    expect(response.status).toBe(404);
+  });
+
+  it("/apple/callback POST는 앱 딥링크로 302하고 CORS 헤더를 붙이지 않는다", async () => {
+    const request = new Request("https://proxy.example.com/apple/callback", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: "https://appleid.apple.com" },
+      body: new URLSearchParams({ id_token: "tok", state: "s" }),
+    });
+    const response = await worker.fetch(request, makeEnv());
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toMatch(/^tododo:\/\/apple\?/);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
+
   it("핸들러가 예외를 던져도 CORS 헤더가 붙은 500 응답으로 변환한다", async () => {
     const request = new Request("https://proxy.example.com/disconnect", {
       method: "POST",
