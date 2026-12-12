@@ -34,7 +34,21 @@ jest.mock("firebase/auth", () => ({
   updateProfile: (user: unknown, profile: unknown) => mockUpdateProfile(user, profile),
 }));
 
-import { isAppleSignInAvailable, revokeAppleSignIn, signInWithApple } from "../appleSignIn";
+const mockAuthorizeWeb = jest.fn<(p: { withScopes: boolean }) => Promise<unknown>>();
+jest.mock("../appleWebAuth", () => ({
+  authorizeWithAppleWeb: (p: { withScopes: boolean }) => mockAuthorizeWeb(p),
+}));
+
+import { isAppleSignInAvailable, needsAppleRevoke, revokeAppleSignIn, signInWithApple } from "../appleSignIn";
+
+const onAndroid = async (fn: () => Promise<void>) => {
+  const restore = jest.replaceProperty(Platform, "OS", "android");
+  try {
+    await fn();
+  } finally {
+    restore.restore();
+  }
+};
 
 const user = { uid: "u1", displayName: null };
 
@@ -97,15 +111,82 @@ describe("isAppleSignInAvailable", () => {
     }
   });
 
-  it("Android면 묻지 않고 false", async () => {
-    const restore = jest.replaceProperty(Platform, "OS", "android");
-    mockIsAvailableAsync.mockReset().mockResolvedValue(true);
-    try {
-      await expect(isAppleSignInAvailable()).resolves.toBe(false);
+  it("안드로이드에서 isAppleSignInAvailable은 웹 흐름이라 묻지 않고 true", async () => {
+    mockIsAvailableAsync.mockReset().mockResolvedValue(false);
+    await onAndroid(async () => {
+      await expect(isAppleSignInAvailable()).resolves.toBe(true);
       expect(mockIsAvailableAsync).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("needsAppleRevoke", () => {
+  it("needsAppleRevoke는 플랫폼과 무관하게 Apple 사용자면 true", async () => {
+    const apple = { providerData: [{ providerId: "apple.com" }] } as never;
+    const google = { providerData: [{ providerId: "google.com" }] } as never;
+    expect(needsAppleRevoke(apple)).toBe(true);
+    expect(needsAppleRevoke(google)).toBe(false);
+    await onAndroid(async () => {
+      expect(needsAppleRevoke(apple)).toBe(true);
+      expect(needsAppleRevoke(google)).toBe(false);
+    });
+  });
+});
+
+describe("signInWithApple (안드로이드 웹 흐름)", () => {
+  beforeEach(() => {
+    mockSignInAsync.mockReset();
+    mockAuthorizeWeb.mockReset().mockResolvedValue({
+      idToken: "web-id-token",
+      code: "c",
+      givenName: "수영",
+      familyName: "강",
+      rawNonce: "web-raw-nonce",
+    });
+    mockCredential.mockClear();
+    mockSignInWithCredential.mockReset().mockResolvedValue({ user });
+    mockUpdateProfile.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("안드로이드 signInWithApple은 웹 흐름 토큰과 rawNonce로 로그인한다", async () => {
+    await onAndroid(async () => {
+      await signInWithApple();
+      expect(mockAuthorizeWeb).toHaveBeenCalledWith({ withScopes: true });
+      expect(mockSignInAsync).not.toHaveBeenCalled();
+      expect(mockCredential).toHaveBeenCalledWith({
+        providerId: "apple.com",
+        idToken: "web-id-token",
+        rawNonce: "web-raw-nonce",
+      });
+    });
+  });
+
+  it("안드로이드 첫 가입이면 이름을 한국어 순서로 저장한다", async () => {
+    await onAndroid(async () => {
+      await signInWithApple();
+      expect(mockUpdateProfile).toHaveBeenCalledWith(user, { displayName: "강수영" });
+    });
+  });
+
+  it("안드로이드 이름 저장이 실패해도 로그인 결과를 돌려준다", async () => {
+    mockUpdateProfile.mockRejectedValue(new Error("network"));
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await onAndroid(async () => {
+        await expect(signInWithApple()).resolves.toEqual({ user });
+      });
     } finally {
-      restore.restore();
+      errorSpy.mockRestore();
     }
+  });
+
+  it("안드로이드에서 웹 흐름 취소 오류는 그대로 던지고 Firebase에 로그인하지 않는다", async () => {
+    const cancelled = Object.assign(new Error("closed"), { code: "ERR_REQUEST_CANCELED" });
+    mockAuthorizeWeb.mockRejectedValue(cancelled);
+    await onAndroid(async () => {
+      await expect(signInWithApple()).rejects.toBe(cancelled);
+      expect(mockSignInWithCredential).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -177,6 +258,32 @@ describe("revokeAppleSignIn", () => {
   it("인증 코드가 없으면 실패한다", async () => {
     mockSignInAsync.mockReset().mockResolvedValue({ authorizationCode: null });
     await expect(revokeAppleSignIn(revokeUser)).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("안드로이드 해지는 scope 없이 받은 code를 번들 ID 헤더 없이 보낸다", async () => {
+    mockSignInAsync.mockReset();
+    mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: "t", code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+    await onAndroid(async () => {
+      await revokeAppleSignIn(revokeUser);
+    });
+    expect(mockAuthorizeWeb).toHaveBeenCalledWith({ withScopes: false });
+    expect(mockSignInAsync).not.toHaveBeenCalled();
+    const [, init] = fetchMock.mock.calls[0];
+    expect((init?.headers as Record<string, string>)["X-Ios-Bundle-Identifier"]).toBeUndefined();
+    expect(JSON.parse(init?.body as string)).toEqual({
+      providerId: "apple.com",
+      tokenType: "CODE",
+      token: "web-code",
+      idToken: "firebase-id-token",
+    });
+  });
+
+  it("안드로이드 해지에서 code가 없으면 던진다", async () => {
+    mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: "t", code: null, givenName: null, familyName: null, rawNonce: "n" });
+    await onAndroid(async () => {
+      await expect(revokeAppleSignIn(revokeUser)).rejects.toThrow();
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

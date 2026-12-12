@@ -5,21 +5,45 @@ import type { User, UserCredential } from "firebase/auth";
 import { Platform } from "react-native";
 import { formatAppleDisplayName } from "@tododo/core/dist/auth/index.js";
 import { auth } from "../firebase";
+import { authorizeWithAppleWeb } from "./appleWebAuth";
+
+// iOS는 네이티브 창(expo-apple-authentication), 안드로이드는 웹 흐름(appleWebAuth.ts, 설계 2026-12-12)이다.
 
 const isAppleUser = (user: Pick<User, "providerData">): boolean =>
   user.providerData.some((p) => p.providerId === "apple.com");
 
 // 탈퇴 때 Apple 토큰 해지(확인 창)가 필요한지. 탈퇴 로직과 확인 창 안내가 같은 조건을 쓴다.
-// Android는 Apple 창을 띄울 수 없어 해지를 건너뛴다 — Apple ID의 'Apple로 로그인' 목록에는 남을 수 있음
-// (웹에서 탈퇴하면 해지됨), 스펙상 Android Apple 로그인은 범위 밖.
-export const needsAppleRevoke = (user: Pick<User, "providerData">): boolean =>
-  Platform.OS === "ios" && isAppleUser(user);
+export const needsAppleRevoke = (user: Pick<User, "providerData">): boolean => isAppleUser(user);
 
-// Apple 로그인은 iOS에서만 제공한다.
+// iOS는 기기 지원 여부를 묻고, 안드로이드는 웹 흐름이라 항상 쓸 수 있다.
 export const isAppleSignInAvailable = async (): Promise<boolean> =>
-  Platform.OS === "ios" && (await AppleAuthentication.isAvailableAsync());
+  Platform.OS === "ios" ? await AppleAuthentication.isAvailableAsync() : true;
+
+// 이름은 첫 로그인 때만 온다. 한국어 순서로 보정하되 실패해도 로그인은 막지 않는다.
+const saveAppleName = async (
+  result: UserCredential,
+  givenName: string | null | undefined,
+  familyName: string | null | undefined,
+): Promise<void> => {
+  const name = formatAppleDisplayName(givenName, familyName);
+  if (!name || name === result.user.displayName) return;
+  try {
+    await updateProfile(result.user, { displayName: name });
+  } catch (error) {
+    console.error("Apple 이름 보정 실패:", error);
+  }
+};
+
+const signInWithAppleWeb = async (): Promise<UserCredential> => {
+  const { idToken, rawNonce, givenName, familyName } = await authorizeWithAppleWeb({ withScopes: true });
+  const credential = new OAuthProvider("apple.com").credential({ idToken, rawNonce });
+  const result = await signInWithCredential(auth, credential);
+  await saveAppleName(result, givenName, familyName);
+  return result;
+};
 
 export const signInWithApple = async (): Promise<UserCredential> => {
+  if (Platform.OS !== "ios") return signInWithAppleWeb();
   // Apple엔 해시를, Firebase엔 원본을 넘겨 토큰 재사용을 막는다.
   const rawNonce = Crypto.randomUUID();
   const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
@@ -34,15 +58,7 @@ export const signInWithApple = async (): Promise<UserCredential> => {
   const credential = new OAuthProvider("apple.com").credential({ idToken: identityToken, rawNonce });
   const result = await signInWithCredential(auth, credential);
 
-  // 이름은 첫 로그인 때만 온다. 한국어 순서로 보정하되 실패해도 로그인은 막지 않는다.
-  const name = formatAppleDisplayName(fullName?.givenName, fullName?.familyName);
-  if (name && name !== result.user.displayName) {
-    try {
-      await updateProfile(result.user, { displayName: name });
-    } catch (error) {
-      console.error("Apple 이름 보정 실패:", error);
-    }
-  }
+  await saveAppleName(result, fullName?.givenName, fullName?.familyName);
   return result;
 };
 
@@ -53,14 +69,25 @@ const IOS_BUNDLE_ID = "com.swimmingriver.tododo";
 // Firebase JS의 revokeAccessToken은 tokenType을 ACCESS_TOKEN으로 고정해 보낸다. iOS가 주는 건 인증 코드라
 // 네이티브 SDK처럼 tokenType CODE로 Identity Toolkit을 직접 부른다. 번들 ID 헤더도 네이티브 SDK처럼 보낸다 —
 // 없으면 Firebase가 웹 Services ID로 코드를 교환해 Apple이 "client_id mismatch"로 거절한다(11-23 실기 확인).
+// 안드로이드는 웹 흐름(Services ID로 발급된 코드)이라 반대로 헤더를 보내지 않는다 — 그래야 Services ID로 교환된다.
+const readRevokeCode = async (): Promise<{ code: string; headers: Record<string, string> }> => {
+  if (Platform.OS === "ios") {
+    const { authorizationCode } = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+    if (!authorizationCode) throw new Error("Apple 인증 코드를 받지 못했습니다");
+    return { code: authorizationCode, headers: { "X-Ios-Bundle-Identifier": IOS_BUNDLE_ID } };
+  }
+  const { code } = await authorizeWithAppleWeb({ withScopes: false });
+  if (!code) throw new Error("Apple 인증 코드를 받지 못했습니다");
+  return { code, headers: {} };
+};
+
 export const revokeAppleSignIn = async (user: Pick<User, "getIdToken">): Promise<void> => {
-  const { authorizationCode } = await AppleAuthentication.signInAsync({ requestedScopes: [] });
-  if (!authorizationCode) throw new Error("Apple 인증 코드를 받지 못했습니다");
+  const { code: authorizationCode, headers } = await readRevokeCode();
   // Expo가 빌드 시 인라인한다. 함수 안에서 읽어 테스트가 값을 바꿀 수 있게 한다.
   const apiKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? "";
   const res = await fetch(`https://identitytoolkit.googleapis.com/v2/accounts:revokeToken?key=${encodeURIComponent(apiKey)}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Ios-Bundle-Identifier": IOS_BUNDLE_ID },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify({
       providerId: "apple.com",
       tokenType: "CODE",

@@ -21,6 +21,11 @@ jest.mock("expo-apple-authentication", () => ({
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
 }));
 jest.mock("expo-crypto", () => ({}));
+// 안드로이드 Apple 해지는 웹 흐름(Custom Tab)으로 code를 받는다 — 브라우저 부분만 목으로 둔다.
+const mockAuthorizeWeb = jest.fn<(p: { withScopes: boolean }) => Promise<unknown>>();
+jest.mock("../../auth/appleWebAuth", () => ({
+  authorizeWithAppleWeb: (p: { withScopes: boolean }) => mockAuthorizeWeb(p),
+}));
 jest.mock("firebase/auth", () => ({}));
 const REVOKE_URL_PART = "identitytoolkit.googleapis.com/v2/accounts:revokeToken";
 const isRevokeCall = (url: unknown) => String(url).includes(REVOKE_URL_PART);
@@ -322,14 +327,21 @@ describe("deleteAccount", () => {
     });
   });
 
-  it("Android에서는 Apple 연결 계정도 해지를 건너뛰고 정상 순서로 탈퇴한다", async () => {
+  it("Android에서도 Apple 연결 계정은 웹 흐름 code로 먼저 해지하고 정상 순서로 탈퇴한다", async () => {
     mockProviderIds = ["apple.com", "google.com"];
+    mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: "t", code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
     const restore = jest.replaceProperty(Platform, "OS", "android");
     try {
+      const steps: string[] = [];
       const { deleteAccount } = await import("../deleteAccount");
-      await deleteAccount();
+      await deleteAccount((step) => steps.push(step));
+      expect(steps[0]).toBe("apple");
       expect(mockSignInAsync).not.toHaveBeenCalled();
-      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      expect(mockAuthorizeWeb).toHaveBeenCalledWith({ withScopes: false });
+      const urls = fetchMock.mock.calls.map(([url]) => String(url));
+      expect(urls[0]).toContain(REVOKE_URL_PART);
+      expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toMatchObject({ token: "web-code" });
+      expect(urls.slice(1)).toEqual([
         "https://cal.example/disconnect",
         "https://rem.example/account",
         "https://bill.example/account/delete",

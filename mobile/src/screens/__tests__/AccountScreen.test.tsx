@@ -368,13 +368,18 @@ describe("AccountScreen", () => {
       );
     });
 
-    it("Android에서는 Apple 연결 계정이어도 확인 창 안내를 붙이지 않는다", async () => {
+    // 안드로이드도 웹 흐름으로 Apple 해지 창이 열린다(설계 2026-12-12-android-apple-login).
+    it("Android에서도 Apple 연결 계정이면 확인 창 안내를 붙인다", async () => {
       mockProviderIds = ["apple.com", "google.com"];
       const restore = jest.replaceProperty(Platform, "OS", "android");
       try {
         await renderScreen();
         await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-        expect(alertSpy).toHaveBeenLastCalledWith("회원 탈퇴", DELETE_MESSAGE, expect.any(Array));
+        expect(alertSpy).toHaveBeenLastCalledWith(
+          "회원 탈퇴",
+          `${DELETE_MESSAGE}\n\nApple 계정 확인 창이 한 번 더 열려요.`,
+          expect.any(Array),
+        );
       } finally {
         restore.restore();
       }
