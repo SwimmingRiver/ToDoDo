@@ -23,3 +23,13 @@ export const appRedirect = (result: keyof typeof RESULT_PARAM): Response =>
     status: 302,
     headers: { Location: `${APP_RETURN_URL}?${RESULT_PARAM[result]}=1` },
   });
+
+// 안드로이드 Apple 로그인(설계 2026-12-12)이 돌아갈 고정 딥링크. 캘린더와 무관하지만 같은
+// "인앱 브라우저 → Worker → 앱 딥링크" 구조라 여기 둔다. 대상이 이 주소 하나라 오픈 리다이렉트가 아니다.
+export const APPLE_RETURN_URL = "tododo://apple";
+
+export const appleAppRedirect = (params: URLSearchParams): Response =>
+  new Response(null, {
+    status: 302,
+    headers: { Location: `${APPLE_RETURN_URL}?${params.toString()}` },
+  });
