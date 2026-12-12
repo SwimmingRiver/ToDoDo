@@ -1,4 +1,5 @@
 import { collection, getDocs, query, where } from "firebase/firestore";
+import { Platform } from "react-native";
 import { auth, db } from "../firebase";
 import { needsAppleRevoke, revokeAppleSignIn } from "../auth/appleSignIn";
 import { clearSnapshot, findOrphanGoogleEventIds, loadSnapshot } from "../calendarIntegration/snapshotStorage";
@@ -20,12 +21,17 @@ export class AppleRevokeError extends Error {
 }
 
 // 창을 닫은 취소 오류는 그대로 던진다(화면이 code로 조용히 넘긴다).
+// 그 밖의 실패: iOS는 탈퇴를 멈춘다(11-23 실기 확인된 경로). 안드로이드는 Sentry에 보고하고 계속한다 —
+// 웹 흐름 code는 Worker 주소(redirect_uri)로 발급돼 Firebase 교환이 거절될 수 있고, 해지 실패의 대가
+// (Apple 설정 목록에 남음)보다 탈퇴가 막히는 쪽이 크다(12-13 결정 A).
 const revokeAppleOrThrow = async (user: Parameters<typeof revokeAppleSignIn>[0]) => {
   try {
     await revokeAppleSignIn(user);
   } catch (error) {
     if (isUserCancelledSignIn((error as { code?: unknown } | null)?.code)) throw error;
-    throw new AppleRevokeError(error);
+    const revokeError = new AppleRevokeError(error);
+    if (Platform.OS === "ios") throw revokeError;
+    reportError(revokeError, "auth");
   }
 };
 
@@ -77,7 +83,7 @@ export const deleteAccount = async (onStep?: (step: AccountDeletionStep) => void
   const urls = readProxyUrls();
   const user = auth.currentUser;
   if (!user) throw new Error("Not authenticated");
-  // Apple 토큰부터 해지한다 — 실패하거나 창을 닫으면 아무것도 지우지 않고 멈춘다.
+  // Apple 토큰부터 해지한다 — 창을 닫으면(iOS는 실패해도) 아무것도 지우지 않고 멈춘다.
   if (needsAppleRevoke(user)) {
     onStep?.("apple");
     await revokeAppleOrThrow(user);

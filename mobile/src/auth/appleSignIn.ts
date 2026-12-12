@@ -3,8 +3,9 @@ import * as Crypto from "expo-crypto";
 import { OAuthProvider, signInWithCredential, updateProfile } from "firebase/auth";
 import type { User, UserCredential } from "firebase/auth";
 import { Platform } from "react-native";
-import { formatAppleDisplayName } from "@tododo/core/dist/auth/index.js";
+import { formatAppleDisplayName, isUserCancelledSignIn } from "@tododo/core/dist/auth/index.js";
 import { auth } from "../firebase";
+import { reportError } from "../shared/lib/sentry";
 import { authorizeWithAppleWeb } from "./appleWebAuth";
 
 // iOS는 네이티브 창(expo-apple-authentication), 안드로이드는 웹 흐름(appleWebAuth.ts, 설계 2026-12-12)이다.
@@ -15,9 +16,10 @@ const isAppleUser = (user: Pick<User, "providerData">): boolean =>
 // 탈퇴 때 Apple 토큰 해지(확인 창)가 필요한지. 탈퇴 로직과 확인 창 안내가 같은 조건을 쓴다.
 export const needsAppleRevoke = (user: Pick<User, "providerData">): boolean => isAppleUser(user);
 
-// iOS는 기기 지원 여부를 묻고, 안드로이드는 웹 흐름이라 항상 쓸 수 있다.
+// iOS는 기기 지원 여부를 묻는다. 안드로이드는 웹 흐름이라 콜백 서버(calendar-proxy) 주소만 있으면 쓸 수 있다 —
+// 비어 있는 빌드에서 버튼을 보여 주면 누를 때마다 실패한다. Expo가 빌드 시 인라인하므로 함수 안에서 읽는다.
 export const isAppleSignInAvailable = async (): Promise<boolean> =>
-  Platform.OS === "ios" ? await AppleAuthentication.isAvailableAsync() : true;
+  Platform.OS === "ios" ? await AppleAuthentication.isAvailableAsync() : !!process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL;
 
 // 이름은 첫 로그인 때만 온다. 한국어 순서로 보정하되 실패해도 로그인은 막지 않는다.
 const saveAppleName = async (
@@ -34,8 +36,18 @@ const saveAppleName = async (
   }
 };
 
+// 취소가 아닌 웹 흐름 실패(Apple 등록 오류·state 불일치 등)는 화면에 일반 문구만 뜨므로 Sentry로 알아챈다.
+const authorizeOrReport = async (withScopes: boolean) => {
+  try {
+    return await authorizeWithAppleWeb({ withScopes });
+  } catch (error) {
+    if (!isUserCancelledSignIn((error as { code?: unknown } | null)?.code)) reportError(error, "auth");
+    throw error;
+  }
+};
+
 const signInWithAppleWeb = async (): Promise<UserCredential> => {
-  const { idToken, rawNonce, givenName, familyName } = await authorizeWithAppleWeb({ withScopes: true });
+  const { idToken, rawNonce, givenName, familyName } = await authorizeOrReport(true);
   const credential = new OAuthProvider("apple.com").credential({ idToken, rawNonce });
   const result = await signInWithCredential(auth, credential);
   await saveAppleName(result, givenName, familyName);

@@ -99,9 +99,20 @@ describe("LoginScreen", () => {
   });
 
   describe("안드로이드(웹 흐름 Apple 버튼)", () => {
+    const savedProxyUrl = process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL;
     beforeEach(() => {
       restorePlatform.restore();
       restorePlatform = jest.replaceProperty(Platform, "OS", "android");
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "https://cal.example";
+    });
+    afterEach(() => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = savedProxyUrl;
+    });
+
+    it("안드로이드에서 콜백 서버 주소가 비면 Apple 버튼을 숨긴다", async () => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "";
+      await renderScreen();
+      expect(screen.queryByTestId("apple-login-android")).toBeNull();
     });
 
     it("안드로이드에서 Apple 버튼(role button, label 'Apple로 로그인')이 보이고 누르면 signInWithApple을 부른다", async () => {

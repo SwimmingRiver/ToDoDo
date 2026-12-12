@@ -27,6 +27,10 @@ jest.mock("../../auth/appleWebAuth", () => ({
   authorizeWithAppleWeb: (p: { withScopes: boolean }) => mockAuthorizeWeb(p),
 }));
 jest.mock("firebase/auth", () => ({}));
+const mockReportError = jest.fn<(error: unknown, feature: string) => void>();
+jest.mock("../../shared/lib/sentry", () => ({
+  reportError: (error: unknown, feature: string) => mockReportError(error, feature),
+}));
 const REVOKE_URL_PART = "identitytoolkit.googleapis.com/v2/accounts:revokeToken";
 const isRevokeCall = (url: unknown) => String(url).includes(REVOKE_URL_PART);
 
@@ -349,6 +353,48 @@ describe("deleteAccount", () => {
     } finally {
       restore.restore();
     }
+  });
+
+  describe("Android Apple 해지 실패", () => {
+    let restore: { restore: () => void };
+    beforeEach(() => {
+      mockProviderIds = ["apple.com"];
+      mockReportError.mockClear();
+      mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: "t", code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+      restore = jest.replaceProperty(Platform, "OS", "android");
+    });
+    afterEach(() => restore.restore());
+
+    const workerUrls = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => !isRevokeCall(url));
+
+    it("Android에서 해지 요청이 거절돼도 Sentry(auth)에 보고하고 탈퇴를 계속한다", async () => {
+      fetchMock.mockImplementation(async (url) => new Response(null, { status: isRevokeCall(url) ? 400 : 204 }));
+      const { deleteAccount, AppleRevokeError } = await import("../deleteAccount");
+      await deleteAccount();
+      expect(mockReportError).toHaveBeenCalledWith(expect.any(AppleRevokeError), "auth");
+      expect(workerUrls()).toEqual([
+        "https://cal.example/disconnect",
+        "https://rem.example/account",
+        "https://bill.example/account/delete",
+      ]);
+    });
+
+    it("Android에서 웹 흐름이 취소 아닌 오류로 실패해도 탈퇴를 계속한다", async () => {
+      mockAuthorizeWeb.mockRejectedValue(Object.assign(new Error("x"), { code: "apple/browser-locked" }));
+      const { deleteAccount } = await import("../deleteAccount");
+      await deleteAccount();
+      expect(mockReportError).toHaveBeenCalledTimes(1);
+      expect(workerUrls()).toHaveLength(3);
+    });
+
+    it("Android에서도 확인 창을 닫으면 취소 오류를 던지고 아무것도 지우지 않는다", async () => {
+      const cancelled = Object.assign(new Error("closed"), { code: "ERR_REQUEST_CANCELED" });
+      mockAuthorizeWeb.mockRejectedValue(cancelled);
+      const { deleteAccount } = await import("../deleteAccount");
+      await expect(deleteAccount()).rejects.toBe(cancelled);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockReportError).not.toHaveBeenCalled();
+    });
   });
 
   it("구글 사용자는 Apple 확인 창을 열지 않는다", async () => {

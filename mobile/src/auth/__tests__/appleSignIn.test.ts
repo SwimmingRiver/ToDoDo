@@ -39,6 +39,11 @@ jest.mock("../appleWebAuth", () => ({
   authorizeWithAppleWeb: (p: { withScopes: boolean }) => mockAuthorizeWeb(p),
 }));
 
+const mockReportError = jest.fn<(error: unknown, feature: string) => void>();
+jest.mock("../../shared/lib/sentry", () => ({
+  reportError: (error: unknown, feature: string) => mockReportError(error, feature),
+}));
+
 import { isAppleSignInAvailable, needsAppleRevoke, revokeAppleSignIn, signInWithApple } from "../appleSignIn";
 
 const onAndroid = async (fn: () => Promise<void>) => {
@@ -111,11 +116,26 @@ describe("isAppleSignInAvailable", () => {
     }
   });
 
-  it("안드로이드에서 isAppleSignInAvailable은 웹 흐름이라 묻지 않고 true", async () => {
-    mockIsAvailableAsync.mockReset().mockResolvedValue(false);
-    await onAndroid(async () => {
-      await expect(isAppleSignInAvailable()).resolves.toBe(true);
-      expect(mockIsAvailableAsync).not.toHaveBeenCalled();
+  describe("안드로이드", () => {
+    const saved = process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL;
+    afterEach(() => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = saved;
+    });
+
+    it("안드로이드에서 isAppleSignInAvailable은 웹 흐름이라 묻지 않고 true", async () => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "https://cal.example";
+      mockIsAvailableAsync.mockReset().mockResolvedValue(false);
+      await onAndroid(async () => {
+        await expect(isAppleSignInAvailable()).resolves.toBe(true);
+        expect(mockIsAvailableAsync).not.toHaveBeenCalled();
+      });
+    });
+
+    it("안드로이드에서 콜백 서버 주소가 비면 false(버튼을 숨긴다)", async () => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "";
+      await onAndroid(async () => {
+        await expect(isAppleSignInAvailable()).resolves.toBe(false);
+      });
     });
   });
 });
@@ -183,9 +203,21 @@ describe("signInWithApple (안드로이드 웹 흐름)", () => {
   it("안드로이드에서 웹 흐름 취소 오류는 그대로 던지고 Firebase에 로그인하지 않는다", async () => {
     const cancelled = Object.assign(new Error("closed"), { code: "ERR_REQUEST_CANCELED" });
     mockAuthorizeWeb.mockRejectedValue(cancelled);
+    mockReportError.mockClear();
     await onAndroid(async () => {
       await expect(signInWithApple()).rejects.toBe(cancelled);
       expect(mockSignInWithCredential).not.toHaveBeenCalled();
+      expect(mockReportError).not.toHaveBeenCalled();
+    });
+  });
+
+  it("안드로이드에서 취소가 아닌 Apple 오류는 Sentry(auth)에 보고하고 그대로 던진다", async () => {
+    const failed = Object.assign(new Error("apple"), { code: "apple/invalid_client" });
+    mockAuthorizeWeb.mockRejectedValue(failed);
+    mockReportError.mockClear();
+    await onAndroid(async () => {
+      await expect(signInWithApple()).rejects.toBe(failed);
+      expect(mockReportError).toHaveBeenCalledWith(failed, "auth");
     });
   });
 });
