@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import {
@@ -15,6 +15,23 @@ import {
 import type { ReleasePending } from "../push/releasePending";
 
 const PENDING_KEY = "tododo:pushReleasePending";
+
+const mockReportError = jest.fn<(error: unknown, feature: string) => void>();
+jest.mock("../../shared/lib/sentry", () => ({
+  reportError: (error: unknown, feature: string) => mockReportError(error, feature),
+}));
+
+// 안드로이드 권한·채널은 expo-notifications로 다룬다(RNFirebase 안드로이드 requestPermission은 묻지 않고 허용을 돌려준다).
+type ExpoPermission = { status: string; canAskAgain: boolean; granted?: boolean };
+const mockGetPermissions = jest.fn<() => Promise<ExpoPermission>>();
+const mockRequestPermissions = jest.fn<() => Promise<ExpoPermission>>();
+const mockSetChannel = jest.fn<(id: string, channel: unknown) => Promise<unknown>>();
+jest.mock("expo-notifications", () => ({
+  AndroidImportance: { HIGH: 4 },
+  getPermissionsAsync: () => mockGetPermissions(),
+  requestPermissionsAsync: () => mockRequestPermissions(),
+  setNotificationChannelAsync: (id: string, channel: unknown) => mockSetChannel(id, channel),
+}));
 
 // 메모리 저장소처럼 동작하는 목
 const store = new Map<string, string>();
@@ -605,6 +622,73 @@ describe("pushClient", () => {
       await expect(disablePushOnThisDevice("u1")).rejects.toThrow("no token");
 
       expect(messaging.deleteToken).toHaveBeenCalled();
+    });
+  });
+
+  describe("안드로이드", () => {
+    let restore: { restore: () => void };
+    beforeEach(() => {
+      restore = jest.replaceProperty(Platform, "OS", "android");
+      mockGetPermissions.mockReset().mockResolvedValue({ status: "granted", canAskAgain: true });
+      mockRequestPermissions.mockReset().mockResolvedValue({ status: "granted", canAskAgain: true });
+      mockSetChannel.mockReset().mockResolvedValue(null);
+    });
+    afterEach(() => restore.restore());
+
+    // 안드로이드 13+는 아직 묻지 않았어도 status가 denied다(expo가 areNotificationsEnabled=false를 denied로 본다).
+    // 다시 물을 수 있는지(canAskAgain)로 "아직 안 물어봄"을 가린다.
+    it.each([
+      ["granted", true, "granted"],
+      ["undetermined", true, "undetermined"],
+      ["denied", true, "undetermined"],
+      ["denied", false, "denied"],
+    ])("안드로이드 권한 %s(canAskAgain %s) → %s", async (status, canAskAgain, expected) => {
+      mockGetPermissions.mockResolvedValue({ status, canAskAgain, granted: status === "granted" });
+      expect(await getPushPermission()).toBe(expected);
+      expect(messaging.hasPermission).not.toHaveBeenCalled();
+    });
+
+    // 런타임 권한은 있는데 앱 알림이 꺼진 경우(설정 토글·제조사 설정): 다시 요청해도 창이 뜨지 않으므로
+    // "켜기" 대신 "설정 열기"가 보여야 한다.
+    it("안드로이드 권한은 있는데 알림이 꺼져 있으면 denied(설정 열기)", async () => {
+      mockGetPermissions.mockResolvedValue({ status: "denied", canAskAgain: true, granted: true });
+      expect(await getPushPermission()).toBe("denied");
+    });
+
+    it("안드로이드 권한 요청은 reminders 채널을 먼저 만들고 expo-notifications로 묻는다", async () => {
+      expect(await enablePushOnThisDevice("u1")).toBe("granted");
+      expect(mockSetChannel).toHaveBeenCalledWith("reminders", expect.objectContaining({ name: "마감 알림", importance: 4 }));
+      expect(mockSetChannel.mock.invocationCallOrder[0]).toBeLessThan(mockRequestPermissions.mock.invocationCallOrder[0]);
+      expect(messaging.requestPermission).not.toHaveBeenCalled();
+      expect(mockRegister).toHaveBeenCalledWith("new-token", "android");
+    });
+
+    it("안드로이드 동기화는 등록 전에 채널을 만든다(12 이하는 설치 시 허용)", async () => {
+      await syncPushToken("u1");
+      expect(mockSetChannel).toHaveBeenCalledWith("reminders", expect.anything());
+      expect(mockSetChannel.mock.invocationCallOrder[0]).toBeLessThan(mockRegister.mock.invocationCallOrder[0]);
+      expect(mockRegister).toHaveBeenCalledWith("new-token", "android");
+    });
+
+    it("안드로이드 denied면 등록하지 않는다", async () => {
+      mockGetPermissions.mockResolvedValue({ status: "denied", canAskAgain: false });
+      await syncPushToken("u1");
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    // 채널이 없으면 FCM이 기본 채널로 띄울 뿐이다 — 그 때문에 알림 전체를 잃으면 안 된다.
+    it("안드로이드 채널 생성이 실패해도 보고하고 토큰은 등록한다", async () => {
+      const error = new Error("channel");
+      mockSetChannel.mockRejectedValue(error);
+      await syncPushToken("u1");
+      expect(mockReportError).toHaveBeenCalledWith(error, "reminder");
+      expect(mockRegister).toHaveBeenCalledWith("new-token", "android");
+    });
+
+    it("안드로이드 채널 생성이 실패해도 권한 창은 띄운다", async () => {
+      mockSetChannel.mockRejectedValue(new Error("channel"));
+      expect(await enablePushOnThisDevice("u1")).toBe("granted");
+      expect(mockRequestPermissions).toHaveBeenCalled();
     });
   });
 });

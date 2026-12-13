@@ -147,6 +147,17 @@ describe("ReminderPromptProvider", () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
+  // 안드로이드 13+는 한 번 거절해도 다시 물을 수 있어(undetermined) 스누즈가 없으면 다음 마감 저장 때 또 묻는다.
+  it.each(["undetermined", "denied"])("켜기 후 권한이 %s면 바로 다시 묻지 않도록 스누즈한다", async (result) => {
+    mockEnable.mockResolvedValue(result);
+    await renderProvider();
+    await prompt();
+    await act(async () => {
+      await buttons().find((b) => b.text === "켜기")?.onPress?.();
+    });
+    expect(setItem).toHaveBeenCalledWith("tododo:reminderPromptSnoozedAt", String(NOW));
+  });
+
   it("reports enable failures", async () => {
     const { reportError } = jest.requireMock("../../shared/lib/sentry") as { reportError: jest.Mock };
     const error = new Error("boom");
@@ -168,13 +179,13 @@ describe("ReminderPromptProvider", () => {
     expect(alertSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("Android에서는 권한을 읽지도, 안내를 띄우지도 않는다(messaging 미구성)", async () => {
+  it("Android에서도 권한이 undetermined면 안내를 띄운다", async () => {
     const restore = jest.replaceProperty(Platform, "OS", "android");
     try {
+      mockGetPermission.mockResolvedValue("undetermined");
       await renderProvider();
       await prompt();
-      expect(mockGetPermission).not.toHaveBeenCalled();
-      expect(alertSpy).not.toHaveBeenCalled();
+      expect(alertSpy).toHaveBeenCalledWith("마감 알림", expect.any(String), expect.any(Array));
     } finally {
       restore.restore();
     }
