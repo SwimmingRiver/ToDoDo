@@ -32,8 +32,16 @@ const toPushPermission = (status: number): PushPermission => {
 // 허용(1)을 돌려준다(안드로이드 13의 POST_NOTIFICATIONS를 묻지 않는다).
 // expo도 13+에서 아직 묻지 않은 상태를 status "denied"로 준다(알림이 꺼져 있으면 denied) — 다시 물을 수 있으면
 // "아직 안 물어봄"으로 봐서 앱 안 안내·켜기 버튼이 시스템 창을 띄우게 한다. 두 번 거절하면 canAskAgain이 false다.
-const fromExpoPermission = ({ status, canAskAgain }: { status: string; canAskAgain: boolean }): PushPermission =>
-  status === "granted" ? "granted" : canAskAgain ? "undetermined" : "denied";
+// granted(런타임 권한)는 있는데 status가 denied면 앱 알림을 설정에서 끈 것이다 — 다시 요청해도 창이 뜨지 않으니 denied.
+const fromExpoPermission = ({
+  status,
+  canAskAgain,
+  granted,
+}: {
+  status: string;
+  canAskAgain: boolean;
+  granted: boolean;
+}): PushPermission => (status === "granted" ? "granted" : canAskAgain && !granted ? "undetermined" : "denied");
 
 export const getPushPermission = async (): Promise<PushPermission> =>
   Platform.OS === "android"

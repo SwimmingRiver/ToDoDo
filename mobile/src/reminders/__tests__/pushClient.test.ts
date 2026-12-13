@@ -22,7 +22,7 @@ jest.mock("../../shared/lib/sentry", () => ({
 }));
 
 // 안드로이드 권한·채널은 expo-notifications로 다룬다(RNFirebase 안드로이드 requestPermission은 묻지 않고 허용을 돌려준다).
-type ExpoPermission = { status: string; canAskAgain: boolean };
+type ExpoPermission = { status: string; canAskAgain: boolean; granted?: boolean };
 const mockGetPermissions = jest.fn<() => Promise<ExpoPermission>>();
 const mockRequestPermissions = jest.fn<() => Promise<ExpoPermission>>();
 const mockSetChannel = jest.fn<(id: string, channel: unknown) => Promise<unknown>>();
@@ -643,9 +643,16 @@ describe("pushClient", () => {
       ["denied", true, "undetermined"],
       ["denied", false, "denied"],
     ])("안드로이드 권한 %s(canAskAgain %s) → %s", async (status, canAskAgain, expected) => {
-      mockGetPermissions.mockResolvedValue({ status, canAskAgain });
+      mockGetPermissions.mockResolvedValue({ status, canAskAgain, granted: status === "granted" });
       expect(await getPushPermission()).toBe(expected);
       expect(messaging.hasPermission).not.toHaveBeenCalled();
+    });
+
+    // 런타임 권한은 있는데 앱 알림이 꺼진 경우(설정 토글·제조사 설정): 다시 요청해도 창이 뜨지 않으므로
+    // "켜기" 대신 "설정 열기"가 보여야 한다.
+    it("안드로이드 권한은 있는데 알림이 꺼져 있으면 denied(설정 열기)", async () => {
+      mockGetPermissions.mockResolvedValue({ status: "denied", canAskAgain: true, granted: true });
+      expect(await getPushPermission()).toBe("denied");
     });
 
     it("안드로이드 권한 요청은 reminders 채널을 먼저 만들고 expo-notifications로 묻는다", async () => {
