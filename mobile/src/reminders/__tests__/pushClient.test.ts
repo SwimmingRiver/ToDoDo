@@ -16,6 +16,11 @@ import type { ReleasePending } from "../push/releasePending";
 
 const PENDING_KEY = "tododo:pushReleasePending";
 
+const mockReportError = jest.fn<(error: unknown, feature: string) => void>();
+jest.mock("../../shared/lib/sentry", () => ({
+  reportError: (error: unknown, feature: string) => mockReportError(error, feature),
+}));
+
 // 안드로이드 권한·채널은 expo-notifications로 다룬다(RNFirebase 안드로이드 requestPermission은 묻지 않고 허용을 돌려준다).
 type ExpoPermission = { status: string; canAskAgain: boolean };
 const mockGetPermissions = jest.fn<() => Promise<ExpoPermission>>();
@@ -664,10 +669,19 @@ describe("pushClient", () => {
       expect(mockRegister).not.toHaveBeenCalled();
     });
 
-    it("안드로이드 채널 생성이 실패하면 syncPushToken이 던지고 등록하지 않는다", async () => {
+    // 채널이 없으면 FCM이 기본 채널로 띄울 뿐이다 — 그 때문에 알림 전체를 잃으면 안 된다.
+    it("안드로이드 채널 생성이 실패해도 보고하고 토큰은 등록한다", async () => {
+      const error = new Error("channel");
+      mockSetChannel.mockRejectedValue(error);
+      await syncPushToken("u1");
+      expect(mockReportError).toHaveBeenCalledWith(error, "reminder");
+      expect(mockRegister).toHaveBeenCalledWith("new-token", "android");
+    });
+
+    it("안드로이드 채널 생성이 실패해도 권한 창은 띄운다", async () => {
       mockSetChannel.mockRejectedValue(new Error("channel"));
-      await expect(syncPushToken("u1")).rejects.toThrow("channel");
-      expect(mockRegister).not.toHaveBeenCalled();
+      expect(await enablePushOnThisDevice("u1")).toBe("granted");
+      expect(mockRequestPermissions).toHaveBeenCalled();
     });
   });
 });

@@ -42,6 +42,7 @@ jest.mock("@react-native-firebase/messaging", () => ({
   onMessage: jest.fn(() => jest.fn()),
   onNotificationOpenedApp: jest.fn(() => jest.fn()),
   getInitialNotification: jest.fn(() => Promise.resolve(null)),
+  setBackgroundMessageHandler: jest.fn(),
   requestPermission: jest.fn(() => Promise.resolve(1)),
   hasPermission: jest.fn(() => Promise.resolve(-1)),
 }));

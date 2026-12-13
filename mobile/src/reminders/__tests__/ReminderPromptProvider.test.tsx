@@ -147,6 +147,17 @@ describe("ReminderPromptProvider", () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
+  // 안드로이드 13+는 한 번 거절해도 다시 물을 수 있어(undetermined) 스누즈가 없으면 다음 마감 저장 때 또 묻는다.
+  it.each(["undetermined", "denied"])("켜기 후 권한이 %s면 바로 다시 묻지 않도록 스누즈한다", async (result) => {
+    mockEnable.mockResolvedValue(result);
+    await renderProvider();
+    await prompt();
+    await act(async () => {
+      await buttons().find((b) => b.text === "켜기")?.onPress?.();
+    });
+    expect(setItem).toHaveBeenCalledWith("tododo:reminderPromptSnoozedAt", String(NOW));
+  });
+
   it("reports enable failures", async () => {
     const { reportError } = jest.requireMock("../../shared/lib/sentry") as { reportError: jest.Mock };
     const error = new Error("boom");

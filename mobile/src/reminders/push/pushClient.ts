@@ -9,6 +9,7 @@ import {
 } from "@react-native-firebase/messaging";
 import * as Notifications from "expo-notifications";
 import { registerPushToken, unregisterPushToken } from "../api/reminderProxyApi";
+import { reportError } from "../../shared/lib/sentry";
 import { ensureReminderChannel } from "./notificationChannel";
 import { clearReleasePending, loadReleasePending, saveReleasePending, type ReleasePending } from "./releasePending";
 
@@ -95,7 +96,7 @@ const syncPushTokenRaw = async (uid: string): Promise<void> => {
   const pending = await loadReleasePending();
   if (pending) await resolveReleasePending(pending, uid);
   if ((await getPushPermission()) !== "granted") return;
-  await ensureReminderChannel();
+  await ensureReminderChannelOrReport();
   const token = await getToken(getMessaging());
   await registerPushToken(token, Platform.OS);
 };
@@ -196,8 +197,17 @@ export const cancelQueuedPushSync = (uid: string): void => {
   dropQueuedSync();
 };
 
+// 채널이 없으면 FCM이 기본(기타) 채널로 띄울 뿐이라, 채널 실패로 등록·권한 요청까지 막지 않는다.
+const ensureReminderChannelOrReport = async (): Promise<void> => {
+  try {
+    await ensureReminderChannel();
+  } catch (error) {
+    reportError(error, "reminder");
+  }
+};
+
 const requestAndroidPermission = async (): Promise<PushPermission> => {
-  await ensureReminderChannel();
+  await ensureReminderChannelOrReport();
   return fromExpoPermission(await Notifications.requestPermissionsAsync());
 };
 

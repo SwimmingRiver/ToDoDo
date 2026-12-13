@@ -51,11 +51,13 @@ export const ReminderPromptProvider = ({ children }: { children: ReactNode }) =>
   const enable = useCallback(async () => {
     if (!uid) return;
     try {
-      await enablePushOnThisDevice(uid);
+      // 시스템 창에서 거절하면 "나중에"처럼 스누즈한다 — 안드로이드 13+는 한 번 거절해도 다시 물을 수 있어
+      // (undetermined) 그대로 두면 다음 마감 저장 때 바로 또 묻고, 두 번째 거절이면 영구 차단된다.
+      if ((await enablePushOnThisDevice(uid)) !== "granted") snooze();
     } catch (error) {
       reportError(error, "reminder");
     }
-  }, [uid]);
+  }, [uid, snooze]);
 
   const maybePrompt = useCallback(() => {
     if (activeRef.current) return;
