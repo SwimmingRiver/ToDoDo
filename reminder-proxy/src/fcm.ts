@@ -41,7 +41,13 @@ export const sendPush = async (
         notification: { title: message.title, body: message.body },
         data: { todoId: message.todoId },
         webpush: { headers: { TTL: String(message.ttlSeconds) }, fcm_options: { link: message.link } },
-        // FCM은 해당 플랫폼 블록만 쓴다 — 메시지 하나로 웹·iOS 모두 보낸다
+        // FCM은 해당 플랫폼 블록만 쓴다 — 메시지 하나로 웹·iOS·안드로이드 모두 보낸다
+        // 안드로이드: high는 도즈 모드에서도 제때 깨운다. 채널은 앱이 만드는 "reminders"(마감 알림).
+        android: {
+          ttl: `${message.ttlSeconds}s`,
+          priority: "high",
+          notification: { channel_id: "reminders", sound: "default" },
+        },
         apns: {
           headers: {
             "apns-expiration": String(Math.floor(Date.now() / 1000) + message.ttlSeconds),
