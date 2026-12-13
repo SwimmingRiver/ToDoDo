@@ -56,10 +56,10 @@ describe("handleRequest", () => {
     expect(stub.registerToken).toHaveBeenCalledWith("u1", "t", "ios");
   });
 
-  it("rejects android", async () => {
+  it("registers android token", async () => {
     const res = await handleRequest(req("POST", "/push-tokens", { token: "t", platform: "android" }), env);
-    expect(res.status).toBe(400);
-    expect(stub.registerToken).not.toHaveBeenCalled();
+    expect(res.status).toBe(204);
+    expect(stub.registerToken).toHaveBeenCalledWith("u1", "t", "android");
   });
 
   it("DELETE /push-tokens → 해제 204", async () => {
@@ -91,7 +91,7 @@ describe("handleRequest", () => {
     [{ platform: "web" }],
     [{ token: "", platform: "web" }],
     [{ token: "x".repeat(4097), platform: "web" }],
-    [{ token: "tok", platform: "android" }],
+    [{ token: "tok", platform: "windows" }],
     ["not json"],
   ])("잘못된 등록 본문 %j → 400", async (body) => {
     const res = await handleRequest(req("POST", "/push-tokens", body), env);
