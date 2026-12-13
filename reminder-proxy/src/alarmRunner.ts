@@ -122,25 +122,31 @@ const deliver = async (deps: AlarmDeps, entry: ScheduleEntry, title: string, bod
   // 서버가 보내기 전에 적용하는 "마감 + 유예 이후는 버린다"(shouldSend) 규칙을 FCM 보관 구간에도
   // 똑같이 적용한다. shouldSend를 통과했으므로 음수가 되지 않지만 방어적으로 0에서 자른다.
   const ttlSeconds = Math.max(0, Math.floor((Date.parse(entry.dueAt) + LATE_GRACE_MS - deps.now()) / 1000));
-  let delivered = 0;
-  let firstError: unknown = null;
-  for (const token of deps.store.listTokens()) {
-    try {
-      const result = await deps.sendPush({
+  // 기기마다 차례로 기다리면 같은 알림이 기기 간 1초 넘게 벌어져 도착하므로 모든 기기에 동시에 보낸다.
+  const tokens = deps.store.listTokens();
+  const results = await Promise.allSettled(
+    tokens.map((token) =>
+      deps.sendPush({
         token,
         title,
         body,
         link: `${deps.appUrl}/todo/${encodeURIComponent(entry.todoId)}`,
         todoId: entry.todoId,
         ttlSeconds,
-      });
-      if (result === "invalidToken") deps.store.deleteToken(token);
+      }),
+    ),
+  );
+  let delivered = 0;
+  let firstError: unknown = null;
+  results.forEach((result, i) => {
+    if (result.status === "fulfilled") {
+      if (result.value === "invalidToken") deps.store.deleteToken(tokens[i]);
       else delivered += 1;
-    } catch (error) {
-      console.error(`FCM 발송 실패 (todo ${entry.todoId}):`, error);
-      if (firstError === null) firstError = error;
+    } else {
+      console.error(`FCM 발송 실패 (todo ${entry.todoId}):`, result.reason);
+      if (firstError === null) firstError = result.reason;
     }
-  }
+  });
   if (delivered === 0 && firstError) throw firstError;
 };
 
