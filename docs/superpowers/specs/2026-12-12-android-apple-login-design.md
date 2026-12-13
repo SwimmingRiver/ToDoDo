@@ -120,4 +120,5 @@ Worker → 302 Location: tododo://apple?<파라미터>
 
 - 2026-12-13 안드로이드 실기기(운영 Worker): Apple 버튼 표시, 창 닫기 취소(무표시 복귀), 기존 Apple 계정 로그인(같은 데이터) 통과. POST→302 딥링크 복귀 정상(리뷰 우려 3번 발생 안 함).
 - 피드백: Apple을 눌러도 구글 버튼에 "로그인 중..."이 떠 혼동 → 누른 버튼에만 표시하도록 수정.
-- 남은 확인: 새 Apple 가입(이름 순서), 탈퇴 해지(테스트 Apple ID), iOS 회귀.
+- 테스트 Apple ID로 새 가입·탈퇴는 됐지만 Apple 목록에 ToDoDo가 남음: Firebase revokeToken이 `redirect_uri mismatch`(invalid_grant)로 거절(리뷰 우려 1번 실측). 해지는 플랫폼 무관하게 필요(사용자 결정) → C안 채택: `2026-12-13-android-apple-revoke-worker-design.md`. 안드로이드 해지는 Worker `/apple/revoke`를 부른다.
+- 남은 확인: C안 배포 후 안드로이드 탈퇴 시 Apple 목록에서 사라지는지, iOS 회귀.

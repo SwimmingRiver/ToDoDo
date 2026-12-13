@@ -78,28 +78,43 @@ export const signInWithApple = async (): Promise<UserCredential> => {
 const IOS_BUNDLE_ID = "com.swimmingriver.tododo";
 
 // 탈퇴 전 Apple 토큰 해지. 새 인증 코드가 필요해 확인 창이 한 번 더 열린다(취소하면 그 오류가 그대로 던져진다).
-// Firebase JS의 revokeAccessToken은 tokenType을 ACCESS_TOKEN으로 고정해 보낸다. iOS가 주는 건 인증 코드라
+// iOS: Firebase JS의 revokeAccessToken은 tokenType을 ACCESS_TOKEN으로 고정해 보낸다. iOS가 주는 건 인증 코드라
 // 네이티브 SDK처럼 tokenType CODE로 Identity Toolkit을 직접 부른다. 번들 ID 헤더도 네이티브 SDK처럼 보낸다 —
 // 없으면 Firebase가 웹 Services ID로 코드를 교환해 Apple이 "client_id mismatch"로 거절한다(11-23 실기 확인).
-// 안드로이드는 웹 흐름(Services ID로 발급된 코드)이라 반대로 헤더를 보내지 않는다 — 그래야 Services ID로 교환된다.
-const readRevokeCode = async (): Promise<{ code: string; headers: Record<string, string> }> => {
-  if (Platform.OS === "ios") {
-    const { authorizationCode } = await AppleAuthentication.signInAsync({ requestedScopes: [] });
-    if (!authorizationCode) throw new Error("Apple 인증 코드를 받지 못했습니다");
-    return { code: authorizationCode, headers: { "X-Ios-Bundle-Identifier": IOS_BUNDLE_ID } };
-  }
+// 안드로이드: 웹 흐름 code는 Worker의 /apple/callback으로 발급돼, Firebase가 자기 주소로 교환하면
+// "redirect_uri mismatch"로 거절된다(12-13 실기 확인). 그래서 같은 주소를 아는 Worker가 직접 교환·해지한다.
+const revokeViaWorker = async (user: Pick<User, "getIdToken">): Promise<void> => {
+  const proxyUrl = process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL ?? "";
+  if (!proxyUrl) throw new Error("캘린더 서버 주소 미설정: EXPO_PUBLIC_CALENDAR_PROXY_URL");
   const { code } = await authorizeWithAppleWeb({ withScopes: false });
   if (!code) throw new Error("Apple 인증 코드를 받지 못했습니다");
-  return { code, headers: {} };
+  const res = await fetch(`${proxyUrl}/apple/revoke`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
+    body: JSON.stringify({ code }),
+  });
+  if (!res.ok) throw new Error(`Apple 토큰 해지 실패 (${res.status}${await readWorkerError(res)})`);
+};
+
+// Worker 오류 본문은 { error: "<Apple 오류 코드>" }다.
+const readWorkerError = async (res: Response): Promise<string> => {
+  try {
+    const body = (await res.json()) as { error?: unknown };
+    return typeof body.error === "string" ? `: ${body.error}` : "";
+  } catch {
+    return "";
+  }
 };
 
 export const revokeAppleSignIn = async (user: Pick<User, "getIdToken">): Promise<void> => {
-  const { code: authorizationCode, headers } = await readRevokeCode();
+  if (Platform.OS !== "ios") return revokeViaWorker(user);
+  const { authorizationCode } = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+  if (!authorizationCode) throw new Error("Apple 인증 코드를 받지 못했습니다");
   // Expo가 빌드 시 인라인한다. 함수 안에서 읽어 테스트가 값을 바꿀 수 있게 한다.
   const apiKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? "";
   const res = await fetch(`https://identitytoolkit.googleapis.com/v2/accounts:revokeToken?key=${encodeURIComponent(apiKey)}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
+    headers: { "Content-Type": "application/json", "X-Ios-Bundle-Identifier": IOS_BUNDLE_ID },
     body: JSON.stringify({
       providerId: "apple.com",
       tokenType: "CODE",

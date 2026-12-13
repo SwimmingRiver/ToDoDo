@@ -33,6 +33,8 @@ jest.mock("../../shared/lib/sentry", () => ({
 }));
 const REVOKE_URL_PART = "identitytoolkit.googleapis.com/v2/accounts:revokeToken";
 const isRevokeCall = (url: unknown) => String(url).includes(REVOKE_URL_PART);
+// 안드로이드는 Worker가 직접 해지한다(12-13 C안).
+const WORKER_REVOKE_URL = "https://cal.example/apple/revoke";
 
 const mockGetDocs = jest.fn<() => Promise<{ docs: { data: () => Record<string, unknown> }[] }>>();
 jest.mock("firebase/firestore", () => ({
@@ -331,7 +333,7 @@ describe("deleteAccount", () => {
     });
   });
 
-  it("Android에서도 Apple 연결 계정은 웹 흐름 code로 먼저 해지하고 정상 순서로 탈퇴한다", async () => {
+  it("Android에서도 Apple 연결 계정은 웹 흐름 code를 Worker로 보내 먼저 해지하고 정상 순서로 탈퇴한다", async () => {
     mockProviderIds = ["apple.com", "google.com"];
     mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: "t", code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
     const restore = jest.replaceProperty(Platform, "OS", "android");
@@ -343,8 +345,9 @@ describe("deleteAccount", () => {
       expect(mockSignInAsync).not.toHaveBeenCalled();
       expect(mockAuthorizeWeb).toHaveBeenCalledWith({ withScopes: false });
       const urls = fetchMock.mock.calls.map(([url]) => String(url));
-      expect(urls[0]).toContain(REVOKE_URL_PART);
-      expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toMatchObject({ token: "web-code" });
+      expect(urls[0]).toBe(WORKER_REVOKE_URL);
+      expect(urls.some((url) => url.includes(REVOKE_URL_PART))).toBe(false);
+      expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({ code: "web-code" });
       expect(urls.slice(1)).toEqual([
         "https://cal.example/disconnect",
         "https://rem.example/account",
@@ -365,10 +368,10 @@ describe("deleteAccount", () => {
     });
     afterEach(() => restore.restore());
 
-    const workerUrls = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => !isRevokeCall(url));
+    const workerUrls = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url !== WORKER_REVOKE_URL);
 
     it("Android에서 해지 요청이 거절돼도 Sentry(auth)에 보고하고 탈퇴를 계속한다", async () => {
-      fetchMock.mockImplementation(async (url) => new Response(null, { status: isRevokeCall(url) ? 400 : 204 }));
+      fetchMock.mockImplementation(async (url) => new Response(null, { status: String(url) === WORKER_REVOKE_URL ? 400 : 204 }));
       const { deleteAccount, AppleRevokeError } = await import("../deleteAccount");
       await deleteAccount();
       expect(mockReportError).toHaveBeenCalledWith(expect.any(AppleRevokeError), "auth");

@@ -293,21 +293,46 @@ describe("revokeAppleSignIn", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("안드로이드 해지는 scope 없이 받은 code를 번들 ID 헤더 없이 보낸다", async () => {
-    mockSignInAsync.mockReset();
-    mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: "t", code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
-    await onAndroid(async () => {
-      await revokeAppleSignIn(revokeUser);
+  describe("안드로이드(Worker 직접 해지)", () => {
+    const savedProxy = process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL;
+    beforeEach(() => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "https://cal.example";
+      mockSignInAsync.mockReset();
+      mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: "t", code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+      fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
     });
-    expect(mockAuthorizeWeb).toHaveBeenCalledWith({ withScopes: false });
-    expect(mockSignInAsync).not.toHaveBeenCalled();
-    const [, init] = fetchMock.mock.calls[0];
-    expect((init?.headers as Record<string, string>)["X-Ios-Bundle-Identifier"]).toBeUndefined();
-    expect(JSON.parse(init?.body as string)).toEqual({
-      providerId: "apple.com",
-      tokenType: "CODE",
-      token: "web-code",
-      idToken: "firebase-id-token",
+    afterEach(() => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = savedProxy;
+    });
+
+    it("안드로이드 해지는 scope 없이 받은 code를 Worker /apple/revoke에 Bearer로 보내고 Identity Toolkit은 부르지 않는다", async () => {
+      await onAndroid(async () => {
+        await revokeAppleSignIn(revokeUser);
+      });
+      expect(mockAuthorizeWeb).toHaveBeenCalledWith({ withScopes: false });
+      expect(mockSignInAsync).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(String(url)).toBe("https://cal.example/apple/revoke");
+      expect(init?.method).toBe("POST");
+      expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer firebase-id-token");
+      expect(JSON.parse(init?.body as string)).toEqual({ code: "web-code" });
+    });
+
+    it("안드로이드 Worker 해지가 실패하면 상태와 오류 코드로 던진다", async () => {
+      fetchMock.mockImplementation(async () => new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 }));
+      await onAndroid(async () => {
+        await expect(revokeAppleSignIn(revokeUser)).rejects.toThrow(/400.*invalid_grant/);
+      });
+    });
+
+    it("안드로이드에서 콜백 서버 주소가 비면 브라우저를 열기 전에 던진다", async () => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "";
+      await onAndroid(async () => {
+        await expect(revokeAppleSignIn(revokeUser)).rejects.toThrow();
+      });
+      expect(mockAuthorizeWeb).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 

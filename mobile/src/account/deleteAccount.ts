@@ -22,8 +22,8 @@ export class AppleRevokeError extends Error {
 
 // 창을 닫은 취소 오류는 그대로 던진다(화면이 code로 조용히 넘긴다).
 // 그 밖의 실패: iOS는 탈퇴를 멈춘다(11-23 실기 확인된 경로). 안드로이드는 Sentry에 보고하고 계속한다 —
-// 웹 흐름 code는 Worker 주소(redirect_uri)로 발급돼 Firebase 교환이 거절될 수 있고, 해지 실패의 대가
-// (Apple 설정 목록에 남음)보다 탈퇴가 막히는 쪽이 크다(12-13 결정 A).
+// 안드로이드 해지는 Worker(/apple/revoke)를 거치는 새 경로라, 그 장애로 탈퇴까지 막히지 않게 하는 안전장치다.
+// 해지 실패의 대가(Apple 설정 목록에 남음)보다 탈퇴가 막히는 쪽이 크다(12-13 결정 A).
 const revokeAppleOrThrow = async (user: Parameters<typeof revokeAppleSignIn>[0]) => {
   try {
     await revokeAppleSignIn(user);
