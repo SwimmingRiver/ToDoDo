@@ -168,13 +168,13 @@ describe("ReminderPromptProvider", () => {
     expect(alertSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("Android에서는 권한을 읽지도, 안내를 띄우지도 않는다(messaging 미구성)", async () => {
+  it("Android에서도 권한이 undetermined면 안내를 띄운다", async () => {
     const restore = jest.replaceProperty(Platform, "OS", "android");
     try {
+      mockGetPermission.mockResolvedValue("undetermined");
       await renderProvider();
       await prompt();
-      expect(mockGetPermission).not.toHaveBeenCalled();
-      expect(alertSpy).not.toHaveBeenCalled();
+      expect(alertSpy).toHaveBeenCalledWith("마감 알림", expect.any(String), expect.any(Array));
     } finally {
       restore.restore();
     }

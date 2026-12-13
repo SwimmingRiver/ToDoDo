@@ -17,7 +17,7 @@ export const usePushTokenSync = (): void => {
   const { user } = useAuthState();
   const uid = user?.uid ?? null;
 
-  // iOS 설정 앱에서 알림을 켜고 돌아오면 앱 안에서는 아무도 권한 변경을 알리지 않는다. 어느 화면이 열려
+  // 설정 앱에서 알림을 켜고 돌아오면 앱 안에서는 아무도 권한 변경을 알리지 않는다. 어느 화면이 열려
   // 있든 여기서 active 복귀 때 다시 읽어, 바뀌었으면 알린다 — 그러면 아래 동기화와 useForegroundReminders의
   // onMessage 구독, 알림 화면 상태가 함께 갱신된다. 앱 안에서 알린 변경은 기준값만 맞춘다(중복 알림 방지).
   useEffect(() => {

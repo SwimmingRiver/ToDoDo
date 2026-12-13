@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
-import { Alert, Platform } from "react-native";
+import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { DEFAULT_REMINDER_SETTING, reminderSettingLabel } from "@tododo/core/dist/reminders/index.js";
 import { useAuthState } from "../../auth/useAuthState";
@@ -30,7 +30,7 @@ const isSnoozed = async (now: number): Promise<boolean> => {
 };
 
 /**
- * 시스템 권한 요청은 iOS에서 한 번 거절하면 앱 안에서 다시 띄울 수 없다. 그래서 맥락이 분명한
+ * 시스템 권한 요청은 한 번(안드로이드는 두 번) 거절하면 앱 안에서 다시 띄울 수 없다. 그래서 맥락이 분명한
  * 순간(마감 있는 할 일 저장 직후)에 앱 안의 안내를 먼저 거친다(웹 reminderPrompt와 같은 흐름·문구).
  * 폼 화면은 저장 직후 goBack으로 닫히므로, 화면의 자식이 아니라 RootNavigator 로그인 분기에 둔다.
  */
@@ -58,8 +58,6 @@ export const ReminderPromptProvider = ({ children }: { children: ReactNode }) =>
   }, [uid]);
 
   const maybePrompt = useCallback(() => {
-    // 이 기기의 푸시는 iOS 전용이다(Android는 messaging 미구성).
-    if (Platform.OS !== "ios") return;
     if (activeRef.current) return;
     if (reminderDefault === "off") return;
     activeRef.current = true;
