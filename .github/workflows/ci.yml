@@ -181,10 +181,53 @@ jobs:
       - name: Bundle budget
         run: npm run check:bundle
 
-      # setup.ts가 TZ 미지정 시 Asia/Seoul(UTC+9)로 고정하므로 기본 실행이 양수 오프셋 검증,
-      # 아래 스텝이 음수 오프셋 검증을 담당한다. CI(UTC)에서 타임존 버그가 숨는 것을 막는다.
+      # setup.ts가 TZ 미지정 시 Asia/Seoul(UTC+9)로 고정하므로 이 실행이 양수 오프셋 검증,
+      # 음수 오프셋 검증은 아래 client-tz job이 병렬로 담당한다. CI(UTC)에서 타임존 버그가
+      # 숨는 것을 막는다.
       - name: Unit Test
         run: npm run test
+
+  # 음수 UTC 오프셋 단위 테스트. 원래 client job 안의 마지막 스텝이었으나 lint·빌드·첫 테스트
+  # 뒤에 직렬로 돌아 Client 체크를 약 2분 늘렸으므로 별도 job으로 떼어 동시에 돌린다.
+  # client job을 matrix로 바꾸지 않은 이유: 체크 이름이 "Client (...)"로 바뀌어 main 필수
+  # 검사 "Client"가 보고되지 않고, lint·빌드까지 두 번 돌게 된다.
+  # if는 client job과 같아야 한다(skip 조건이 어긋나면 한쪽만 돌거나 필수 검사가 대기한다).
+  # deploy가 needs로 이 job을 기다리므로 실패하면 배포되지 않는다.
+  client-tz:
+    name: Client (negative UTC offset)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: >-
+      (
+        needs.changes.result != 'success' ||
+        needs.changes.outputs.client == 'true' ||
+        (github.ref == 'refs/heads/main' && github.event_name == 'push')
+      ) && !cancelled()
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        id: cache-client-npm
+        with:
+          path: client/node_modules
+          key: ${{ runner.os }}-client-node-modules-${{ hashFiles('client/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-client-node-modules-
+
+      - name: Install dependencies
+        if: steps.cache-client-npm.outputs.cache-hit != 'true'
+        run: npm ci
 
       - name: Unit Test (negative UTC offset)
         env:
@@ -841,7 +884,7 @@ jobs:
   deploy:
     name: Deploy to Firebase Hosting
     runs-on: ubuntu-latest
-    needs: [client, e2e, feedback-proxy, rules]
+    needs: [client, client-tz, e2e, feedback-proxy, rules]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
     steps:
