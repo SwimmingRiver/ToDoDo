@@ -1,9 +1,9 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { OAuthProvider, signInWithCredential, updateProfile } from "firebase/auth";
-import type { User, UserCredential } from "firebase/auth";
+import type { User, UserCredential, UserInfo } from "firebase/auth";
 import { Platform } from "react-native";
-import { formatAppleDisplayName, isUserCancelledSignIn } from "@tododo/core/dist/auth/index.js";
+import { formatAppleDisplayName, isAccountExistsError, isUserCancelledSignIn } from "@tododo/core/dist/auth/index.js";
 import { auth } from "../firebase";
 import { reportError } from "../shared/lib/sentry";
 import { authorizeWithAppleWeb } from "./appleWebAuth";
@@ -49,7 +49,15 @@ const authorizeOrReport = async (withScopes: boolean) => {
 const signInWithAppleWeb = async (): Promise<UserCredential> => {
   const { idToken, rawNonce, givenName, familyName } = await authorizeOrReport(true);
   const credential = new OAuthProvider("apple.com").credential({ idToken, rawNonce });
-  const result = await signInWithCredential(auth, credential);
+  let result: UserCredential;
+  try {
+    result = await signInWithCredential(auth, credential);
+  } catch (error) {
+    // Firebase가 웹 토큰을 거절하면(nonce·Services ID 설정 등) 화면엔 일반 문구뿐이라 보고한다.
+    // 다른 방식으로 가입된 이메일은 화면이 따로 안내하는 정상 흐름이라 뺀다.
+    if (!isAccountExistsError((error as { code?: unknown } | null)?.code)) reportError(error, "auth");
+    throw error;
+  }
   await saveAppleName(result, givenName, familyName);
   return result;
 };
@@ -83,16 +91,49 @@ const IOS_BUNDLE_ID = "com.swimmingriver.tododo";
 // 없으면 Firebase가 웹 Services ID로 코드를 교환해 Apple이 "client_id mismatch"로 거절한다(11-23 실기 확인).
 // 안드로이드: 웹 흐름 code는 Worker의 /apple/callback으로 발급돼, Firebase가 자기 주소로 교환하면
 // "redirect_uri mismatch"로 거절된다(12-13 실기 확인). 그래서 같은 주소를 아는 Worker가 직접 교환·해지한다.
-const revokeViaWorker = async (user: Pick<User, "getIdToken">): Promise<void> => {
+type RevokeUser = Pick<User, "getIdToken"> & { providerData: Pick<UserInfo, "providerId" | "uid">[] };
+
+/** 탈퇴 확인 창에서 가입과 다른 Apple ID로 확인했다 — 화면이 "가입한 계정으로 다시" 안내한다. */
+export const APPLE_ACCOUNT_MISMATCH = "apple/account-mismatch";
+// Worker가 응답하지 않아도 탈퇴가 멈추지 않게 끊는다(끊기면 실패로 보고되고 탈퇴는 계속된다, 결정 A).
+const WORKER_REVOKE_TIMEOUT_MS = 15_000;
+
+// id_token의 sub(Apple 사용자 id). 서명 검증은 필요 없다 — 토큰은 Apple이 방금 이 앱에 준 것이고,
+// 여기선 사용자가 엉뚱한 계정을 고르는 실수만 막는다.
+const readAppleSub = (idToken: string): string | null => {
+  try {
+    const payload = idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { sub } = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "="))) as { sub?: unknown };
+    return typeof sub === "string" ? sub : null;
+  } catch {
+    return null;
+  }
+};
+
+const revokeViaWorker = async (user: RevokeUser): Promise<void> => {
   const proxyUrl = process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL ?? "";
   if (!proxyUrl) throw new Error("캘린더 서버 주소 미설정: EXPO_PUBLIC_CALENDAR_PROXY_URL");
-  const { code } = await authorizeWithAppleWeb({ withScopes: false });
+  const { code, idToken } = await authorizeWithAppleWeb({ withScopes: false });
   if (!code) throw new Error("Apple 인증 코드를 받지 못했습니다");
-  const res = await fetch(`${proxyUrl}/apple/revoke`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-    body: JSON.stringify({ code }),
-  });
+  // 브라우저는 기억된 다른 Apple ID(가족 계정 등)로 확인할 수 있다. 그대로 해지하면 엉뚱한 계정이 풀리고
+  // 가입 계정은 Apple 목록에 남는다.
+  const linkedSub = user.providerData.find((p) => p.providerId === "apple.com")?.uid;
+  if (readAppleSub(idToken) !== linkedSub) {
+    throw Object.assign(new Error("가입한 Apple 계정과 다른 계정으로 확인했습니다"), { code: APPLE_ACCOUNT_MISMATCH });
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), WORKER_REVOKE_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${proxyUrl}/apple/revoke`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
+      body: JSON.stringify({ code }),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) throw new Error(`Apple 토큰 해지 실패 (${res.status}${await readWorkerError(res)})`);
 };
 
@@ -106,7 +147,7 @@ const readWorkerError = async (res: Response): Promise<string> => {
   }
 };
 
-export const revokeAppleSignIn = async (user: Pick<User, "getIdToken">): Promise<void> => {
+export const revokeAppleSignIn = async (user: RevokeUser): Promise<void> => {
   if (Platform.OS !== "ios") return revokeViaWorker(user);
   const { authorizationCode } = await AppleAuthentication.signInAsync({ requestedScopes: [] });
   if (!authorizationCode) throw new Error("Apple 인증 코드를 받지 못했습니다");

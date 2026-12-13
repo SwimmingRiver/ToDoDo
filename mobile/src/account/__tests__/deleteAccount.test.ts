@@ -8,7 +8,7 @@ const mockAuth = {
     uid: "u1",
     getIdToken: () => mockGetIdToken(),
     get providerData() {
-      return mockProviderIds.map((providerId) => ({ providerId }));
+      return mockProviderIds.map((providerId) => ({ providerId, uid: providerId === "apple.com" ? "apple-sub" : "x" }));
     },
   },
 };
@@ -31,6 +31,7 @@ const mockReportError = jest.fn<(error: unknown, feature: string) => void>();
 jest.mock("../../shared/lib/sentry", () => ({
   reportError: (error: unknown, feature: string) => mockReportError(error, feature),
 }));
+const appleJwt = (sub: string) => `h.${Buffer.from(JSON.stringify({ sub })).toString("base64url")}.s`;
 const REVOKE_URL_PART = "identitytoolkit.googleapis.com/v2/accounts:revokeToken";
 const isRevokeCall = (url: unknown) => String(url).includes(REVOKE_URL_PART);
 // 안드로이드는 Worker가 직접 해지한다(12-13 C안).
@@ -335,7 +336,7 @@ describe("deleteAccount", () => {
 
   it("Android에서도 Apple 연결 계정은 웹 흐름 code를 Worker로 보내 먼저 해지하고 정상 순서로 탈퇴한다", async () => {
     mockProviderIds = ["apple.com", "google.com"];
-    mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: "t", code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+    mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: appleJwt("apple-sub"), code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
     const restore = jest.replaceProperty(Platform, "OS", "android");
     try {
       const steps: string[] = [];
@@ -363,7 +364,7 @@ describe("deleteAccount", () => {
     beforeEach(() => {
       mockProviderIds = ["apple.com"];
       mockReportError.mockClear();
-      mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: "t", code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+      mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: appleJwt("apple-sub"), code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
       restore = jest.replaceProperty(Platform, "OS", "android");
     });
     afterEach(() => restore.restore());
@@ -388,6 +389,14 @@ describe("deleteAccount", () => {
       await deleteAccount();
       expect(mockReportError).toHaveBeenCalledTimes(1);
       expect(workerUrls()).toHaveLength(3);
+    });
+
+    it("Android에서 가입과 다른 Apple ID로 확인하면 탈퇴를 멈추고 아무것도 지우지 않는다", async () => {
+      mockAuthorizeWeb.mockResolvedValue({ idToken: appleJwt("someone-else"), code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+      const { deleteAccount } = await import("../deleteAccount");
+      await expect(deleteAccount()).rejects.toMatchObject({ code: "apple/account-mismatch" });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockReportError).not.toHaveBeenCalled();
     });
 
     it("Android에서도 확인 창을 닫으면 취소 오류를 던지고 아무것도 지우지 않는다", async () => {

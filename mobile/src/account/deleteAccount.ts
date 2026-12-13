@@ -1,7 +1,7 @@
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { Platform } from "react-native";
 import { auth, db } from "../firebase";
-import { needsAppleRevoke, revokeAppleSignIn } from "../auth/appleSignIn";
+import { APPLE_ACCOUNT_MISMATCH, needsAppleRevoke, revokeAppleSignIn } from "../auth/appleSignIn";
 import { clearSnapshot, findOrphanGoogleEventIds, loadSnapshot } from "../calendarIntegration/snapshotStorage";
 import { disconnectInChunks } from "@tododo/core/dist/calendarSync/index.js";
 import { isUserCancelledSignIn } from "@tododo/core/dist/auth/index.js";
@@ -20,7 +20,7 @@ export class AppleRevokeError extends Error {
   }
 }
 
-// 창을 닫은 취소 오류는 그대로 던진다(화면이 code로 조용히 넘긴다).
+// 창을 닫은 취소 오류와 다른 Apple ID 오류는 그대로 던진다(화면이 code로 구분한다).
 // 그 밖의 실패: iOS는 탈퇴를 멈춘다(11-23 실기 확인된 경로). 안드로이드는 Sentry에 보고하고 계속한다 —
 // 안드로이드 해지는 Worker(/apple/revoke)를 거치는 새 경로라, 그 장애로 탈퇴까지 막히지 않게 하는 안전장치다.
 // 해지 실패의 대가(Apple 설정 목록에 남음)보다 탈퇴가 막히는 쪽이 크다(12-13 결정 A).
@@ -28,7 +28,9 @@ const revokeAppleOrThrow = async (user: Parameters<typeof revokeAppleSignIn>[0])
   try {
     await revokeAppleSignIn(user);
   } catch (error) {
-    if (isUserCancelledSignIn((error as { code?: unknown } | null)?.code)) throw error;
+    const code = (error as { code?: unknown } | null)?.code;
+    // 다른 Apple ID로 확인한 건 사용자가 다시 하면 풀리는 실수라, 취소처럼 아무것도 지우지 않고 멈춘다.
+    if (isUserCancelledSignIn(code) || code === APPLE_ACCOUNT_MISMATCH) throw error;
     const revokeError = new AppleRevokeError(error);
     if (Platform.OS === "ios") throw revokeError;
     reportError(revokeError, "auth");
