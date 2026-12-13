@@ -34,7 +34,14 @@
     "plugins": [
       "@react-native-google-signin/google-signin",
       "expo-apple-authentication",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#0F6E56",
+          "defaultChannel": "reminders"
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-build-properties",
