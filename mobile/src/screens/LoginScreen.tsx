@@ -57,7 +57,9 @@ const DODO_SIZE = 124;
 
 export const LoginScreen = () => {
   const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  // 어느 버튼으로 로그인 중인지 — 누른 버튼에만 "로그인 중..."을 보이고, 나머지는 비활성만 한다.
+  const [loadingProvider, setLoadingProvider] = useState<"google" | "apple" | null>(null);
+  const isLoading = loadingProvider !== null;
   const [appleAvailable, setAppleAvailable] = useState(false);
 
   useEffect(() => {
@@ -73,11 +75,11 @@ export const LoginScreen = () => {
   }, []);
 
   // 오류 처리 규칙은 웹 로그인 화면과 같다.
-  const login = async (signIn: () => Promise<UserCredential>) => {
+  const login = async (provider: "google" | "apple", signIn: () => Promise<UserCredential>) => {
     // 네이티브 Apple 버튼엔 disabled가 없어 여기서 중복 실행을 막는다.
     if (isLoading) return;
     setError(null);
-    setIsLoading(true);
+    setLoadingProvider(provider);
     try {
       const result = await signIn();
       if (await consumeLinkedNotice(result.user)) Alert.alert("로그인 방법 연결", LINKED_NOTICE);
@@ -91,7 +93,7 @@ export const LoginScreen = () => {
         setError(GENERIC_ERROR_MESSAGE);
       }
     } finally {
-      setIsLoading(false);
+      setLoadingProvider(null);
     }
   };
 
@@ -118,10 +120,10 @@ export const LoginScreen = () => {
         )}
         <View style={styles.buttons}>
           <Pressable
-            onPress={() => login(signInWithGoogle)}
+            onPress={() => login("google", signInWithGoogle)}
             disabled={isLoading}
             accessibilityRole="button"
-            accessibilityLabel={isLoading ? "로그인 중..." : "Google로 로그인"}
+            accessibilityLabel={loadingProvider === "google" ? "로그인 중..." : "Google로 로그인"}
             accessibilityState={{ disabled: isLoading }}
             style={({ pressed }) => [
               styles.googleButton,
@@ -131,17 +133,17 @@ export const LoginScreen = () => {
           >
             <GoogleIcon />
             <Text style={styles.googleButtonText}>
-              {isLoading ? "로그인 중..." : "Google로 로그인"}
+              {loadingProvider === "google" ? "로그인 중..." : "Google로 로그인"}
             </Text>
           </Pressable>
           {appleAvailable && Platform.OS !== "ios" && (
             // 안드로이드엔 네이티브 Apple 버튼이 없어 직접 그린다(웹 흐름, 설계 2026-12-12). 구글 버튼과 같은 크기.
             <Pressable
               testID="apple-login-android"
-              onPress={() => login(signInWithApple)}
+              onPress={() => login("apple", signInWithApple)}
               disabled={isLoading}
               accessibilityRole="button"
-              accessibilityLabel="Apple로 로그인"
+              accessibilityLabel={loadingProvider === "apple" ? "로그인 중..." : "Apple로 로그인"}
               accessibilityState={{ disabled: isLoading }}
               style={({ pressed }) => [
                 styles.appleWebButton,
@@ -150,7 +152,7 @@ export const LoginScreen = () => {
               ]}
             >
               <AppleIcon />
-              <Text style={styles.appleWebButtonText}>Apple로 로그인</Text>
+              <Text style={styles.appleWebButtonText}>{loadingProvider === "apple" ? "로그인 중..." : "Apple로 로그인"}</Text>
             </Pressable>
           )}
           {appleAvailable && Platform.OS === "ios" && (
@@ -159,7 +161,7 @@ export const LoginScreen = () => {
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
               buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
               cornerRadius={8}
-              onPress={() => login(signInWithApple)}
+              onPress={() => login("apple", signInWithApple)}
               style={[styles.appleButton, isLoading && styles.googleButtonDisabled]}
             />
           )}

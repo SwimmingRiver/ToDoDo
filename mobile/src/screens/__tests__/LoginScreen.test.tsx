@@ -124,15 +124,32 @@ describe("LoginScreen", () => {
       expect(mockIsAvailableAsync).not.toHaveBeenCalled();
     });
 
-    it("안드로이드 Apple 버튼은 로딩 중 비활성", async () => {
+    it("안드로이드 Apple 버튼을 누르면 Apple 버튼만 '로그인 중...'이 되고 구글 버튼은 문구 그대로 비활성", async () => {
       // 로그인이 끝나지 않은 동안을 보려고 결과를 붙잡아 둔다(끝에서 풀어 준다).
       let finish: (value: unknown) => void = () => {};
       mockSignInWithApple.mockReturnValue(new Promise((resolve) => (finish = resolve)));
       await renderScreen();
       const pressing = fireEvent.press(screen.getByRole("button", { name: "Apple로 로그인" }));
-      // 구글 버튼 문구가 "로그인 중..."으로 바뀐 렌더에서 Apple 버튼도 비활성인지 본다.
+      const appleButton = await screen.findByRole("button", { name: "로그인 중..." });
+      expect(appleButton.props.testID).toBe("apple-login-android");
+      expect(appleButton.props.accessibilityState).toMatchObject({ disabled: true });
+      const googleButton = screen.getByRole("button", { name: "Google로 로그인" });
+      expect(googleButton.props.accessibilityState).toMatchObject({ disabled: true });
+      expect(screen.getAllByText("로그인 중...")).toHaveLength(1);
+      finish({ user: { uid: "u1" } });
+      await pressing;
+    });
+
+    it("안드로이드 구글 버튼을 누르면 구글 버튼만 '로그인 중...'이 되고 Apple 버튼은 문구 그대로 비활성", async () => {
+      let finish: (value: unknown) => void = () => {};
+      mockSignInWithGoogle.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      await renderScreen();
+      const pressing = fireEvent.press(screen.getByRole("button", { name: "Google로 로그인" }));
       await screen.findByRole("button", { name: "로그인 중..." });
-      expect(screen.getByTestId("apple-login-android").props.accessibilityState).toMatchObject({ disabled: true });
+      const appleButton = screen.getByTestId("apple-login-android");
+      expect(appleButton.props.accessibilityLabel).toBe("Apple로 로그인");
+      expect(appleButton.props.accessibilityState).toMatchObject({ disabled: true });
+      expect(screen.getAllByText("로그인 중...")).toHaveLength(1);
       finish({ user: { uid: "u1" } });
       await pressing;
     });
