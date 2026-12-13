@@ -2,6 +2,7 @@ import type { Env } from "./env";
 import { handleOAuthStart } from "./handlers/oauthStart";
 import { handleOAuthCallback } from "./handlers/oauthCallback";
 import { handleAppleCallback } from "./handlers/appleCallback";
+import { handleAppleRevoke } from "./handlers/appleRevoke";
 import { handleSyncTodos } from "./handlers/syncTodos";
 import { handleGetEvents } from "./handlers/events";
 import { handleDisconnect } from "./handlers/disconnect";
@@ -37,6 +38,10 @@ export default {
       if (url.pathname === "/apple/callback" && request.method === "POST") {
         // Apple form_post가 직접 호출하는 풀 페이지 네비게이션이라 CORS 불필요(안드로이드 Apple 로그인)
         return handleAppleCallback(request);
+      }
+      if (url.pathname === "/apple/revoke" && request.method === "POST") {
+        // 안드로이드 Apple 탈퇴 해지 — 앱 전용이라 CORS 불필요
+        return handleAppleRevoke(request, env);
       }
       if (url.pathname === "/sync-todos" && request.method === "POST") {
         return withCors(await handleSyncTodos(request, env), origin, env);
