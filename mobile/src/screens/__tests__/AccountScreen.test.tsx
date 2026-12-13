@@ -368,13 +368,18 @@ describe("AccountScreen", () => {
       );
     });
 
-    it("Android에서는 Apple 연결 계정이어도 확인 창 안내를 붙이지 않는다", async () => {
+    // 안드로이드도 웹 흐름으로 Apple 해지 창이 열린다(설계 2026-12-12-android-apple-login).
+    it("Android에서도 Apple 연결 계정이면 확인 창 안내를 붙인다", async () => {
       mockProviderIds = ["apple.com", "google.com"];
       const restore = jest.replaceProperty(Platform, "OS", "android");
       try {
         await renderScreen();
         await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-        expect(alertSpy).toHaveBeenLastCalledWith("회원 탈퇴", DELETE_MESSAGE, expect.any(Array));
+        expect(alertSpy).toHaveBeenLastCalledWith(
+          "회원 탈퇴",
+          `${DELETE_MESSAGE}\n\nApple 계정 확인 창이 한 번 더 열려요.`,
+          expect.any(Array),
+        );
       } finally {
         restore.restore();
       }
@@ -407,6 +412,40 @@ describe("AccountScreen", () => {
       expect(alertSpy).toHaveBeenLastCalledWith("탈퇴 실패", "Apple 확인에 실패해 아무것도 삭제되지 않았어요. 다시 시도해 주세요.");
       expect(mockReportError).toHaveBeenCalledWith(expect.any(AppleRevokeError), "auth");
       expect(mockSignOut).not.toHaveBeenCalled();
+    });
+
+    it("다른 Apple ID로 확인해 멈추면 가입한 계정으로 다시 확인하라고 알리고 보고하지 않는다", async () => {
+      mockProviderIds = ["apple.com"];
+      mockDeleteAccount.mockRejectedValueOnce(Object.assign(new Error("mismatch"), { code: "apple/account-mismatch" }));
+      await renderScreen();
+
+      await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
+      await pressAlertButton(alertSpy, "탈퇴하기");
+
+      expect(alertSpy).toHaveBeenLastCalledWith(
+        "탈퇴 실패",
+        "가입할 때 쓴 Apple 계정으로 확인해 주세요. 아무것도 삭제되지 않았어요.",
+      );
+      expect(mockReportError).not.toHaveBeenCalled();
+      expect(mockSignOut).not.toHaveBeenCalled();
+    });
+
+    it("Android는 Apple 단계에도 진행 안내를 보여 준다(확인 창이 닫힌 뒤 해지 요청이 남아 있다)", async () => {
+      let advance: (step: string) => void = () => {};
+      mockDeleteAccount.mockImplementationOnce((onStep) => {
+        advance = (step) => onStep?.(step);
+        return new Promise(() => {});
+      });
+      const restore = jest.replaceProperty(Platform, "OS", "android");
+      try {
+        await renderScreen();
+        await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
+        await pressAlertButton(alertSpy, "탈퇴하기", false);
+        await act(async () => advance("apple"));
+        expect(screen.getByText("Apple 연결 해제 중…")).toBeTruthy();
+      } finally {
+        restore.restore();
+      }
     });
 
     it("처리 중에는 탈퇴·로그아웃 버튼이 모두 비활성화된다", async () => {

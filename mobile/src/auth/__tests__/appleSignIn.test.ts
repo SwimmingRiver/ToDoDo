@@ -34,7 +34,29 @@ jest.mock("firebase/auth", () => ({
   updateProfile: (user: unknown, profile: unknown) => mockUpdateProfile(user, profile),
 }));
 
-import { isAppleSignInAvailable, revokeAppleSignIn, signInWithApple } from "../appleSignIn";
+const mockAuthorizeWeb = jest.fn<(p: { withScopes: boolean }) => Promise<unknown>>();
+jest.mock("../appleWebAuth", () => ({
+  authorizeWithAppleWeb: (p: { withScopes: boolean }) => mockAuthorizeWeb(p),
+}));
+
+const mockReportError = jest.fn<(error: unknown, feature: string) => void>();
+jest.mock("../../shared/lib/sentry", () => ({
+  reportError: (error: unknown, feature: string) => mockReportError(error, feature),
+}));
+
+import { APPLE_ACCOUNT_MISMATCH, isAppleSignInAvailable, needsAppleRevoke, revokeAppleSignIn, signInWithApple } from "../appleSignIn";
+
+// Apple id_token(JWT)의 payload만 의미 있게 만든다 — 해지는 sub로 가입 계정과 대조한다.
+const appleJwt = (sub: string) => `h.${Buffer.from(JSON.stringify({ sub })).toString("base64url")}.s`;
+
+const onAndroid = async (fn: () => Promise<void>) => {
+  const restore = jest.replaceProperty(Platform, "OS", "android");
+  try {
+    await fn();
+  } finally {
+    restore.restore();
+  }
+};
 
 const user = { uid: "u1", displayName: null };
 
@@ -97,21 +119,135 @@ describe("isAppleSignInAvailable", () => {
     }
   });
 
-  it("Android면 묻지 않고 false", async () => {
-    const restore = jest.replaceProperty(Platform, "OS", "android");
-    mockIsAvailableAsync.mockReset().mockResolvedValue(true);
+  describe("안드로이드", () => {
+    const saved = process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL;
+    afterEach(() => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = saved;
+    });
+
+    it("안드로이드에서 isAppleSignInAvailable은 웹 흐름이라 묻지 않고 true", async () => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "https://cal.example";
+      mockIsAvailableAsync.mockReset().mockResolvedValue(false);
+      await onAndroid(async () => {
+        await expect(isAppleSignInAvailable()).resolves.toBe(true);
+        expect(mockIsAvailableAsync).not.toHaveBeenCalled();
+      });
+    });
+
+    it("안드로이드에서 콜백 서버 주소가 비면 false(버튼을 숨긴다)", async () => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "";
+      await onAndroid(async () => {
+        await expect(isAppleSignInAvailable()).resolves.toBe(false);
+      });
+    });
+  });
+});
+
+describe("needsAppleRevoke", () => {
+  it("needsAppleRevoke는 플랫폼과 무관하게 Apple 사용자면 true", async () => {
+    const apple = { providerData: [{ providerId: "apple.com" }] } as never;
+    const google = { providerData: [{ providerId: "google.com" }] } as never;
+    expect(needsAppleRevoke(apple)).toBe(true);
+    expect(needsAppleRevoke(google)).toBe(false);
+    await onAndroid(async () => {
+      expect(needsAppleRevoke(apple)).toBe(true);
+      expect(needsAppleRevoke(google)).toBe(false);
+    });
+  });
+});
+
+describe("signInWithApple (안드로이드 웹 흐름)", () => {
+  beforeEach(() => {
+    mockSignInAsync.mockReset();
+    mockAuthorizeWeb.mockReset().mockResolvedValue({
+      idToken: "web-id-token",
+      code: "c",
+      givenName: "수영",
+      familyName: "강",
+      rawNonce: "web-raw-nonce",
+    });
+    mockCredential.mockClear();
+    mockSignInWithCredential.mockReset().mockResolvedValue({ user });
+    mockUpdateProfile.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("안드로이드 signInWithApple은 웹 흐름 토큰과 rawNonce로 로그인한다", async () => {
+    await onAndroid(async () => {
+      await signInWithApple();
+      expect(mockAuthorizeWeb).toHaveBeenCalledWith({ withScopes: true });
+      expect(mockSignInAsync).not.toHaveBeenCalled();
+      expect(mockCredential).toHaveBeenCalledWith({
+        providerId: "apple.com",
+        idToken: "web-id-token",
+        rawNonce: "web-raw-nonce",
+      });
+    });
+  });
+
+  it("안드로이드 첫 가입이면 이름을 한국어 순서로 저장한다", async () => {
+    await onAndroid(async () => {
+      await signInWithApple();
+      expect(mockUpdateProfile).toHaveBeenCalledWith(user, { displayName: "강수영" });
+    });
+  });
+
+  it("안드로이드 이름 저장이 실패해도 로그인 결과를 돌려준다", async () => {
+    mockUpdateProfile.mockRejectedValue(new Error("network"));
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     try {
-      await expect(isAppleSignInAvailable()).resolves.toBe(false);
-      expect(mockIsAvailableAsync).not.toHaveBeenCalled();
+      await onAndroid(async () => {
+        await expect(signInWithApple()).resolves.toEqual({ user });
+      });
     } finally {
-      restore.restore();
+      errorSpy.mockRestore();
     }
+  });
+
+  it("안드로이드에서 웹 흐름 취소 오류는 그대로 던지고 Firebase에 로그인하지 않는다", async () => {
+    const cancelled = Object.assign(new Error("closed"), { code: "ERR_REQUEST_CANCELED" });
+    mockAuthorizeWeb.mockRejectedValue(cancelled);
+    mockReportError.mockClear();
+    await onAndroid(async () => {
+      await expect(signInWithApple()).rejects.toBe(cancelled);
+      expect(mockSignInWithCredential).not.toHaveBeenCalled();
+      expect(mockReportError).not.toHaveBeenCalled();
+    });
+  });
+
+  it("안드로이드에서 취소가 아닌 Apple 오류는 Sentry(auth)에 보고하고 그대로 던진다", async () => {
+    const failed = Object.assign(new Error("apple"), { code: "apple/invalid_client" });
+    mockAuthorizeWeb.mockRejectedValue(failed);
+    mockReportError.mockClear();
+    await onAndroid(async () => {
+      await expect(signInWithApple()).rejects.toBe(failed);
+      expect(mockReportError).toHaveBeenCalledWith(failed, "auth");
+    });
+  });
+
+  it("안드로이드에서 Firebase가 웹 토큰을 거절하면 Sentry(auth)에 보고하고 그대로 던진다", async () => {
+    const rejected = Object.assign(new Error("bad"), { code: "auth/invalid-credential" });
+    mockSignInWithCredential.mockRejectedValue(rejected);
+    mockReportError.mockClear();
+    await onAndroid(async () => {
+      await expect(signInWithApple()).rejects.toBe(rejected);
+    });
+    expect(mockReportError).toHaveBeenCalledWith(rejected, "auth");
+  });
+
+  it("안드로이드에서 다른 방식으로 가입된 이메일 오류는 화면이 안내하므로 보고하지 않는다", async () => {
+    const exists = Object.assign(new Error("exists"), { code: "auth/account-exists-with-different-credential" });
+    mockSignInWithCredential.mockRejectedValue(exists);
+    mockReportError.mockClear();
+    await onAndroid(async () => {
+      await expect(signInWithApple()).rejects.toBe(exists);
+    });
+    expect(mockReportError).not.toHaveBeenCalled();
   });
 });
 
 describe("revokeAppleSignIn", () => {
   const fetchMock = jest.fn<typeof fetch>();
-  const revokeUser = { getIdToken: async () => "firebase-id-token" };
+  const revokeUser = { getIdToken: async () => "firebase-id-token", providerData: [{ providerId: "apple.com", uid: "apple-sub" }] };
 
   beforeEach(() => {
     process.env.EXPO_PUBLIC_FIREBASE_API_KEY = "api-key";
@@ -177,6 +313,85 @@ describe("revokeAppleSignIn", () => {
   it("인증 코드가 없으면 실패한다", async () => {
     mockSignInAsync.mockReset().mockResolvedValue({ authorizationCode: null });
     await expect(revokeAppleSignIn(revokeUser)).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  describe("안드로이드(Worker 직접 해지)", () => {
+    const savedProxy = process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL;
+    beforeEach(() => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "https://cal.example";
+      mockSignInAsync.mockReset();
+      mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: appleJwt("apple-sub"), code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+      fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+    });
+    afterEach(() => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = savedProxy;
+    });
+
+    it("안드로이드 해지는 scope 없이 받은 code를 Worker /apple/revoke에 Bearer로 보내고 Identity Toolkit은 부르지 않는다", async () => {
+      await onAndroid(async () => {
+        await revokeAppleSignIn(revokeUser);
+      });
+      expect(mockAuthorizeWeb).toHaveBeenCalledWith({ withScopes: false });
+      expect(mockSignInAsync).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(String(url)).toBe("https://cal.example/apple/revoke");
+      expect(init?.method).toBe("POST");
+      expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer firebase-id-token");
+      expect(JSON.parse(init?.body as string)).toEqual({ code: "web-code" });
+    });
+
+    it("안드로이드 Worker 해지가 실패하면 상태와 오류 코드로 던진다", async () => {
+      fetchMock.mockImplementation(async () => new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 }));
+      await onAndroid(async () => {
+        await expect(revokeAppleSignIn(revokeUser)).rejects.toThrow(/400.*invalid_grant/);
+      });
+    });
+
+    it("안드로이드에서 가입과 다른 Apple ID로 확인하면 해지 요청 없이 account-mismatch로 던진다", async () => {
+      mockAuthorizeWeb.mockResolvedValue({ idToken: appleJwt("someone-else"), code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+      await onAndroid(async () => {
+        await expect(revokeAppleSignIn(revokeUser)).rejects.toMatchObject({ code: APPLE_ACCOUNT_MISMATCH });
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("안드로이드 Worker 해지가 15초 안에 응답하지 않으면 요청을 끊고 던진다", async () => {
+      jest.useFakeTimers();
+      try {
+        fetchMock.mockImplementation(
+          (_url, init) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+            }),
+        );
+        await onAndroid(async () => {
+          const pending = revokeAppleSignIn(revokeUser);
+          const settled = expect(pending).rejects.toThrow();
+          await jest.advanceTimersByTimeAsync(15_000);
+          await settled;
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("안드로이드에서 콜백 서버 주소가 비면 브라우저를 열기 전에 던진다", async () => {
+      process.env.EXPO_PUBLIC_CALENDAR_PROXY_URL = "";
+      await onAndroid(async () => {
+        await expect(revokeAppleSignIn(revokeUser)).rejects.toThrow();
+      });
+      expect(mockAuthorizeWeb).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
+  it("안드로이드 해지에서 code가 없으면 던진다", async () => {
+    mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: appleJwt("apple-sub"), code: null, givenName: null, familyName: null, rawNonce: "n" });
+    await onAndroid(async () => {
+      await expect(revokeAppleSignIn(revokeUser)).rejects.toThrow();
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

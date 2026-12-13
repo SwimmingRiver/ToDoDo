@@ -13,6 +13,8 @@
 - 안드로이드 앱에서 Apple로 로그인하면 웹·iOS와 같은 uid로 들어간다(같은 데이터).
 - 안드로이드에서 Apple로 새로 가입할 수 있고, 첫 가입 때 이름이 한국어 순서로 저장된다(기존 `formatAppleDisplayName`).
 - Apple 사용자가 안드로이드에서 탈퇴하면 Apple 연결도 해지된다(iOS와 동일).
+  - **12-13 결정 A (코드 리뷰 후):** 안드로이드 해지는 시도만 한다. 창을 닫으면 탈퇴를 멈추고, 그 밖의 실패는 Sentry(`auth`)에 보고한 뒤 탈퇴를 계속한다. 웹 흐름 code는 Worker 주소(redirect_uri)로 발급되는데 Firebase가 자기 주소로 교환하면 Apple이 `invalid_grant`로 거절할 수 있기 때문이다. 해지 실패의 대가는 Apple 설정 목록에 남는 것뿐이지만, 탈퇴가 막히면 피해가 더 크다. iOS는 기존대로 실패하면 멈춘다. 실기기에서 해지가 늘 실패하면 C안(Worker가 .p8로 직접 해지)을 검토한다.
+  - 안드로이드 Apple 버튼은 `EXPO_PUBLIC_CALENDAR_PROXY_URL`이 비면 숨긴다. 취소가 아닌 웹 흐름 오류는 Sentry(`auth`)에 보고한다.
 - 사용자가 Apple 창을 닫으면 오류 없이 조용히 취소된다.
 - iOS·웹 동작은 바뀌지 않는다.
 
@@ -113,3 +115,11 @@ Worker → 302 Location: tododo://apple?<파라미터>
 ## 빌더에게 맡기는 것
 
 - 콜백 URL 파싱 구현 방식, SVG 로고 경로 데이터 출처(Apple 공식 마크 가이드 준수), 버튼 스타일 세부 값(기존 구글 버튼 스타일 재사용).
+
+## 실기기 확인 기록
+
+- 2026-12-13 안드로이드 실기기(운영 Worker): Apple 버튼 표시, 창 닫기 취소(무표시 복귀), 기존 Apple 계정 로그인(같은 데이터) 통과. POST→302 딥링크 복귀 정상(리뷰 우려 3번 발생 안 함).
+- 피드백: Apple을 눌러도 구글 버튼에 "로그인 중..."이 떠 혼동 → 누른 버튼에만 표시하도록 수정.
+- 테스트 Apple ID로 새 가입·탈퇴는 됐지만 Apple 목록에 ToDoDo가 남음: Firebase revokeToken이 `redirect_uri mismatch`(invalid_grant)로 거절(리뷰 우려 1번 실측). 해지는 플랫폼 무관하게 필요(사용자 결정) → C안 채택: `2026-12-13-android-apple-revoke-worker-design.md`. 안드로이드 해지는 Worker `/apple/revoke`를 부른다.
+- 2026-12-13 C안 운영 배포(#310·#311) 후 실기기: 테스트 Apple ID로 가입·탈퇴 → Apple "Apple로 로그인" 목록에서 ToDoDo 사라짐 확인.
+- 남은 확인: iOS 회귀(앱 PR Test plan).

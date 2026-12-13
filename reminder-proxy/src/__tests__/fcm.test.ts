@@ -37,6 +37,7 @@ describe("sendPush", () => {
         // 전달 못 한 알림은 마감 + 5분이 지나면 FCM이 버린다(뒤늦게 몰려오는 옛 알림 방지).
         webpush: { headers: { TTL: "2100" }, fcm_options: { link: "https://app.example.com/todo/t1" } },
         apns: expect.any(Object),
+        android: expect.any(Object),
       },
     });
   });
@@ -55,6 +56,17 @@ describe("sendPush", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("includes android block with ttl, high priority and reminders channel", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    await sendPush("p1", "access", { ...message, ttlSeconds: 600 }, fetchFn as unknown as typeof fetch);
+    const sent = JSON.parse(fetchFn.mock.calls[0][1].body).message;
+    expect(sent.android).toEqual({
+      ttl: "600s",
+      priority: "high",
+      notification: { channel_id: "reminders", sound: "default" },
+    });
   });
 
   it.each([

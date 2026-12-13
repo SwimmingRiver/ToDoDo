@@ -8,7 +8,7 @@ const mockAuth = {
     uid: "u1",
     getIdToken: () => mockGetIdToken(),
     get providerData() {
-      return mockProviderIds.map((providerId) => ({ providerId }));
+      return mockProviderIds.map((providerId) => ({ providerId, uid: providerId === "apple.com" ? "apple-sub" : "x" }));
     },
   },
 };
@@ -21,9 +21,21 @@ jest.mock("expo-apple-authentication", () => ({
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
 }));
 jest.mock("expo-crypto", () => ({}));
+// 안드로이드 Apple 해지는 웹 흐름(Custom Tab)으로 code를 받는다 — 브라우저 부분만 목으로 둔다.
+const mockAuthorizeWeb = jest.fn<(p: { withScopes: boolean }) => Promise<unknown>>();
+jest.mock("../../auth/appleWebAuth", () => ({
+  authorizeWithAppleWeb: (p: { withScopes: boolean }) => mockAuthorizeWeb(p),
+}));
 jest.mock("firebase/auth", () => ({}));
+const mockReportError = jest.fn<(error: unknown, feature: string) => void>();
+jest.mock("../../shared/lib/sentry", () => ({
+  reportError: (error: unknown, feature: string) => mockReportError(error, feature),
+}));
+const appleJwt = (sub: string) => `h.${Buffer.from(JSON.stringify({ sub })).toString("base64url")}.s`;
 const REVOKE_URL_PART = "identitytoolkit.googleapis.com/v2/accounts:revokeToken";
 const isRevokeCall = (url: unknown) => String(url).includes(REVOKE_URL_PART);
+// 안드로이드는 Worker가 직접 해지한다(12-13 C안).
+const WORKER_REVOKE_URL = "https://cal.example/apple/revoke";
 
 const mockGetDocs = jest.fn<() => Promise<{ docs: { data: () => Record<string, unknown> }[] }>>();
 jest.mock("firebase/firestore", () => ({
@@ -322,14 +334,22 @@ describe("deleteAccount", () => {
     });
   });
 
-  it("Android에서는 Apple 연결 계정도 해지를 건너뛰고 정상 순서로 탈퇴한다", async () => {
+  it("Android에서도 Apple 연결 계정은 웹 흐름 code를 Worker로 보내 먼저 해지하고 정상 순서로 탈퇴한다", async () => {
     mockProviderIds = ["apple.com", "google.com"];
+    mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: appleJwt("apple-sub"), code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
     const restore = jest.replaceProperty(Platform, "OS", "android");
     try {
+      const steps: string[] = [];
       const { deleteAccount } = await import("../deleteAccount");
-      await deleteAccount();
+      await deleteAccount((step) => steps.push(step));
+      expect(steps[0]).toBe("apple");
       expect(mockSignInAsync).not.toHaveBeenCalled();
-      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      expect(mockAuthorizeWeb).toHaveBeenCalledWith({ withScopes: false });
+      const urls = fetchMock.mock.calls.map(([url]) => String(url));
+      expect(urls[0]).toBe(WORKER_REVOKE_URL);
+      expect(urls.some((url) => url.includes(REVOKE_URL_PART))).toBe(false);
+      expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({ code: "web-code" });
+      expect(urls.slice(1)).toEqual([
         "https://cal.example/disconnect",
         "https://rem.example/account",
         "https://bill.example/account/delete",
@@ -337,6 +357,56 @@ describe("deleteAccount", () => {
     } finally {
       restore.restore();
     }
+  });
+
+  describe("Android Apple 해지 실패", () => {
+    let restore: { restore: () => void };
+    beforeEach(() => {
+      mockProviderIds = ["apple.com"];
+      mockReportError.mockClear();
+      mockAuthorizeWeb.mockReset().mockResolvedValue({ idToken: appleJwt("apple-sub"), code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+      restore = jest.replaceProperty(Platform, "OS", "android");
+    });
+    afterEach(() => restore.restore());
+
+    const workerUrls = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url !== WORKER_REVOKE_URL);
+
+    it("Android에서 해지 요청이 거절돼도 Sentry(auth)에 보고하고 탈퇴를 계속한다", async () => {
+      fetchMock.mockImplementation(async (url) => new Response(null, { status: String(url) === WORKER_REVOKE_URL ? 400 : 204 }));
+      const { deleteAccount, AppleRevokeError } = await import("../deleteAccount");
+      await deleteAccount();
+      expect(mockReportError).toHaveBeenCalledWith(expect.any(AppleRevokeError), "auth");
+      expect(workerUrls()).toEqual([
+        "https://cal.example/disconnect",
+        "https://rem.example/account",
+        "https://bill.example/account/delete",
+      ]);
+    });
+
+    it("Android에서 웹 흐름이 취소 아닌 오류로 실패해도 탈퇴를 계속한다", async () => {
+      mockAuthorizeWeb.mockRejectedValue(Object.assign(new Error("x"), { code: "apple/browser-locked" }));
+      const { deleteAccount } = await import("../deleteAccount");
+      await deleteAccount();
+      expect(mockReportError).toHaveBeenCalledTimes(1);
+      expect(workerUrls()).toHaveLength(3);
+    });
+
+    it("Android에서 가입과 다른 Apple ID로 확인하면 탈퇴를 멈추고 아무것도 지우지 않는다", async () => {
+      mockAuthorizeWeb.mockResolvedValue({ idToken: appleJwt("someone-else"), code: "web-code", givenName: null, familyName: null, rawNonce: "n" });
+      const { deleteAccount } = await import("../deleteAccount");
+      await expect(deleteAccount()).rejects.toMatchObject({ code: "apple/account-mismatch" });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockReportError).not.toHaveBeenCalled();
+    });
+
+    it("Android에서도 확인 창을 닫으면 취소 오류를 던지고 아무것도 지우지 않는다", async () => {
+      const cancelled = Object.assign(new Error("closed"), { code: "ERR_REQUEST_CANCELED" });
+      mockAuthorizeWeb.mockRejectedValue(cancelled);
+      const { deleteAccount } = await import("../deleteAccount");
+      await expect(deleteAccount()).rejects.toBe(cancelled);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockReportError).not.toHaveBeenCalled();
+    });
   });
 
   it("구글 사용자는 Apple 확인 창을 열지 않는다", async () => {
