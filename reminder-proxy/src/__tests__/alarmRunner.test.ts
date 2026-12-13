@@ -202,6 +202,24 @@ describe("runAlarm", () => {
     expect(store.dueEntries(now)).toEqual([]);
   });
 
+  it("모든 기기에 동시에 보낸다(앞 기기 응답을 기다리지 않는다)", async () => {
+    store.upsertToken("tok-b", "web", NOW);
+    await runAlarm(deps()); // 예약 생성
+    now = NOW + 30 * MIN;
+
+    let releaseFirst: (r: SendResult) => void = () => {};
+    sendPush.mockImplementation((m) =>
+      m.token === "tok-a" ? new Promise<SendResult>((resolve) => (releaseFirst = resolve)) : Promise.resolve("sent"),
+    );
+    const running = runAlarm(deps());
+    await vi.waitFor(() => expect(sendPush).toHaveBeenCalledTimes(2));
+    expect(sendPush.mock.calls.map(([m]) => m.token).sort()).toEqual(["tok-a", "tok-b"]);
+
+    releaseFirst("sent");
+    await running;
+    expect(store.isSent("t1", NOW + 30 * MIN)).toBe(true);
+  });
+
   it("무효 토큰은 지우고 나머지 기기로는 보낸다", async () => {
     store.upsertToken("tok-dead", "web", NOW);
     sendPush.mockImplementation(async (m) => (m.token === "tok-dead" ? "invalidToken" : "sent"));
