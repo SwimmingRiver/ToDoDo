@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "1017984132371",
+    "project_id": "tododo-83576",
+    "storage_bucket": "tododo-83576.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1017984132371:android:de1dd7cbe4c087eee1a6e6",
+        "android_client_info": {
+          "package_name": "com.swimmingriver.tododo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1017984132371-9mkvs4s097hr5k242blm5d01qi2tekbf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swimmingriver.tododo",
+            "certificate_hash": "feb9ee54b1b25eb1acc51dc6b70412a522241960"
+          }
+        },
+        {
+          "client_id": "1017984132371-ee5l3sch0gqngqo6qb873gr7f8flamfg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCepfeyFAIeGYsOUKpvBZLmX-JtaGa-z0Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1017984132371-aene96n5pv4rdssj0krll62smq2et2tk.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1017984132371-qqlkm1tiiqm8el39eiprnhg6cc1p9t88.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.swimmingriver.tododo"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
