@@ -17,8 +17,9 @@ import type { ReleasePending } from "../push/releasePending";
 const PENDING_KEY = "tododo:pushReleasePending";
 
 // 안드로이드 권한·채널은 expo-notifications로 다룬다(RNFirebase 안드로이드 requestPermission은 묻지 않고 허용을 돌려준다).
-const mockGetPermissions = jest.fn<() => Promise<{ status: string }>>();
-const mockRequestPermissions = jest.fn<() => Promise<{ status: string }>>();
+type ExpoPermission = { status: string; canAskAgain: boolean };
+const mockGetPermissions = jest.fn<() => Promise<ExpoPermission>>();
+const mockRequestPermissions = jest.fn<() => Promise<ExpoPermission>>();
 const mockSetChannel = jest.fn<(id: string, channel: unknown) => Promise<unknown>>();
 jest.mock("expo-notifications", () => ({
   AndroidImportance: { HIGH: 4 },
@@ -623,18 +624,21 @@ describe("pushClient", () => {
     let restore: { restore: () => void };
     beforeEach(() => {
       restore = jest.replaceProperty(Platform, "OS", "android");
-      mockGetPermissions.mockReset().mockResolvedValue({ status: "granted" });
-      mockRequestPermissions.mockReset().mockResolvedValue({ status: "granted" });
+      mockGetPermissions.mockReset().mockResolvedValue({ status: "granted", canAskAgain: true });
+      mockRequestPermissions.mockReset().mockResolvedValue({ status: "granted", canAskAgain: true });
       mockSetChannel.mockReset().mockResolvedValue(null);
     });
     afterEach(() => restore.restore());
 
+    // 안드로이드 13+는 아직 묻지 않았어도 status가 denied다(expo가 areNotificationsEnabled=false를 denied로 본다).
+    // 다시 물을 수 있는지(canAskAgain)로 "아직 안 물어봄"을 가린다.
     it.each([
-      ["granted", "granted"],
-      ["undetermined", "undetermined"],
-      ["denied", "denied"],
-    ])("안드로이드 권한 %s → %s", async (status, expected) => {
-      mockGetPermissions.mockResolvedValue({ status });
+      ["granted", true, "granted"],
+      ["undetermined", true, "undetermined"],
+      ["denied", true, "undetermined"],
+      ["denied", false, "denied"],
+    ])("안드로이드 권한 %s(canAskAgain %s) → %s", async (status, canAskAgain, expected) => {
+      mockGetPermissions.mockResolvedValue({ status, canAskAgain });
       expect(await getPushPermission()).toBe(expected);
       expect(messaging.hasPermission).not.toHaveBeenCalled();
     });
@@ -655,7 +659,7 @@ describe("pushClient", () => {
     });
 
     it("안드로이드 denied면 등록하지 않는다", async () => {
-      mockGetPermissions.mockResolvedValue({ status: "denied" });
+      mockGetPermissions.mockResolvedValue({ status: "denied", canAskAgain: false });
       await syncPushToken("u1");
       expect(mockRegister).not.toHaveBeenCalled();
     });

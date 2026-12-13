@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 
-/** 서버(reminder-proxy fcm.ts)의 android.notification.channel_id, app.json expo-notifications defaultChannel과 같아야 한다. */
+/** 서버(reminder-proxy fcm.ts)의 android.notification.channel_id, mobile/firebase.json의 기본 채널과 같아야 한다. */
 export const REMINDER_CHANNEL_ID = "reminders";
 
 /**

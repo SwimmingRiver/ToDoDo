@@ -38,8 +38,7 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#0F6E56",
-          "defaultChannel": "reminders"
+          "color": "#0F6E56"
         }
       ],
       "@react-native-community/datetimepicker",

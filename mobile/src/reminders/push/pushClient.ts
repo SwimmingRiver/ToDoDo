@@ -28,13 +28,15 @@ const toPushPermission = (status: number): PushPermission => {
 };
 
 // 안드로이드는 expo-notifications로 읽고 묻는다: RNFirebase의 안드로이드 requestPermission은 묻지 않고
-// 허용(1)을 돌려주고, hasPermission은 안 물어본 상태를 거절로 본다(안드로이드 13의 POST_NOTIFICATIONS).
-const fromExpoStatus = (status: string): PushPermission =>
-  status === "granted" ? "granted" : status === "undetermined" ? "undetermined" : "denied";
+// 허용(1)을 돌려준다(안드로이드 13의 POST_NOTIFICATIONS를 묻지 않는다).
+// expo도 13+에서 아직 묻지 않은 상태를 status "denied"로 준다(알림이 꺼져 있으면 denied) — 다시 물을 수 있으면
+// "아직 안 물어봄"으로 봐서 앱 안 안내·켜기 버튼이 시스템 창을 띄우게 한다. 두 번 거절하면 canAskAgain이 false다.
+const fromExpoPermission = ({ status, canAskAgain }: { status: string; canAskAgain: boolean }): PushPermission =>
+  status === "granted" ? "granted" : canAskAgain ? "undetermined" : "denied";
 
 export const getPushPermission = async (): Promise<PushPermission> =>
   Platform.OS === "android"
-    ? fromExpoStatus((await Notifications.getPermissionsAsync()).status)
+    ? fromExpoPermission(await Notifications.getPermissionsAsync())
     : toPushPermission(await hasPermission(getMessaging()));
 
 /**
@@ -196,7 +198,7 @@ export const cancelQueuedPushSync = (uid: string): void => {
 
 const requestAndroidPermission = async (): Promise<PushPermission> => {
   await ensureReminderChannel();
-  return fromExpoStatus((await Notifications.requestPermissionsAsync()).status);
+  return fromExpoPermission(await Notifications.requestPermissionsAsync());
 };
 
 export const enablePushOnThisDevice = async (uid: string): Promise<PushPermission> => {
