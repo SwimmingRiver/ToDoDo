@@ -12,6 +12,10 @@ const makeEnv = (): Env => ({
   GOOGLE_CLIENT_ID: "client-id",
   GOOGLE_CLIENT_SECRET: "client-secret",
   CLIENT_APP_URL: "https://app.example.com",
+  APPLE_SERVICES_ID: "com.example.web",
+  APPLE_TEAM_ID: "TEAM123",
+  APPLE_SIGNIN_KEY_ID: "KEY123",
+  APPLE_SIGNIN_PRIVATE_KEY: "unused",
 });
 
 describe("fetch", () => {
@@ -29,6 +33,22 @@ describe("fetch", () => {
     const response = await worker.fetch(request, makeEnv());
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toMatch(/^tododo:\/\/apple\?/);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
+
+  it("/apple/revoke는 POST만 받는다 — GET은 404", async () => {
+    const response = await worker.fetch(new Request("https://proxy.example.com/apple/revoke"), makeEnv());
+    expect(response.status).toBe(404);
+  });
+
+  it("/apple/revoke POST는 핸들러로 가고 CORS 헤더를 붙이지 않는다(인증 없으면 401)", async () => {
+    const request = new Request("https://proxy.example.com/apple/revoke", {
+      method: "POST",
+      headers: { Origin: "https://app.example.com" },
+      body: JSON.stringify({ code: "c" }),
+    });
+    const response = await worker.fetch(request, makeEnv());
+    expect(response.status).toBe(401);
     expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 
