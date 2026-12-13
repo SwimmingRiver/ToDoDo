@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import {
@@ -15,6 +15,17 @@ import {
 import type { ReleasePending } from "../push/releasePending";
 
 const PENDING_KEY = "tododo:pushReleasePending";
+
+// 안드로이드 권한·채널은 expo-notifications로 다룬다(RNFirebase 안드로이드 requestPermission은 묻지 않고 허용을 돌려준다).
+const mockGetPermissions = jest.fn<() => Promise<{ status: string }>>();
+const mockRequestPermissions = jest.fn<() => Promise<{ status: string }>>();
+const mockSetChannel = jest.fn<(id: string, channel: unknown) => Promise<unknown>>();
+jest.mock("expo-notifications", () => ({
+  AndroidImportance: { HIGH: 4 },
+  getPermissionsAsync: () => mockGetPermissions(),
+  requestPermissionsAsync: () => mockRequestPermissions(),
+  setNotificationChannelAsync: (id: string, channel: unknown) => mockSetChannel(id, channel),
+}));
 
 // 메모리 저장소처럼 동작하는 목
 const store = new Map<string, string>();
@@ -605,6 +616,54 @@ describe("pushClient", () => {
       await expect(disablePushOnThisDevice("u1")).rejects.toThrow("no token");
 
       expect(messaging.deleteToken).toHaveBeenCalled();
+    });
+  });
+
+  describe("안드로이드", () => {
+    let restore: { restore: () => void };
+    beforeEach(() => {
+      restore = jest.replaceProperty(Platform, "OS", "android");
+      mockGetPermissions.mockReset().mockResolvedValue({ status: "granted" });
+      mockRequestPermissions.mockReset().mockResolvedValue({ status: "granted" });
+      mockSetChannel.mockReset().mockResolvedValue(null);
+    });
+    afterEach(() => restore.restore());
+
+    it.each([
+      ["granted", "granted"],
+      ["undetermined", "undetermined"],
+      ["denied", "denied"],
+    ])("안드로이드 권한 %s → %s", async (status, expected) => {
+      mockGetPermissions.mockResolvedValue({ status });
+      expect(await getPushPermission()).toBe(expected);
+      expect(messaging.hasPermission).not.toHaveBeenCalled();
+    });
+
+    it("안드로이드 권한 요청은 reminders 채널을 먼저 만들고 expo-notifications로 묻는다", async () => {
+      expect(await enablePushOnThisDevice("u1")).toBe("granted");
+      expect(mockSetChannel).toHaveBeenCalledWith("reminders", expect.objectContaining({ name: "마감 알림", importance: 4 }));
+      expect(mockSetChannel.mock.invocationCallOrder[0]).toBeLessThan(mockRequestPermissions.mock.invocationCallOrder[0]);
+      expect(messaging.requestPermission).not.toHaveBeenCalled();
+      expect(mockRegister).toHaveBeenCalledWith("new-token", "android");
+    });
+
+    it("안드로이드 동기화는 등록 전에 채널을 만든다(12 이하는 설치 시 허용)", async () => {
+      await syncPushToken("u1");
+      expect(mockSetChannel).toHaveBeenCalledWith("reminders", expect.anything());
+      expect(mockSetChannel.mock.invocationCallOrder[0]).toBeLessThan(mockRegister.mock.invocationCallOrder[0]);
+      expect(mockRegister).toHaveBeenCalledWith("new-token", "android");
+    });
+
+    it("안드로이드 denied면 등록하지 않는다", async () => {
+      mockGetPermissions.mockResolvedValue({ status: "denied" });
+      await syncPushToken("u1");
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it("안드로이드 채널 생성이 실패하면 syncPushToken이 던지고 등록하지 않는다", async () => {
+      mockSetChannel.mockRejectedValue(new Error("channel"));
+      await expect(syncPushToken("u1")).rejects.toThrow("channel");
+      expect(mockRegister).not.toHaveBeenCalled();
     });
   });
 });

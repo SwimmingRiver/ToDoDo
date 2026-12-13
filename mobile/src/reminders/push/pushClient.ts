@@ -7,7 +7,9 @@ import {
   hasPermission,
   requestPermission,
 } from "@react-native-firebase/messaging";
+import * as Notifications from "expo-notifications";
 import { registerPushToken, unregisterPushToken } from "../api/reminderProxyApi";
+import { ensureReminderChannel } from "./notificationChannel";
 import { clearReleasePending, loadReleasePending, saveReleasePending, type ReleasePending } from "./releasePending";
 
 export type PushPermission = "granted" | "denied" | "undetermined";
@@ -25,8 +27,15 @@ const toPushPermission = (status: number): PushPermission => {
   }
 };
 
+// 안드로이드는 expo-notifications로 읽고 묻는다: RNFirebase의 안드로이드 requestPermission은 묻지 않고
+// 허용(1)을 돌려주고, hasPermission은 안 물어본 상태를 거절로 본다(안드로이드 13의 POST_NOTIFICATIONS).
+const fromExpoStatus = (status: string): PushPermission =>
+  status === "granted" ? "granted" : status === "undetermined" ? "undetermined" : "denied";
+
 export const getPushPermission = async (): Promise<PushPermission> =>
-  toPushPermission(await hasPermission(getMessaging()));
+  Platform.OS === "android"
+    ? fromExpoStatus((await Notifications.getPermissionsAsync()).status)
+    : toPushPermission(await hasPermission(getMessaging()));
 
 /**
  * 권한 변경 알림(같은 세션 안 상태 갱신용). 권한을 요청한 쪽(enablePushOnThisDevice)이 직접 알린다.
@@ -84,6 +93,7 @@ const syncPushTokenRaw = async (uid: string): Promise<void> => {
   const pending = await loadReleasePending();
   if (pending) await resolveReleasePending(pending, uid);
   if ((await getPushPermission()) !== "granted") return;
+  await ensureReminderChannel();
   const token = await getToken(getMessaging());
   await registerPushToken(token, Platform.OS);
 };
@@ -184,8 +194,14 @@ export const cancelQueuedPushSync = (uid: string): void => {
   dropQueuedSync();
 };
 
+const requestAndroidPermission = async (): Promise<PushPermission> => {
+  await ensureReminderChannel();
+  return fromExpoStatus((await Notifications.requestPermissionsAsync()).status);
+};
+
 export const enablePushOnThisDevice = async (uid: string): Promise<PushPermission> => {
-  const permission = toPushPermission(await requestPermission(getMessaging()));
+  const permission =
+    Platform.OS === "android" ? await requestAndroidPermission() : toPushPermission(await requestPermission(getMessaging()));
   notifyPushPermissionChanged();
   if (permission === "granted") await syncPushToken(uid);
   return permission;
