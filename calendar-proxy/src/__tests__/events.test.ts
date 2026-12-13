@@ -20,6 +20,10 @@ const makeEnv = (): Env => ({
   GOOGLE_CLIENT_ID: "client-id",
   GOOGLE_CLIENT_SECRET: "client-secret",
   CLIENT_APP_URL: "https://app.example.com",
+  APPLE_SERVICES_ID: "com.example.web",
+  APPLE_TEAM_ID: "TEAM123",
+  APPLE_SIGNIN_KEY_ID: "KEY123",
+  APPLE_SIGNIN_PRIVATE_KEY: "unused",
 });
 
 const makeRequest = () =>
