@@ -233,13 +233,13 @@ describe("RootNavigator 푸시 알림 플랫폼", () => {
     expect(hooks.useNotificationNavigation).toHaveBeenCalled();
   });
 
-  it("Android에서는 messaging을 부르는 훅을 켜지 않고, 예약 갱신 신호·기록 갱신만 둔다", async () => {
+  it("Android에서도 기기 푸시 훅(토큰 동기화·포그라운드 수신·알림 탭 이동)을 켠다", async () => {
     const restore = jest.replaceProperty(Platform, "OS", "android");
     try {
       const hooks = await renderSignedIn();
-      expect(hooks.usePushTokenSync).not.toHaveBeenCalled();
-      expect(hooks.useForegroundReminders).not.toHaveBeenCalled();
-      expect(hooks.useNotificationNavigation).not.toHaveBeenCalled();
+      expect(hooks.usePushTokenSync).toHaveBeenCalled();
+      expect(hooks.useForegroundReminders).toHaveBeenCalled();
+      expect(hooks.useNotificationNavigation).toHaveBeenCalled();
       // 다른 기기(웹·iPhone)의 예약은 이 기기의 할 일 변경으로도 갱신돼야 한다.
       expect(hooks.useReminderRefresh).toHaveBeenCalled();
       expect(hooks.useRefreshHistoryOnForeground).toHaveBeenCalled();

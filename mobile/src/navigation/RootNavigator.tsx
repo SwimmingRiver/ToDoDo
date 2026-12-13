@@ -5,7 +5,7 @@ import {
   type NativeStackNavigationOptions,
 } from "@react-navigation/native-stack";
 import { useEffect } from "react";
-import { ActivityIndicator, Platform, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { Sun, ListTodo, CalendarDays, ChartColumn } from "lucide-react-native";
 import { useAuthState } from "../auth/useAuthState";
 import { LoginScreen } from "../screens/LoginScreen";
@@ -155,8 +155,8 @@ const ReminderSync = () => {
   return null;
 };
 
-// 이 기기의 푸시: 토큰 동기화, 포그라운드 배너, 알림 탭 이동. iOS 전용이다 — Android는 googleServicesFile이
-// 없어 messaging이 구성되지 않고, Worker도 platform "android" 등록을 거절한다.
+// 이 기기의 푸시: 토큰 동기화, 포그라운드 배너, 알림 탭 이동. iOS·안드로이드 공통(안드로이드 권한은 pushClient가
+// expo-notifications로 다룬다, 설계 2026-12-13-android-push).
 const DevicePushSync = () => {
   usePushTokenSync();
   useForegroundReminders();
@@ -206,7 +206,7 @@ export const RootNavigator = () => {
             <EntitlementSync />
             <CalendarSync />
             <ReminderSync />
-            {Platform.OS === "ios" && <DevicePushSync />}
+            <DevicePushSync />
             <PendingPurchaseResume />
             <MainTabs />
           </ReminderPromptProvider>

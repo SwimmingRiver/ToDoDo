@@ -129,15 +129,17 @@ describe("NotificationsScreen", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("Android에서는 messaging 권한을 읽지 않고 푸시 상태 카드 없이 기록만 보여 준다", async () => {
+  it("Android에서도 권한을 읽어 푸시 상태를 보여 주고, 거절이면 '설정 열기' 버튼을 낸다", async () => {
     const restore = jest.replaceProperty(Platform, "OS", "android");
     try {
-      mockHistory = { items: [item("a", NOW - 5 * 60_000)], lastSeenAt: NOW };
+      mockGetPermission.mockResolvedValue("denied");
+      const spy = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
       await renderScreen();
-      expect(mockGetPermission).not.toHaveBeenCalled();
-      expect(mockSubscribePermission).not.toHaveBeenCalled();
-      expect(screen.queryByText("푸시 알림")).toBeNull();
-      expect(screen.getByText("제목-a")).toBeTruthy();
+      expect(mockGetPermission).toHaveBeenCalled();
+      expect(screen.getByText("푸시 알림")).toBeTruthy();
+      expect(screen.queryByText("iOS 설정 열기")).toBeNull();
+      await fireEvent.press(screen.getByText("설정 열기"));
+      expect(spy).toHaveBeenCalled();
     } finally {
       restore.restore();
     }

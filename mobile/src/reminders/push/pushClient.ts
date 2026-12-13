@@ -7,7 +7,10 @@ import {
   hasPermission,
   requestPermission,
 } from "@react-native-firebase/messaging";
+import * as Notifications from "expo-notifications";
 import { registerPushToken, unregisterPushToken } from "../api/reminderProxyApi";
+import { reportError } from "../../shared/lib/sentry";
+import { ensureReminderChannel } from "./notificationChannel";
 import { clearReleasePending, loadReleasePending, saveReleasePending, type ReleasePending } from "./releasePending";
 
 export type PushPermission = "granted" | "denied" | "undetermined";
@@ -25,8 +28,25 @@ const toPushPermission = (status: number): PushPermission => {
   }
 };
 
+// 안드로이드는 expo-notifications로 읽고 묻는다: RNFirebase의 안드로이드 requestPermission은 묻지 않고
+// 허용(1)을 돌려준다(안드로이드 13의 POST_NOTIFICATIONS를 묻지 않는다).
+// expo도 13+에서 아직 묻지 않은 상태를 status "denied"로 준다(알림이 꺼져 있으면 denied) — 다시 물을 수 있으면
+// "아직 안 물어봄"으로 봐서 앱 안 안내·켜기 버튼이 시스템 창을 띄우게 한다. 두 번 거절하면 canAskAgain이 false다.
+// granted(런타임 권한)는 있는데 status가 denied면 앱 알림을 설정에서 끈 것이다 — 다시 요청해도 창이 뜨지 않으니 denied.
+const fromExpoPermission = ({
+  status,
+  canAskAgain,
+  granted,
+}: {
+  status: string;
+  canAskAgain: boolean;
+  granted: boolean;
+}): PushPermission => (status === "granted" ? "granted" : canAskAgain && !granted ? "undetermined" : "denied");
+
 export const getPushPermission = async (): Promise<PushPermission> =>
-  toPushPermission(await hasPermission(getMessaging()));
+  Platform.OS === "android"
+    ? fromExpoPermission(await Notifications.getPermissionsAsync())
+    : toPushPermission(await hasPermission(getMessaging()));
 
 /**
  * 권한 변경 알림(같은 세션 안 상태 갱신용). 권한을 요청한 쪽(enablePushOnThisDevice)이 직접 알린다.
@@ -84,6 +104,7 @@ const syncPushTokenRaw = async (uid: string): Promise<void> => {
   const pending = await loadReleasePending();
   if (pending) await resolveReleasePending(pending, uid);
   if ((await getPushPermission()) !== "granted") return;
+  await ensureReminderChannelOrReport();
   const token = await getToken(getMessaging());
   await registerPushToken(token, Platform.OS);
 };
@@ -184,8 +205,23 @@ export const cancelQueuedPushSync = (uid: string): void => {
   dropQueuedSync();
 };
 
+// 채널이 없으면 FCM이 기본(기타) 채널로 띄울 뿐이라, 채널 실패로 등록·권한 요청까지 막지 않는다.
+const ensureReminderChannelOrReport = async (): Promise<void> => {
+  try {
+    await ensureReminderChannel();
+  } catch (error) {
+    reportError(error, "reminder");
+  }
+};
+
+const requestAndroidPermission = async (): Promise<PushPermission> => {
+  await ensureReminderChannelOrReport();
+  return fromExpoPermission(await Notifications.requestPermissionsAsync());
+};
+
 export const enablePushOnThisDevice = async (uid: string): Promise<PushPermission> => {
-  const permission = toPushPermission(await requestPermission(getMessaging()));
+  const permission =
+    Platform.OS === "android" ? await requestAndroidPermission() : toPushPermission(await requestPermission(getMessaging()));
   notifyPushPermissionChanged();
   if (permission === "granted") await syncPushToken(uid);
   return permission;
