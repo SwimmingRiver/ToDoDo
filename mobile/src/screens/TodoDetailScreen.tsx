@@ -393,7 +393,7 @@ export const TodoDetailScreen = () => {
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <View style={styles.badgeRow}>
             <Pressable
               testID="detail-status-badge"
@@ -438,6 +438,7 @@ export const TodoDetailScreen = () => {
             onChange={setReminderChoice}
             custom={customReminder}
             onCustomChange={setCustomReminder}
+            dueAt={isRecurring ? null : dueAt}
             defaultSetting={reminderDefault}
             disabled={!showReminder}
           />

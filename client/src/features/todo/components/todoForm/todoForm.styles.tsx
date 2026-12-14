@@ -130,7 +130,6 @@ const Select = styled.select`
   }
 `;
 
-/** 마감 알림 칸이 비활성일 때 이유를 알린다(앱 ReminderField와 같은 문구). */
 /** 직접 입력 한 줄: [숫자] [단위] 전 */
 const CustomReminderRow = styled.div`
   display: grid;
@@ -144,6 +143,7 @@ const CustomReminderSuffix = styled.span`
   color: ${colors.text.secondary};
 `;
 
+/** 마감 알림 칸이 비활성일 때 이유를 알린다(앱 ReminderField와 같은 문구). */
 const ReminderHint = styled.p`
   margin: -4px 0 0;
   font-size: 12px;

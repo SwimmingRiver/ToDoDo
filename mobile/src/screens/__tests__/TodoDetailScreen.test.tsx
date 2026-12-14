@@ -794,6 +794,18 @@ describe("TodoDetailScreen", () => {
       );
     });
 
+    it("hints that a reminder longer than the time left will not be sent", async () => {
+      const dueAt = new Date(Date.now() + 2 * 24 * 60 * 60_000).toISOString();
+      mockUseTodos.mockReturnValue({ data: [rootTodo({ dueAt, reminderOffsetMinutes: 4320 })] });
+
+      const { TodoDetailScreen } = await import("../TodoDetailScreen");
+      await render(<TodoDetailScreen />);
+      expect(screen.getByText("마감까지 남은 시간보다 길어서 이 알림은 가지 않아요")).toBeTruthy();
+
+      await fireEvent.changeText(screen.getByLabelText("알림 시점 숫자"), "1");
+      expect(screen.queryByText("마감까지 남은 시간보다 길어서 이 알림은 가지 않아요")).toBeNull();
+    });
+
     it("saves null without error when a custom value has no deadline", async () => {
       mockUseTodos.mockReturnValue({ data: [rootTodo({ reminderOffsetMinutes: 120 })] });
       mockUpdateTodoMutateAsync.mockResolvedValue(undefined);

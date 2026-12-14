@@ -8,6 +8,10 @@ import {
   DEFAULT_CUSTOM_REMINDER,
   offsetToCustom,
   resolveReminderChoice,
+  customToOffset,
+  parseReminderSetting,
+  isReminderAlreadyPassed,
+  REMINDER_PASSED_HINT,
   toReminderChoice,
   useReminderDefault,
   useReminderPrompt,
@@ -196,6 +200,20 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
   const reminderDisabled = !(dueAtWatch || (recurrenceValue && startAtWatch));
   const reminderWatch = watch("reminder");
   const reminderAmountField = register("reminderAmount");
+  const reminderAmountWatch = watch("reminderAmount");
+  const reminderUnitWatch = watch("reminderUnit");
+  // 반복은 회차마다 마감이 달라 판단하지 않는다. 직접 입력이 잘못된 값이면 오류는 저장 때 알린다.
+  const reminderPassed =
+    !reminderDisabled &&
+    !recurrenceValue &&
+    !!dueAtWatch &&
+    isReminderAlreadyPassed(
+      new Date(dueAtWatch).toISOString(),
+      reminderWatch === CUSTOM_REMINDER_CHOICE
+        ? customToOffset({ amount: reminderAmountWatch ?? "", unit: reminderUnitWatch ?? DEFAULT_CUSTOM_REMINDER.unit })
+        : parseReminderSetting(reminderWatch),
+      Date.now(),
+    );
 
   // 반복의 시작 앵커는 startAt이다. startAt이 지워지면(반복이 이미 켜진 상태) 반복
   // 체크박스를 강제 OFF하고 value를 리셋한다.
@@ -569,6 +587,7 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
               </CustomReminderRow>
             )}
             {reminderDisabled && <ReminderHint id="todo-reminder-hint">{REMINDER_DISABLED_HINT}</ReminderHint>}
+            {reminderPassed && <ReminderHint role="status">{REMINDER_PASSED_HINT}</ReminderHint>}
 
             {showRecurrenceSection && (
               <RecurrenceFields

@@ -160,7 +160,7 @@ export const TodoFormScreen = () => {
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <Text style={styles.label}>할 일</Text>
           <TextInput
             value={title}
@@ -203,6 +203,7 @@ export const TodoFormScreen = () => {
                 onChange={setReminderChoice}
                 custom={customReminder}
                 onCustomChange={setCustomReminder}
+                dueAt={isRecurring ? null : dueAt}
                 defaultSetting={reminderDefault}
                 disabled={!showReminder}
               />

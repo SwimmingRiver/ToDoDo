@@ -8,6 +8,9 @@ export {
   toReminderChoice,
   offsetToCustom,
   resolveReminderChoice,
+  customToOffset,
+  isReminderAlreadyPassed,
+  REMINDER_PASSED_HINT,
 } from "./utils/reminderChoice";
 export { formatTimeAgo } from "./utils/timeAgo";
 export { getPushPermission, isPushSupported } from "./push/pushSupport";

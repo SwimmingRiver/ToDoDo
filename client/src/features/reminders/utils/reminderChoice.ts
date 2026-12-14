@@ -7,4 +7,7 @@ export {
   parseReminderSetting,
   offsetToCustom,
   resolveReminderChoice,
+  customToOffset,
+  isReminderAlreadyPassed,
+  REMINDER_PASSED_HINT,
 } from "@tododo/core/dist/reminders/index.js";

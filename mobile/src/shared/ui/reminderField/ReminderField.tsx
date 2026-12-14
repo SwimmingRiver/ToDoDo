@@ -1,8 +1,12 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   CUSTOM_REMINDER_CHOICE,
+  REMINDER_PASSED_HINT,
   REMINDER_SETTING_OPTIONS,
   REMINDER_UNIT_OPTIONS,
+  customToOffset,
+  isReminderAlreadyPassed,
+  parseReminderSetting,
   reminderSettingLabel,
   type CustomReminderInput,
   type ReminderSetting,
@@ -63,6 +67,8 @@ interface ReminderFieldProps {
   onCustomChange: (next: CustomReminderInput) => void;
   /** 사용자 기본값. 첫 선택지 라벨에 보여 준다. */
   defaultSetting: ReminderSetting;
+  /** 고른 시점이 이미 지났는지 판단할 마감(ISO). 반복처럼 판단하지 않을 땐 null. */
+  dueAt?: string | null;
   /** 마감이 없어(반복도 아니어서) 알림을 걸 수 없을 때 true. 칸은 보이되 비활성으로 두고 이유를 알린다(웹과 동일). */
   disabled?: boolean;
 }
@@ -79,42 +85,57 @@ export const ReminderField = ({
   custom,
   onCustomChange,
   defaultSetting,
+  dueAt = null,
   disabled = false,
-}: ReminderFieldProps) => (
-  <View style={styles.field}>
-    <ReminderChips
-      options={[
-        { value: "default", label: `기본값(${reminderSettingLabel(defaultSetting)})` },
-        ...REMINDER_SETTING_OPTIONS,
-        { value: CUSTOM_REMINDER_CHOICE, label: "직접 입력" },
-      ]}
-      value={value}
-      onChange={onChange}
-      accessibilityPrefix="마감 알림"
-      disabled={disabled}
-    />
-    {!disabled && value === CUSTOM_REMINDER_CHOICE && (
-      <View style={styles.customRow}>
-        <TextInput
-          style={styles.customInput}
-          value={custom.amount}
-          // 숫자 외 글자(붙여넣기·외부 키보드 포함)는 칸에 남기지 않는다.
-          onChangeText={(amount) => onCustomChange({ ...custom, amount: amount.replace(/\D/g, "") })}
-          keyboardType="number-pad"
-          accessibilityLabel="알림 시점 숫자"
-        />
-        <ReminderChips
-          options={REMINDER_UNIT_OPTIONS}
-          value={custom.unit}
-          onChange={(unit) => onCustomChange({ ...custom, unit: unit as ReminderUnit })}
-          accessibilityPrefix="알림 시점 단위"
-        />
-        <Text style={styles.customSuffix}>전</Text>
-      </View>
-    )}
-    {disabled && <Text style={styles.hint}>{REMINDER_DISABLED_HINT}</Text>}
-  </View>
-);
+}: ReminderFieldProps) => {
+  const passed =
+    !disabled &&
+    isReminderAlreadyPassed(
+      dueAt,
+      value === CUSTOM_REMINDER_CHOICE ? customToOffset(custom) : parseReminderSetting(value),
+      Date.now(),
+    );
+  return (
+    <View style={styles.field}>
+      <ReminderChips
+        options={[
+          { value: "default", label: `기본값(${reminderSettingLabel(defaultSetting)})` },
+          ...REMINDER_SETTING_OPTIONS,
+          { value: CUSTOM_REMINDER_CHOICE, label: "직접 입력" },
+        ]}
+        value={value}
+        onChange={onChange}
+        accessibilityPrefix="마감 알림"
+        disabled={disabled}
+      />
+      {!disabled && value === CUSTOM_REMINDER_CHOICE && (
+        <View style={styles.customRow}>
+          <TextInput
+            style={styles.customInput}
+            value={custom.amount}
+            // 숫자 외 글자(붙여넣기·외부 키보드 포함)는 칸에 남기지 않는다.
+            onChangeText={(amount) => onCustomChange({ ...custom, amount: amount.replace(/\D/g, "") })}
+            keyboardType="number-pad"
+            accessibilityLabel="알림 시점 숫자"
+          />
+          <ReminderChips
+            options={REMINDER_UNIT_OPTIONS}
+            value={custom.unit}
+            onChange={(unit) => onCustomChange({ ...custom, unit: unit as ReminderUnit })}
+            accessibilityPrefix="알림 시점 단위"
+          />
+          <Text style={styles.customSuffix}>전</Text>
+        </View>
+      )}
+      {disabled && <Text style={styles.hint}>{REMINDER_DISABLED_HINT}</Text>}
+      {passed && (
+        <Text style={styles.hint} accessibilityLiveRegion="polite">
+          {REMINDER_PASSED_HINT}
+        </Text>
+      )}
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },

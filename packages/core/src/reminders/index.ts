@@ -123,6 +123,23 @@ export const resolveReminderChoice = (
   return value === null ? { ok: false, error: CUSTOM_REMINDER_ERROR } : { ok: true, value };
 };
 
+export const REMINDER_PASSED_HINT = "마감까지 남은 시간보다 길어서 이 알림은 가지 않아요";
+
+/**
+ * 마감은 아직인데 고른 시점이 이미 지나 알림이 가지 않는 경우(reminder-proxy가 지난 fireAt을 건너뛴다).
+ * 폼이 저장을 막지 않고 안내만 하는 데 쓴다. 기본값(null)·off·마감 없음·이미 지난 마감은 false.
+ */
+export const isReminderAlreadyPassed = (
+  dueAtIso: string | null,
+  setting: ReminderSetting | null,
+  now: number,
+): boolean => {
+  if (!dueAtIso || typeof setting !== "number") return false;
+  const due = Date.parse(dueAtIso);
+  if (Number.isNaN(due) || due <= now) return false;
+  return computeFireAt(dueAtIso, setting) <= now;
+};
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;

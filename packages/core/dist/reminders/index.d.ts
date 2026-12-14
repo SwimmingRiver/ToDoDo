@@ -56,6 +56,12 @@ export declare const resolveReminderChoice: (choice: string, custom: CustomRemin
     ok: false;
     error: string;
 };
+export declare const REMINDER_PASSED_HINT = "\uB9C8\uAC10\uAE4C\uC9C0 \uB0A8\uC740 \uC2DC\uAC04\uBCF4\uB2E4 \uAE38\uC5B4\uC11C \uC774 \uC54C\uB9BC\uC740 \uAC00\uC9C0 \uC54A\uC544\uC694";
+/**
+ * 마감은 아직인데 고른 시점이 이미 지나 알림이 가지 않는 경우(reminder-proxy가 지난 fireAt을 건너뛴다).
+ * 폼이 저장을 막지 않고 안내만 하는 데 쓴다. 기본값(null)·off·마감 없음·이미 지난 마감은 false.
+ */
+export declare const isReminderAlreadyPassed: (dueAtIso: string | null, setting: ReminderSetting | null, now: number) => boolean;
 /** 알림 기록용 상대 시각. 기록은 최대 7일이라 주·월 단위는 필요 없다. */
 export declare const formatTimeAgo: (sentAt: number, now: number) => string;
 export type ReminderFingerprintTodo = {

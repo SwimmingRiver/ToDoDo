@@ -509,6 +509,15 @@ describe("마감 알림 직접 입력", () => {
     expect(input.value).toBe("12");
   });
 
+  it("남은 시간보다 긴 직접 입력이면 알림이 가지 않는다고 안내한다", () => {
+    const now = Date.now();
+    renderForm({ todo: makeTodo({ dueAt: new Date(now + 2 * 24 * 60 * 60_000).toISOString(), reminderOffsetMinutes: 4320 }) });
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    expect(screen.getByText("마감까지 남은 시간보다 길어서 이 알림은 가지 않아요")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("알림 시점 숫자"), { target: { value: "1" } });
+    expect(screen.queryByText("마감까지 남은 시간보다 길어서 이 알림은 가지 않아요")).toBeNull();
+  });
+
   it("직접 입력을 비운 채 저장하면 오류를 띄우고 저장하지 않는다", async () => {
     const user = await openWithDue();
     await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");

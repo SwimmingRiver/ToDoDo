@@ -16,6 +16,7 @@ import {
   resolveReminderChoice,
   CUSTOM_REMINDER_ERROR,
   DEFAULT_CUSTOM_REMINDER,
+  isReminderAlreadyPassed,
 } from "..";
 
 describe("isReminderSetting", () => {
@@ -215,5 +216,22 @@ describe("직접 입력 범위", () => {
     expect(resolveReminderChoice("custom", { amount: "", unit: "hour" })).toEqual({ ok: false, error: CUSTOM_REMINDER_ERROR });
     expect(resolveReminderChoice("30", { amount: "junk", unit: "day" })).toEqual({ ok: true, value: 30 });
     expect(resolveReminderChoice("default", DEFAULT_CUSTOM_REMINDER)).toEqual({ ok: true, value: null });
+  });
+});
+
+describe("isReminderAlreadyPassed", () => {
+  const NOW = Date.UTC(2030, 0, 10, 12);
+  const inDays = (d: number) => new Date(NOW + d * 24 * 60 * 60_000).toISOString();
+  it("마감은 남았는데 알림 시각이 이미 지났으면 true", () => {
+    expect(isReminderAlreadyPassed(inDays(2), 4320, NOW)).toBe(true);
+  });
+  it("알림 시각이 아직 남았으면 false", () => {
+    expect(isReminderAlreadyPassed(inDays(2), 1440, NOW)).toBe(false);
+  });
+  it("마감이 이미 지났거나 없거나, 알림이 off·기본값이면 false", () => {
+    expect(isReminderAlreadyPassed(inDays(-1), 10, NOW)).toBe(false);
+    expect(isReminderAlreadyPassed(null, 4320, NOW)).toBe(false);
+    expect(isReminderAlreadyPassed(inDays(2), "off", NOW)).toBe(false);
+    expect(isReminderAlreadyPassed(inDays(2), null, NOW)).toBe(false);
   });
 });
