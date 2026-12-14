@@ -225,3 +225,10 @@ describe("buildReminderMessage", () => {
     expect(bodies.size).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("비프리셋 오프셋", () => {
+  it("시점 문구 대신 reminderBody로 대체한다", () => {
+    expect(buildReminderMessage({ situation: "none", days: null, offset: 120, seed: "t" })).toBe("2시간 후 마감이에요");
+    expect(buildReminderMessage({ situation: "notStarted", days: null, offset: 120, seed: "t" })).toMatch(/ 2시간 후 마감이에요$/);
+  });
+});

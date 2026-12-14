@@ -66,7 +66,8 @@ describe("runAlarm", () => {
 
   it("refreshPending이면 재계산하고 다음 알람은 가장 이른 fireAt", async () => {
     const next = await runAlarm(deps());
-    expect(firestore.queryUpcomingTodos).toHaveBeenCalledWith("u1", iso(0), iso(8 * 24 * 60 * MIN));
+    // 조회 범위 = 예약 창 7일 + 최대 직접 입력 오프셋 7일. 마감 10일 뒤·5일 전 알림(발송은 5일 뒤)도 지금 잡혀야 한다.
+    expect(firestore.queryUpcomingTodos).toHaveBeenCalledWith("u1", iso(0), iso(14 * 24 * 60 * MIN));
     expect(next).toBe(NOW + 30 * MIN);
     expect(store.getMeta("refreshPending")).toBe("0");
     expect(store.getMeta("windowEnd")).toBe(String(NOW + WINDOW_MS));

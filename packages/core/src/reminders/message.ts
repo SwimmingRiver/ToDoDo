@@ -5,7 +5,7 @@
  * reminder-proxy가 발송 직전에 쓰고, 웹·앱이 같은 규칙을 볼 수 있게 core에 둔다.
  * firebase를 import하지 않는다.
  */
-import { reminderBody, type ReminderOffsetMinutes } from "./index";
+import { isPresetOffset, reminderBody, type ReminderOffsetMinutes, type ReminderPresetOffset } from "./index";
 
 export type ReminderSituation = "almostDone" | "inProgressLong" | "inProgress" | "notStarted" | "none";
 
@@ -38,7 +38,7 @@ export const REMINDER_SITUATION_LINES: Record<Exclude<ReminderSituation, "none">
 };
 
 /** 시점 문구: 모든 후보에 남은 시간이 숫자로 들어간다. 알림 기록(벨 메뉴)은 담백한 reminderBody를 쓴다. */
-export const REMINDER_TIMING_LINES: Record<ReminderOffsetMinutes, readonly string[]> = {
+export const REMINDER_TIMING_LINES: Record<ReminderPresetOffset, readonly string[]> = {
   1440: ["마감은 내일 이 시간이에요. 아직 여유 있어요.", "내일 이 시간이 마감이에요. 오늘 조금만 해 둘까요?"],
   60: ["1시간 남았어요. 지금 시작하면 넉넉해요.", "마감까지 1시간이에요. 딱 좋은 때예요."],
   30: ["30분 남았어요! 저도 떨려요. 같이 끝내요.", "마감까지 30분이에요. 같이 끝내요."],
@@ -117,7 +117,8 @@ export const buildReminderMessage = (args: {
   seed: string;
 }): string => {
   const excluded = EXCLUDED_TIMING_LINES[args.situation] ?? [];
-  const timingLines = REMINDER_TIMING_LINES[args.offset].filter((line) => !excluded.includes(line));
+  // 직접 입력한 비프리셋 값은 도도 시점 문구가 없어 아래 reminderBody로 대체된다.
+  const timingLines = (isPresetOffset(args.offset) ? REMINDER_TIMING_LINES[args.offset] : []).filter((line) => !excluded.includes(line));
   const timing = pickReminderLine(timingLines, `${args.seed}:timing`) ?? reminderBody(args.offset);
   if (args.situation === "none") return timing;
   const line = pickReminderLine(REMINDER_SITUATION_LINES[args.situation], args.seed);

@@ -5,7 +5,7 @@
  * reminder-proxy가 발송 직전에 쓰고, 웹·앱이 같은 규칙을 볼 수 있게 core에 둔다.
  * firebase를 import하지 않는다.
  */
-import { reminderBody } from "./index";
+import { isPresetOffset, reminderBody } from "./index";
 export const ALMOST_DONE_MIN_CHILDREN = 2;
 export const ALMOST_DONE_RATIO = 0.7;
 export const LONG_TASK_DAYS = 7;
@@ -83,7 +83,8 @@ const hash = (seed) => {
 export const pickReminderLine = (lines, seed) => lines.length === 0 ? null : lines[hash(seed) % lines.length];
 export const buildReminderMessage = (args) => {
     const excluded = EXCLUDED_TIMING_LINES[args.situation] ?? [];
-    const timingLines = REMINDER_TIMING_LINES[args.offset].filter((line) => !excluded.includes(line));
+    // 직접 입력한 비프리셋 값은 도도 시점 문구가 없어 아래 reminderBody로 대체된다.
+    const timingLines = (isPresetOffset(args.offset) ? REMINDER_TIMING_LINES[args.offset] : []).filter((line) => !excluded.includes(line));
     const timing = pickReminderLine(timingLines, `${args.seed}:timing`) ?? reminderBody(args.offset);
     if (args.situation === "none")
         return timing;

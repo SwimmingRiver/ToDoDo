@@ -11,12 +11,18 @@ import {
   parseReminderSetting,
   formatTimeAgo,
   buildReminderFingerprint,
+  customToOffset,
+  offsetToCustom,
+  resolveReminderChoice,
+  CUSTOM_REMINDER_ERROR,
+  DEFAULT_CUSTOM_REMINDER,
+  isReminderAlreadyPassed,
 } from "..";
 
 describe("isReminderSetting", () => {
   it("허용 숫자와 off만 통과한다", () => {
     for (const v of [0, 10, 30, 60, 1440, "off"]) expect(isReminderSetting(v)).toBe(true);
-    for (const v of [5, -1, "30", null, undefined, "default", 30.5]) {
+    for (const v of [10081, -1, "30", null, undefined, "default", 30.5]) {
       expect(isReminderSetting(v)).toBe(false);
     }
   });
@@ -50,7 +56,8 @@ describe("resolveReminderOffset", () => {
   });
 
   it("할 일 값이 이상하면 기본값으로 취급한다", () => {
-    expect(resolveReminderOffset(7, 60)).toBe(60);
+    expect(resolveReminderOffset(20000, 60)).toBe(60);
+    expect(resolveReminderOffset(7, 60)).toBe(7);
   });
 });
 
@@ -99,7 +106,7 @@ describe("reminderChoice", () => {
   it("toReminderChoice: 없음/null/이상한 값은 default", () => {
     expect(toReminderChoice(undefined)).toBe("default");
     expect(toReminderChoice(null)).toBe("default");
-    expect(toReminderChoice(7)).toBe("default");
+    expect(toReminderChoice(20000)).toBe("default");
     expect(toReminderChoice("off")).toBe("off");
     expect(toReminderChoice(60)).toBe("60");
   });
@@ -108,7 +115,9 @@ describe("reminderChoice", () => {
     expect(parseReminderSetting("default")).toBeNull();
     expect(parseReminderSetting(undefined)).toBeNull();
     expect(parseReminderSetting("")).toBeNull();
-    expect(parseReminderSetting("7")).toBeNull();
+    expect(parseReminderSetting("10081")).toBeNull();
+    expect(parseReminderSetting("abc")).toBeNull();
+    expect(parseReminderSetting("120")).toBe(120);
     expect(parseReminderSetting("off")).toBe("off");
     expect(parseReminderSetting("0")).toBe(0);
     expect(parseReminderSetting("1440")).toBe(1440);
@@ -165,5 +174,64 @@ describe("buildReminderFingerprint", () => {
     const x = todo({ id: "a" });
     const y = todo({ id: "b" });
     expect(buildReminderFingerprint([x, y])).toBe(buildReminderFingerprint([y, x]));
+  });
+});
+
+describe("직접 입력 범위", () => {
+  it("isReminderSetting은 0~10080 정수와 off만 허용한다", () => {
+    expect(isReminderSetting(120)).toBe(true);
+    expect(isReminderSetting(10080)).toBe(true);
+    expect(isReminderSetting(10081)).toBe(false);
+    expect(isReminderSetting(1.5)).toBe(false);
+    expect(isReminderSetting(-1)).toBe(false);
+  });
+  it("customToOffset: trim·정수만, 분 환산 1~10080", () => {
+    expect(customToOffset({ amount: "2", unit: "hour" })).toBe(120);
+    expect(customToOffset({ amount: " 3 ", unit: "day" })).toBe(4320);
+    expect(customToOffset({ amount: "007", unit: "minute" })).toBe(7);
+    expect(customToOffset({ amount: "7", unit: "day" })).toBe(10080);
+    for (const amount of ["", "0", "1.5", "-3", "abc"]) expect(customToOffset({ amount, unit: "minute" })).toBeNull();
+    expect(customToOffset({ amount: "8", unit: "day" })).toBeNull();
+    expect(customToOffset({ amount: "169", unit: "hour" })).toBeNull();
+  });
+  it("offsetToCustom은 나눠떨어지는 가장 큰 단위를 쓴다", () => {
+    expect(offsetToCustom(2880)).toEqual({ amount: "2", unit: "day" });
+    expect(offsetToCustom(120)).toEqual({ amount: "2", unit: "hour" });
+    expect(offsetToCustom(90)).toEqual({ amount: "90", unit: "minute" });
+  });
+  it("toReminderChoice: 프리셋은 그대로, 비프리셋은 custom", () => {
+    expect(toReminderChoice(1440)).toBe("1440");
+    expect(toReminderChoice(2880)).toBe("custom");
+    expect(toReminderChoice(20000)).toBe("default");
+  });
+  it("라벨·본문: 프리셋은 기존 그대로, 비프리셋은 단위 문구", () => {
+    expect(reminderSettingLabel(1440)).toBe("하루 전");
+    expect(reminderBody(1440)).toBe("내일 이 시간에 마감이에요");
+    expect(reminderSettingLabel(120)).toBe("2시간 전");
+    expect(reminderBody(2880)).toBe("2일 후 마감이에요");
+    expect(reminderBody(90)).toBe("90분 후 마감이에요");
+  });
+  it("resolveReminderChoice", () => {
+    expect(resolveReminderChoice("custom", { amount: "2", unit: "hour" })).toEqual({ ok: true, value: 120 });
+    expect(resolveReminderChoice("custom", { amount: "", unit: "hour" })).toEqual({ ok: false, error: CUSTOM_REMINDER_ERROR });
+    expect(resolveReminderChoice("30", { amount: "junk", unit: "day" })).toEqual({ ok: true, value: 30 });
+    expect(resolveReminderChoice("default", DEFAULT_CUSTOM_REMINDER)).toEqual({ ok: true, value: null });
+  });
+});
+
+describe("isReminderAlreadyPassed", () => {
+  const NOW = Date.UTC(2030, 0, 10, 12);
+  const inDays = (d: number) => new Date(NOW + d * 24 * 60 * 60_000).toISOString();
+  it("마감은 남았는데 알림 시각이 이미 지났으면 true", () => {
+    expect(isReminderAlreadyPassed(inDays(2), 4320, NOW)).toBe(true);
+  });
+  it("알림 시각이 아직 남았으면 false", () => {
+    expect(isReminderAlreadyPassed(inDays(2), 1440, NOW)).toBe(false);
+  });
+  it("마감이 이미 지났거나 없거나, 알림이 off·기본값이면 false", () => {
+    expect(isReminderAlreadyPassed(inDays(-1), 10, NOW)).toBe(false);
+    expect(isReminderAlreadyPassed(null, 4320, NOW)).toBe(false);
+    expect(isReminderAlreadyPassed(inDays(2), "off", NOW)).toBe(false);
+    expect(isReminderAlreadyPassed(inDays(2), null, NOW)).toBe(false);
   });
 });

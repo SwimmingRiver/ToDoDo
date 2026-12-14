@@ -41,7 +41,7 @@ describe("useReminderDefault", () => {
     const { result } = renderHook(() => useReminderDefault(), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.data).toBe("off"));
 
-    getDocMock.mockResolvedValueOnce({ exists: () => true, data: () => ({ reminderDefaultOffsetMinutes: 7 }) });
+    getDocMock.mockResolvedValueOnce({ exists: () => true, data: () => ({ reminderDefaultOffsetMinutes: 20000 }) });
     const { result: r2 } = renderHook(() => useReminderDefault(), { wrapper: wrapper() });
     await waitFor(() => expect(r2.current.data).toBe(30));
   });
