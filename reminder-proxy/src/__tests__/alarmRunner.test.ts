@@ -4,7 +4,7 @@ import { TransientFcmError, type PushMessage, type SendResult } from "../fcm";
 import { WINDOW_MS, type ReminderTodo } from "../schedule";
 import { HISTORY_RETENTION_MS } from "../history";
 import { MemoryReminderStore } from "./memoryStore";
-import { REMINDER_SITUATION_LINES } from "@tododo/core/dist/reminders/index.js";
+import { REMINDER_SITUATION_LINES, REMINDER_TIMING_LINES } from "@tododo/core/dist/reminders/index.js";
 
 const NOW = Date.parse("2026-10-01T00:00:00.000Z");
 const MIN = 60_000;
@@ -126,7 +126,7 @@ describe("runAlarm", () => {
   describe("도도 상황 문구", () => {
     const sentBody = () => sendPush.mock.calls[0][0].body;
     const startsWithOneOf = (body: string, lines: readonly string[]) =>
-      lines.some((line) => body === `${line.replace("{days}", "10")} 30분 후 마감이에요`);
+      lines.some((line) => REMINDER_TIMING_LINES[30].some((t) => body === `${line.replace("{days}", "10")} ${t}`));
     const fire = async () => {
       await runAlarm(deps()); // 예약 생성
       now = NOW + 30 * MIN;
