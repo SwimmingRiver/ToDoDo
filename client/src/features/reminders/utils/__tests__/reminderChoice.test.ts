@@ -16,7 +16,7 @@ describe("reminderChoice", () => {
   it("toReminderChoice: 없음/null/이상한 값은 default", () => {
     expect(toReminderChoice(undefined)).toBe("default");
     expect(toReminderChoice(null)).toBe("default");
-    expect(toReminderChoice(7)).toBe("default");
+    expect(toReminderChoice(20000)).toBe("default");
     expect(toReminderChoice("off")).toBe("off");
     expect(toReminderChoice(60)).toBe("60");
   });
@@ -25,7 +25,7 @@ describe("reminderChoice", () => {
     expect(parseReminderSetting("default")).toBeNull();
     expect(parseReminderSetting(undefined)).toBeNull();
     expect(parseReminderSetting("")).toBeNull();
-    expect(parseReminderSetting("7")).toBeNull();
+    expect(parseReminderSetting("10081")).toBeNull();
     expect(parseReminderSetting("off")).toBe("off");
     expect(parseReminderSetting("0")).toBe(0);
     expect(parseReminderSetting("1440")).toBe(1440);

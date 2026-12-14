@@ -2,9 +2,15 @@
  * 마감 알림 공용 규칙. 웹 클라이언트, reminder-proxy Worker, (후속) 모바일이 함께 쓴다.
  * firebase를 import하지 않는다 — 클라이언트·Worker가 서브패스로 가져가도 번들이 가볍다.
  */
+/** 선택지로 보여 주는 프리셋. 도도 시점 문구도 이 값들에만 있다. */
 export declare const REMINDER_OFFSETS: readonly [0, 10, 30, 60, 1440];
-export type ReminderOffsetMinutes = (typeof REMINDER_OFFSETS)[number];
+export type ReminderPresetOffset = (typeof REMINDER_OFFSETS)[number];
+/** 마감 몇 분 전. 프리셋 외에 직접 입력한 0~MAX_REMINDER_OFFSET_MINUTES 정수도 된다. */
+export type ReminderOffsetMinutes = number;
 export type ReminderSetting = ReminderOffsetMinutes | "off";
+/** 직접 입력 상한 7일. reminder-proxy의 예약 창(7일)과 같다. */
+export declare const MAX_REMINDER_OFFSET_MINUTES = 10080;
+export declare const isPresetOffset: (value: number) => value is ReminderPresetOffset;
 export declare const DEFAULT_REMINDER_SETTING: ReminderSetting;
 export declare const isReminderSetting: (value: unknown) => value is ReminderSetting;
 /**
@@ -25,6 +31,31 @@ export declare const REMINDER_SETTING_OPTIONS: {
 export declare const toReminderChoice: (value: unknown) => string;
 /** select 값 → 저장할 값. "default"와 이상한 값은 null(= 사용자 기본값을 따름). */
 export declare const parseReminderSetting: (value: string | undefined) => ReminderSetting | null;
+export type ReminderUnit = "minute" | "hour" | "day";
+export declare const REMINDER_UNIT_OPTIONS: {
+    value: ReminderUnit;
+    label: string;
+}[];
+/** 할 일별 선택에서 "직접 입력"을 뜻하는 값. 실제 분은 CustomReminderInput에 있다. */
+export declare const CUSTOM_REMINDER_CHOICE = "custom";
+export declare const CUSTOM_REMINDER_ERROR = "\uC54C\uB9BC \uC2DC\uC810\uC740 1\uBD84 \uC804\uBD80\uD130 7\uC77C \uC804 \uC0AC\uC774\uB85C \uC785\uB825\uD574 \uC8FC\uC138\uC694";
+export interface CustomReminderInput {
+    amount: string;
+    unit: ReminderUnit;
+}
+export declare const DEFAULT_CUSTOM_REMINDER: CustomReminderInput;
+/** 직접 입력 → 분. 양의 정수만, 결과가 1~MAX가 아니면 null. */
+export declare const customToOffset: ({ amount, unit }: CustomReminderInput) => number | null;
+/** 분 → 직접 입력 칸 값. 나눠떨어지는 가장 큰 단위를 쓴다. */
+export declare const offsetToCustom: (minutes: number) => CustomReminderInput;
+/** 폼의 선택 + 직접 입력 → 저장할 값(null = 기본값) 또는 오류. 웹·앱이 함께 쓴다. */
+export declare const resolveReminderChoice: (choice: string, custom: CustomReminderInput) => {
+    ok: true;
+    value: ReminderSetting | null;
+} | {
+    ok: false;
+    error: string;
+};
 /** 알림 기록용 상대 시각. 기록은 최대 7일이라 주·월 단위는 필요 없다. */
 export declare const formatTimeAgo: (sentAt: number, now: number) => string;
 export type ReminderFingerprintTodo = {

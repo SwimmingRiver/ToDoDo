@@ -5,7 +5,7 @@
  * reminder-proxy가 발송 직전에 쓰고, 웹·앱이 같은 규칙을 볼 수 있게 core에 둔다.
  * firebase를 import하지 않는다.
  */
-import { type ReminderOffsetMinutes } from "./index";
+import { type ReminderOffsetMinutes, type ReminderPresetOffset } from "./index";
 export type ReminderSituation = "almostDone" | "inProgressLong" | "inProgress" | "notStarted" | "none";
 export interface ChildProgress {
     total: number;
@@ -27,7 +27,7 @@ export declare const LONG_TASK_DAYS = 7;
 /** 상황 문구: 상태만 인정하고 제안은 넣지 않는다(제안은 시점 문구에만 — 한 알림에 제안이 두 번 들어가지 않게). */
 export declare const REMINDER_SITUATION_LINES: Record<Exclude<ReminderSituation, "none">, readonly string[]>;
 /** 시점 문구: 모든 후보에 남은 시간이 숫자로 들어간다. 알림 기록(벨 메뉴)은 담백한 reminderBody를 쓴다. */
-export declare const REMINDER_TIMING_LINES: Record<ReminderOffsetMinutes, readonly string[]>;
+export declare const REMINDER_TIMING_LINES: Record<ReminderPresetOffset, readonly string[]>;
 export declare const classifyReminderSituation: (input: SituationInput) => {
     situation: ReminderSituation;
     days: number | null;
