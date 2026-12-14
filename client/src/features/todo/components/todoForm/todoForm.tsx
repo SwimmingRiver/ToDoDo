@@ -3,7 +3,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { colors } from "@/styles/colors";
 import {
   REMINDER_SETTING_OPTIONS,
+  REMINDER_UNIT_OPTIONS,
+  CUSTOM_REMINDER_CHOICE,
+  DEFAULT_CUSTOM_REMINDER,
+  offsetToCustom,
+  resolveReminderChoice,
+  customToOffset,
   parseReminderSetting,
+  isReminderAlreadyPassed,
+  REMINDER_PASSED_HINT,
   toReminderChoice,
   useReminderDefault,
   useReminderPrompt,
@@ -11,6 +19,8 @@ import {
 import {
   DEFAULT_REMINDER_SETTING,
   reminderSettingLabel,
+  type ReminderSetting,
+  type ReminderUnit,
 } from "@tododo/core/dist/reminders/index.js";
 
 import {
@@ -51,6 +61,8 @@ import {
   DetailContent,
   Select,
   ReminderHint,
+  CustomReminderRow,
+  CustomReminderSuffix,
 } from "./todoForm.styles";
 
 const REMINDER_DISABLED_HINT = "마감일시를 정하면 알림을 고를 수 있어요";
@@ -61,9 +73,18 @@ interface TodoFormData {
   priority?: "low" | "medium" | "high";
   startAt?: string;
   dueAt?: string;
-  /** select 값: "default" | "off" | "0" | "10" | ... — 저장 전 parseReminderSetting으로 바꾼다. */
+  /** select 값: "default" | "off" | "0" | "10" | ... | "custom" — 저장 전 resolveReminderChoice로 바꾼다. */
   reminder?: string;
+  /** reminder가 "custom"일 때의 직접 입력 칸. 문서에는 저장하지 않는다. */
+  reminderAmount?: string;
+  reminderUnit?: ReminderUnit;
 }
+
+/** 편집 시 직접 입력 칸 초기값: 저장된 값이 비프리셋이면 그 값을 단위로 풀어 채운다. */
+const initialCustomReminder = (value: unknown) =>
+  toReminderChoice(value) === CUSTOM_REMINDER_CHOICE && typeof value === "number"
+    ? offsetToCustom(value)
+    : DEFAULT_CUSTOM_REMINDER;
 
 interface TodoFormProps {
   todo?: Todo;
@@ -95,9 +116,13 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
           startAt: todo.startAt ? toDatetimeLocalValue(todo.startAt) : undefined,
           dueAt: todo.dueAt ? toDatetimeLocalValue(todo.dueAt) : undefined,
           reminder: toReminderChoice(todo.reminderOffsetMinutes),
+          reminderAmount: initialCustomReminder(todo.reminderOffsetMinutes).amount,
+          reminderUnit: initialCustomReminder(todo.reminderOffsetMinutes).unit,
         }
       : {
           reminder: "default",
+          reminderAmount: DEFAULT_CUSTOM_REMINDER.amount,
+          reminderUnit: DEFAULT_CUSTOM_REMINDER.unit,
           ...(initialStartDate && { startAt: `${initialStartDate}T00:00` }),
         },
   });
@@ -173,6 +198,22 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
   );
   // 마감이 없고 반복도 아니면 알림을 걸 수 없다. 숨기지 않고 비활성+이유 안내(앱과 같게).
   const reminderDisabled = !(dueAtWatch || (recurrenceValue && startAtWatch));
+  const reminderWatch = watch("reminder");
+  const reminderAmountField = register("reminderAmount");
+  const reminderAmountWatch = watch("reminderAmount");
+  const reminderUnitWatch = watch("reminderUnit");
+  // 반복은 회차마다 마감이 달라 판단하지 않는다. 직접 입력이 잘못된 값이면 오류는 저장 때 알린다.
+  const reminderPassed =
+    !reminderDisabled &&
+    !recurrenceValue &&
+    !!dueAtWatch &&
+    isReminderAlreadyPassed(
+      new Date(dueAtWatch).toISOString(),
+      reminderWatch === CUSTOM_REMINDER_CHOICE
+        ? customToOffset({ amount: reminderAmountWatch ?? "", unit: reminderUnitWatch ?? DEFAULT_CUSTOM_REMINDER.unit })
+        : parseReminderSetting(reminderWatch),
+      Date.now(),
+    );
 
   // 반복의 시작 앵커는 startAt이다. startAt이 지워지면(반복이 이미 켜진 상태) 반복
   // 체크박스를 강제 OFF하고 value를 리셋한다.
@@ -224,7 +265,7 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
 
     // reminder는 select용 문자열이라 문서에 그대로 저장하면 안 된다. 아래 경로들은
     // data 대신 fields를 전개하고 reminderOffsetMinutes를 따로 넣는다.
-    const { reminder, ...fields } = data;
+    const { reminder, reminderAmount, reminderUnit, ...fields } = data;
 
     // 새 시리즈에서는 만료일시를 숨기므로(값은 보존) 검증에서도 제외한다.
     const dateValidationError = getTodoDateValidationError(
@@ -260,7 +301,18 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
     // 반복이 켜져 있으면 각 회차에 마감(=시작 시각)이 있으므로 dueAt과 무관하게 저장한다.
     const isRecurring = showRecurrenceSection && recurrenceValue !== null;
     const startAtIso = data.startAt ? new Date(data.startAt).toISOString() : null;
-    const reminderOffsetMinutes = isRecurring || dueAtIso ? parseReminderSetting(reminder) : null;
+    let reminderOffsetMinutes: ReminderSetting | null = null;
+    if (isRecurring || dueAtIso) {
+      const resolved = resolveReminderChoice(reminder ?? "default", {
+        amount: reminderAmount ?? "",
+        unit: reminderUnit ?? DEFAULT_CUSTOM_REMINDER.unit,
+      });
+      if (!resolved.ok) {
+        toast.error("입력 확인", resolved.error);
+        return;
+      }
+      reminderOffsetMinutes = resolved.value;
+    }
     const offerTarget = isRecurring ? startAtIso : dueAtIso;
 
     if (todo) {
@@ -509,8 +561,33 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
                   {label}
                 </option>
               ))}
+              <option value={CUSTOM_REMINDER_CHOICE}>직접 입력</option>
             </Select>
+            {!reminderDisabled && reminderWatch === CUSTOM_REMINDER_CHOICE && (
+              <CustomReminderRow>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="알림 시점 숫자"
+                  {...reminderAmountField}
+                  onChange={(e) => {
+                    // 숫자 외 글자(붙여넣기 포함)는 칸에 남기지 않는다.
+                    e.target.value = e.target.value.replace(/\D/g, "");
+                    reminderAmountField.onChange(e);
+                  }}
+                />
+                <Select aria-label="알림 시점 단위" {...register("reminderUnit")}>
+                  {REMINDER_UNIT_OPTIONS.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+                <CustomReminderSuffix>전</CustomReminderSuffix>
+              </CustomReminderRow>
+            )}
             {reminderDisabled && <ReminderHint id="todo-reminder-hint">{REMINDER_DISABLED_HINT}</ReminderHint>}
+            {reminderPassed && <ReminderHint role="status">{REMINDER_PASSED_HINT}</ReminderHint>}
 
             {showRecurrenceSection && (
               <RecurrenceFields

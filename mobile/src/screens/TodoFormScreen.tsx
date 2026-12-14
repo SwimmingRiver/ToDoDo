@@ -4,7 +4,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { TodoListStackParamList } from "../navigation/types";
 import { getRecurrenceValidationError, toRecurrenceRule, type RecurrenceFormValue } from "@tododo/core";
-import { DEFAULT_REMINDER_SETTING, parseReminderSetting } from "@tododo/core/dist/reminders/index.js";
+import {
+  DEFAULT_CUSTOM_REMINDER,
+  DEFAULT_REMINDER_SETTING,
+  resolveReminderChoice,
+  type CustomReminderInput,
+  type ReminderSetting,
+} from "@tododo/core/dist/reminders/index.js";
 import { useCreateTodo } from "../hooks/useCreateTodo";
 import { useCreateRecurringTodo } from "../hooks/useCreateRecurringTodo";
 import { useTodos } from "../hooks/useTodos";
@@ -47,8 +53,9 @@ export const TodoFormScreen = () => {
   // isPending은 다음 렌더에서야 반영되므로, 같은 틱 안의 연속 탭은 ref로 막는다.
   const submitInFlightRef = useRef(false);
   const { data: todos } = useTodos();
-  // "default" | "off" | "0" | "10" | ... — 저장 직전 parseReminderSetting으로 바꾼다(웹 todoForm과 동일).
+  // "default" | "off" | "0" | "10" | ... | "custom" — 저장 직전 resolveReminderChoice로 바꾼다(웹 todoForm과 동일).
   const [reminderChoice, setReminderChoice] = useState("default");
+  const [customReminder, setCustomReminder] = useState<CustomReminderInput>(DEFAULT_CUSTOM_REMINDER);
   const { data: reminderDefault = DEFAULT_REMINDER_SETTING } = useReminderDefault();
   const { maybePrompt } = useReminderPrompt();
 
@@ -88,7 +95,16 @@ export const TodoFormScreen = () => {
     }
 
     // 선택 칩이 숨은 상태(마감 없음)로 저장하면 이전 선택과 무관하게 기본값(null)으로 저장한다.
-    const reminderOffsetMinutes = showReminder ? parseReminderSetting(reminderChoice) : null;
+    let reminderOffsetMinutes: ReminderSetting | null = null;
+    if (showReminder) {
+      const resolved = resolveReminderChoice(reminderChoice, customReminder);
+      if (!resolved.ok) {
+        setError(resolved.error);
+        setShowMore(true);
+        return;
+      }
+      reminderOffsetMinutes = resolved.value;
+    }
 
     submitInFlightRef.current = true;
     try {
@@ -144,7 +160,7 @@ export const TodoFormScreen = () => {
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <Text style={styles.label}>할 일</Text>
           <TextInput
             value={title}
@@ -185,6 +201,9 @@ export const TodoFormScreen = () => {
               <ReminderField
                 value={reminderChoice}
                 onChange={setReminderChoice}
+                custom={customReminder}
+                onCustomChange={setCustomReminder}
+                dueAt={isRecurring ? null : dueAt}
                 defaultSetting={reminderDefault}
                 disabled={!showReminder}
               />

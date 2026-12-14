@@ -4,7 +4,7 @@ import { TransientFcmError, type PushMessage, type SendResult } from "../fcm";
 import { WINDOW_MS, type ReminderTodo } from "../schedule";
 import { HISTORY_RETENTION_MS } from "../history";
 import { MemoryReminderStore } from "./memoryStore";
-import { REMINDER_SITUATION_LINES } from "@tododo/core/dist/reminders/index.js";
+import { REMINDER_SITUATION_LINES, REMINDER_TIMING_LINES } from "@tododo/core/dist/reminders/index.js";
 
 const NOW = Date.parse("2026-10-01T00:00:00.000Z");
 const MIN = 60_000;
@@ -66,7 +66,8 @@ describe("runAlarm", () => {
 
   it("refreshPending이면 재계산하고 다음 알람은 가장 이른 fireAt", async () => {
     const next = await runAlarm(deps());
-    expect(firestore.queryUpcomingTodos).toHaveBeenCalledWith("u1", iso(0), iso(8 * 24 * 60 * MIN));
+    // 조회 범위 = 예약 창 7일 + 최대 직접 입력 오프셋 7일. 마감 10일 뒤·5일 전 알림(발송은 5일 뒤)도 지금 잡혀야 한다.
+    expect(firestore.queryUpcomingTodos).toHaveBeenCalledWith("u1", iso(0), iso(14 * 24 * 60 * MIN));
     expect(next).toBe(NOW + 30 * MIN);
     expect(store.getMeta("refreshPending")).toBe("0");
     expect(store.getMeta("windowEnd")).toBe(String(NOW + WINDOW_MS));
@@ -126,7 +127,7 @@ describe("runAlarm", () => {
   describe("도도 상황 문구", () => {
     const sentBody = () => sendPush.mock.calls[0][0].body;
     const startsWithOneOf = (body: string, lines: readonly string[]) =>
-      lines.some((line) => body === `${line.replace("{days}", "10")} 30분 후 마감이에요`);
+      lines.some((line) => REMINDER_TIMING_LINES[30].some((t) => body === `${line.replace("{days}", "10")} ${t}`));
     const fire = async () => {
       await runAlarm(deps()); // 예약 생성
       now = NOW + 30 * MIN;

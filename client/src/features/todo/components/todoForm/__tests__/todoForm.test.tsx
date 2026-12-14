@@ -475,6 +475,100 @@ describe("마감 알림 선택", () => {
   });
 });
 
+describe("마감 알림 직접 입력", () => {
+  const openWithDue = async () => {
+    const user = setupUser();
+    renderForm();
+    await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "보고서");
+    await user.click(screen.getByRole("button", { name: "더보기" }));
+    fireEvent.change(document.querySelector('input[name="dueAt"]')!, { target: { value: "2026-10-01T18:00" } });
+    return user;
+  };
+
+  it("직접 입력에 2시간을 넣으면 reminderOffsetMinutes: 120으로 생성한다", async () => {
+    asSuccess(mockTodo.useCreateTodo.mutate);
+    const user = await openWithDue();
+    await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");
+    await user.type(screen.getByLabelText("알림 시점 숫자"), "2");
+    await user.selectOptions(screen.getByLabelText("알림 시점 단위"), "hour");
+    fireEvent.submit(document.getElementById("todo-form")!);
+
+    await vi.waitFor(() => expect(mockTodo.useCreateTodo.mutate).toHaveBeenCalled());
+    const payload = mockTodo.useCreateTodo.mutate.mock.calls[0][0];
+    expect(payload.reminderOffsetMinutes).toBe(120);
+    expect(payload).not.toHaveProperty("reminderAmount");
+    expect(payload).not.toHaveProperty("reminderUnit");
+  });
+
+  it("직접 입력 칸은 숫자 외 글자를 받지 않고 플레이스홀더가 없다", async () => {
+    const user = await openWithDue();
+    await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");
+    const input = screen.getByLabelText("알림 시점 숫자") as HTMLInputElement;
+    expect(input).not.toHaveAttribute("placeholder");
+    await user.type(input, "1a.2-e");
+    expect(input.value).toBe("12");
+  });
+
+  it("남은 시간보다 긴 직접 입력이면 알림이 가지 않는다고 안내한다", () => {
+    const now = Date.now();
+    renderForm({ todo: makeTodo({ dueAt: new Date(now + 2 * 24 * 60 * 60_000).toISOString(), reminderOffsetMinutes: 4320 }) });
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    expect(screen.getByText("마감까지 남은 시간보다 길어서 이 알림은 가지 않아요")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("알림 시점 숫자"), { target: { value: "1" } });
+    expect(screen.queryByText("마감까지 남은 시간보다 길어서 이 알림은 가지 않아요")).toBeNull();
+  });
+
+  it("직접 입력을 비운 채 저장하면 오류를 띄우고 저장하지 않는다", async () => {
+    const user = await openWithDue();
+    await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");
+    fireEvent.submit(document.getElementById("todo-form")!);
+
+    expect(await screen.findByText("알림 시점은 1분 전부터 7일 전 사이로 입력해 주세요")).toBeInTheDocument();
+    expect(mockTodo.useCreateTodo.mutate).not.toHaveBeenCalled();
+  });
+
+  it("저장된 2880은 직접 입력 2 / 일로 열린다", () => {
+    renderForm({ todo: makeTodo({ dueAt: "2026-10-01T09:00:00.000Z", reminderOffsetMinutes: 2880 }) });
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    expect((screen.getByLabelText("마감 알림") as HTMLSelectElement).value).toBe("custom");
+    expect((screen.getByLabelText("알림 시점 숫자") as HTMLInputElement).value).toBe("2");
+    expect((screen.getByLabelText("알림 시점 단위") as HTMLSelectElement).value).toBe("day");
+  });
+
+  it("직접 입력 값이 있는 할 일을 그대로 저장하면 값을 유지한다", async () => {
+    asSuccess(mockTodo.useUpdateTodo.mutate);
+    renderForm({ todo: makeTodo({ dueAt: "2026-10-01T09:00:00.000Z", reminderOffsetMinutes: 120 }) });
+    fireEvent.submit(document.getElementById("todo-form")!);
+
+    await vi.waitFor(() => expect(mockTodo.useUpdateTodo.mutate).toHaveBeenCalled());
+    expect(mockTodo.useUpdateTodo.mutate.mock.calls[0][0].reminderOffsetMinutes).toBe(120);
+  });
+
+  it("직접 입력을 비운 채 마감일을 지우면 오류 없이 null로 저장한다", async () => {
+    asSuccess(mockTodo.useUpdateTodo.mutate);
+    renderForm({ todo: makeTodo({ dueAt: "2026-10-01T09:00:00.000Z", reminderOffsetMinutes: 120 }) });
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    fireEvent.change(screen.getByLabelText("알림 시점 숫자"), { target: { value: "" } });
+    fireEvent.change(document.querySelector('input[name="dueAt"]')!, { target: { value: "" } });
+    fireEvent.submit(document.getElementById("todo-form")!);
+
+    await vi.waitFor(() => expect(mockTodo.useUpdateTodo.mutate).toHaveBeenCalled());
+    expect(mockTodo.useUpdateTodo.mutate.mock.calls[0][0].reminderOffsetMinutes).toBeNull();
+  });
+
+  it("직접 입력 후 프리셋으로 바꾸면 그 프리셋으로 저장한다", async () => {
+    asSuccess(mockTodo.useCreateTodo.mutate);
+    const user = await openWithDue();
+    await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");
+    await user.type(screen.getByLabelText("알림 시점 숫자"), "5");
+    await user.selectOptions(screen.getByLabelText("마감 알림"), "60");
+    fireEvent.submit(document.getElementById("todo-form")!);
+
+    await vi.waitFor(() => expect(mockTodo.useCreateTodo.mutate).toHaveBeenCalled());
+    expect(mockTodo.useCreateTodo.mutate.mock.calls[0][0].reminderOffsetMinutes).toBe(60);
+  });
+});
+
 describe("알림 안내창 트리거", () => {
   it("마감이 있는 할 일을 저장하면 offerReminders를 부른다", async () => {
     asSuccess(mockTodo.useCreateTodo.mutate);

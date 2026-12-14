@@ -494,6 +494,67 @@ describe("TodoFormScreen", () => {
       expect(mockMaybePrompt).not.toHaveBeenCalled();
     });
 
+    it("saves 120 for a custom 2-hour reminder", async () => {
+      mockMutateAsync.mockResolvedValue("id");
+      await renderWithTitle();
+      await fireEvent.press(screen.getByText("마감일시 설정"));
+      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      await fireEvent.changeText(screen.getByLabelText("알림 시점 숫자"), "2");
+      await fireEvent.press(screen.getByLabelText("알림 시점 단위 시간"));
+      await fireEvent.press(screen.getByText("추가"));
+
+      expect(mockMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ dueAt: DUE, reminderOffsetMinutes: 120 }),
+      );
+    });
+
+    it("keeps only digits in the custom input and has no placeholder", async () => {
+      await renderWithTitle();
+      await fireEvent.press(screen.getByText("마감일시 설정"));
+      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      const input = screen.getByLabelText("알림 시점 숫자");
+      expect(input.props.placeholder).toBeUndefined();
+      await fireEvent.changeText(input, "1a.2-e");
+      expect(screen.getByLabelText("알림 시점 숫자").props.value).toBe("12");
+    });
+
+    it("shows an error and does not create when custom input is empty", async () => {
+      await renderWithTitle();
+      await fireEvent.press(screen.getByText("마감일시 설정"));
+      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      await fireEvent.press(screen.getByText("추가"));
+
+      expect(screen.getByText("알림 시점은 1분 전부터 7일 전 사이로 입력해 주세요")).toBeTruthy();
+      expect(mockMutateAsync).not.toHaveBeenCalled();
+    });
+
+    it("saves the preset when switching back from custom", async () => {
+      mockMutateAsync.mockResolvedValue("id");
+      await renderWithTitle();
+      await fireEvent.press(screen.getByText("마감일시 설정"));
+      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      await fireEvent.changeText(screen.getByLabelText("알림 시점 숫자"), "5");
+      await fireEvent.press(screen.getByLabelText("마감 알림 1시간 전"));
+      await fireEvent.press(screen.getByText("추가"));
+
+      expect(mockMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ dueAt: DUE, reminderOffsetMinutes: 60 }),
+      );
+    });
+
+    it("saves null without error when custom is empty and the deadline is cleared", async () => {
+      mockMutateAsync.mockResolvedValue("id");
+      await renderWithTitle();
+      await fireEvent.press(screen.getByText("마감일시 설정"));
+      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      await fireEvent.press(screen.getByText("마감일시 해제"));
+      await fireEvent.press(screen.getByText("추가"));
+
+      expect(mockMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ dueAt: null, reminderOffsetMinutes: null }),
+      );
+    });
+
     it("recurring create passes reminderOffsetMinutes", async () => {
       mockCreateRecurring.mockResolvedValue([]);
       await renderWithTitle();

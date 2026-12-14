@@ -1,4 +1,5 @@
 import {
+  MAX_REMINDER_OFFSET_MINUTES,
   computeFireAt,
   resolveReminderOffset,
   type ReminderOffsetMinutes,
@@ -9,8 +10,11 @@ const DAY = 24 * 60 * MINUTE;
 
 /** 예약표에 담는 범위. 이보다 먼 알림은 창이 끝날 때(windowEnd 알람) 다시 계산한다. */
 export const WINDOW_MS = 7 * DAY;
-/** Firestore 조회 범위 = 창 + 최대 오프셋(하루 전). */
-export const QUERY_SPAN_MS = WINDOW_MS + DAY;
+/**
+ * Firestore 조회 범위 = 창 + 최대 오프셋(직접 입력 7일). 마감 기준으로 조회하므로, 창 안에서 울릴
+ * 알림을 모두 잡으려면 마감이 창 끝 + 최대 오프셋까지인 할 일을 읽어야 한다.
+ */
+export const QUERY_SPAN_MS = WINDOW_MS + MAX_REMINDER_OFFSET_MINUTES * MINUTE;
 /** 알람이 늦게 울렸을 때 마감 후 이 시간까지만 보낸다. 더 늦으면 소음이다. */
 export const LATE_GRACE_MS = 5 * MINUTE;
 
