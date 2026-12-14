@@ -1,5 +1,14 @@
 export { useReminderDefault, useSetReminderDefault } from "./hooks/useReminderSettings";
-export { REMINDER_SETTING_OPTIONS, parseReminderSetting, toReminderChoice } from "./utils/reminderChoice";
+export {
+  REMINDER_SETTING_OPTIONS,
+  REMINDER_UNIT_OPTIONS,
+  CUSTOM_REMINDER_CHOICE,
+  DEFAULT_CUSTOM_REMINDER,
+  parseReminderSetting,
+  toReminderChoice,
+  offsetToCustom,
+  resolveReminderChoice,
+} from "./utils/reminderChoice";
 export { formatTimeAgo } from "./utils/timeAgo";
 export { getPushPermission, isPushSupported } from "./push/pushSupport";
 export type { PushPermission } from "./push/pushSupport";
