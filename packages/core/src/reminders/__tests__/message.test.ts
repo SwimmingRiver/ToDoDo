@@ -170,6 +170,30 @@ describe("buildReminderMessage", () => {
     expect(new Set(bodies.filter((b) => b.startsWith(first))).size).toBe(2);
   });
 
+  it("\"지금 시작하면\" 시점 문구는 시작 전에만 붙는다", () => {
+    for (const situation of ["almostDone", "inProgress", "inProgressLong"] as const) {
+      for (let i = 0; i < 30; i++) {
+        const body = buildReminderMessage({ situation, days: 10, offset: 60, seed: `t${i}:1` });
+        expect(body).not.toContain("지금 시작하면");
+      }
+    }
+    const bodies = Array.from({ length: 30 }, (_, i) =>
+      buildReminderMessage({ situation: "notStarted", days: null, offset: 60, seed: `t${i}:1` }),
+    );
+    expect(bodies.some((b) => b.includes("지금 시작하면"))).toBe(true);
+  });
+
+  it("시작 전에는 \"마지막 체크\" 시점 문구를 붙이지 않는다", () => {
+    for (let i = 0; i < 30; i++) {
+      const body = buildReminderMessage({ situation: "notStarted", days: null, offset: 10, seed: `t${i}:1` });
+      expect(body).not.toContain("마지막 체크");
+    }
+    const bodies = Array.from({ length: 30 }, (_, i) =>
+      buildReminderMessage({ situation: "inProgress", days: null, offset: 10, seed: `t${i}:1` }),
+    );
+    expect(bodies.some((b) => b.includes("마지막 체크"))).toBe(true);
+  });
+
   it("모든 조합이 60자 이하다", () => {
     for (const lines of Object.values(REMINDER_SITUATION_LINES)) {
       for (const offset of REMINDER_OFFSETS) {
@@ -188,6 +212,8 @@ describe("buildReminderMessage", () => {
         const body = buildReminderMessage({ situation, days: 10, offset, seed: "t1:1" });
         expect(body).not.toContain("undefined");
         expect(body.length).toBeGreaterThan(Math.min(...REMINDER_TIMING_LINES[offset].map((l) => l.length)) + 1);
+        // 제외 규칙을 적용해도 시점 후보가 남아 도도 문구로 끝난다(reminderBody 대체로 떨어지지 않는다)
+        expect(REMINDER_TIMING_LINES[offset].some((t) => body.endsWith(` ${t}`))).toBe(true);
       }
     }
   });

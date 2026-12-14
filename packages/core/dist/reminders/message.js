@@ -24,6 +24,17 @@ export const REMINDER_TIMING_LINES = {
     10: ["10분 남았어요! 도도 날개가 떨려요.", "마감 10분 전이에요! 마지막 체크 가요."],
     0: ["지금 마감이에요! 저도 떨려요.", "마감 시간이에요. 못 끝냈으면 옮기는 것도 결정이에요."],
 };
+/**
+ * 상황과 어긋나는 시점 문구(2026-12-14 /code-review 지적, 사용자 확정 A안). 문구는 그대로 두고 그 상황에서만 뺀다.
+ * "지금 시작하면"은 이미 하고 있는 일에, "마지막 체크"는 시작도 안 한 일에 맞지 않는다.
+ * 빼도 시점마다 후보가 하나 이상 남는다(테스트로 고정).
+ */
+const EXCLUDED_TIMING_LINES = {
+    almostDone: ["1시간 남았어요. 지금 시작하면 넉넉해요."],
+    inProgress: ["1시간 남았어요. 지금 시작하면 넉넉해요."],
+    inProgressLong: ["1시간 남았어요. 지금 시작하면 넉넉해요."],
+    notStarted: ["마감 10분 전이에요! 마지막 체크 가요."],
+};
 const DAY_MS = 24 * 60 * 60000;
 /**
  * 시작(없거나 빈 값이면 생성)부터 알림 시각까지 지난 일수. 문구가 "N일 동안 함께한 일"이라
@@ -71,7 +82,9 @@ const hash = (seed) => {
 /** 후보 중 하나를 seed로 고른다. 후보가 없으면 null — 문구 한 줄 때문에 알림이 실패하면 안 된다. */
 export const pickReminderLine = (lines, seed) => lines.length === 0 ? null : lines[hash(seed) % lines.length];
 export const buildReminderMessage = (args) => {
-    const timing = pickReminderLine(REMINDER_TIMING_LINES[args.offset], `${args.seed}:timing`) ?? reminderBody(args.offset);
+    const excluded = EXCLUDED_TIMING_LINES[args.situation] ?? [];
+    const timingLines = REMINDER_TIMING_LINES[args.offset].filter((line) => !excluded.includes(line));
+    const timing = pickReminderLine(timingLines, `${args.seed}:timing`) ?? reminderBody(args.offset);
     if (args.situation === "none")
         return timing;
     const line = pickReminderLine(REMINDER_SITUATION_LINES[args.situation], args.seed);
