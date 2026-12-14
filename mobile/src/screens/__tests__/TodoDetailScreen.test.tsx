@@ -775,6 +775,41 @@ describe("TodoDetailScreen", () => {
       expect(screen.getByLabelText("마감 알림 기본값(30분 전)").props.accessibilityState.selected).toBe(false);
     });
 
+    it("prefills a stored 2880 as custom 2 days and keeps it on plain save", async () => {
+      mockUseTodos.mockReturnValue({ data: [rootTodo({ dueAt: DUE_AT, reminderOffsetMinutes: 2880 })] });
+      mockUpdateTodoMutateAsync.mockResolvedValue(undefined);
+
+      const { TodoDetailScreen } = await import("../TodoDetailScreen");
+      await render(<TodoDetailScreen />);
+
+      expect(screen.getByLabelText("마감 알림 직접 입력").props.accessibilityState.selected).toBe(true);
+      expect(screen.getByLabelText("알림 시점 숫자").props.value).toBe("2");
+      expect(screen.getByLabelText("알림 시점 단위 일").props.accessibilityState.selected).toBe(true);
+      await act(async () => {
+        fireEvent.press(screen.getByText("저장"));
+      });
+
+      expect(mockUpdateTodoMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ fields: expect.objectContaining({ reminderOffsetMinutes: 2880 }) }),
+      );
+    });
+
+    it("saves null without error when a custom value has no deadline", async () => {
+      mockUseTodos.mockReturnValue({ data: [rootTodo({ reminderOffsetMinutes: 120 })] });
+      mockUpdateTodoMutateAsync.mockResolvedValue(undefined);
+
+      const { TodoDetailScreen } = await import("../TodoDetailScreen");
+      await render(<TodoDetailScreen />);
+      expect(screen.queryByLabelText("알림 시점 숫자")).toBeNull();
+      await act(async () => {
+        fireEvent.press(screen.getByText("저장"));
+      });
+
+      expect(mockUpdateTodoMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ fields: expect.objectContaining({ reminderOffsetMinutes: null }) }),
+      );
+    });
+
     it("disables the reminder field with a hint without dueAt and recurrence", async () => {
       mockUseTodos.mockReturnValue({ data: [rootTodo({ reminderOffsetMinutes: 60 })] });
 

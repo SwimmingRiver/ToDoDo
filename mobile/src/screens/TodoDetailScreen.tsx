@@ -13,8 +13,13 @@ import {
 } from "@tododo/core";
 import {
   DEFAULT_REMINDER_SETTING,
-  parseReminderSetting,
+  CUSTOM_REMINDER_CHOICE,
+  DEFAULT_CUSTOM_REMINDER,
+  offsetToCustom,
+  resolveReminderChoice,
   toReminderChoice,
+  type CustomReminderInput,
+  type ReminderSetting,
 } from "@tododo/core/dist/reminders/index.js";
 import type { TodoListStackParamList } from "../navigation/types";
 import { useTodos } from "../hooks/useTodos";
@@ -63,6 +68,12 @@ const STATUS_LABEL: Record<Status, string> = {
   done: "완료",
 };
 
+/** 저장된 값이 비프리셋이면 직접 입력 칸을 그 값으로 채운다(웹 todoForm과 동일). */
+const initialCustomReminder = (value: unknown): CustomReminderInput =>
+  toReminderChoice(value) === CUSTOM_REMINDER_CHOICE && typeof value === "number"
+    ? offsetToCustom(value)
+    : DEFAULT_CUSTOM_REMINDER;
+
 export const TodoDetailScreen = () => {
   const route = useRoute<RouteProp<TodoListStackParamList, "TodoDetail">>();
   const { id } = route.params;
@@ -106,8 +117,11 @@ export const TodoDetailScreen = () => {
   const [recurrenceValue, setRecurrenceValue] = useState<RecurrenceFormValue | null>(
     toFormValue(todo?.recurrence),
   );
-  // "default" | "off" | "0" | "10" | ... — 저장 직전 parseReminderSetting으로 바꾼다(웹 todoForm과 동일).
+  // "default" | "off" | "0" | "10" | ... | "custom" — 저장 직전 resolveReminderChoice로 바꾼다(웹 todoForm과 동일).
   const [reminderChoice, setReminderChoice] = useState(toReminderChoice(todo?.reminderOffsetMinutes));
+  const [customReminder, setCustomReminder] = useState<CustomReminderInput>(
+    initialCustomReminder(todo?.reminderOffsetMinutes),
+  );
 
   // 시작일시가 지워지면 반복은 의미가 없으므로 끈다 (웹 todoDetail과 동일)
   useEffect(() => {
@@ -127,6 +141,7 @@ export const TodoDetailScreen = () => {
     setDueAt(todo.dueAt);
     setRecurrenceValue(toFormValue(todo.recurrence));
     setReminderChoice(toReminderChoice(todo.reminderOffsetMinutes));
+    setCustomReminder(initialCustomReminder(todo.reminderOffsetMinutes));
   }, [todo?.id]);
 
   if (!todo) {
@@ -190,7 +205,15 @@ export const TodoDetailScreen = () => {
     }
 
     // 선택 칩이 숨은 상태(마감 없음)로 저장하면 이전 값과 무관하게 기본값(null)으로 되돌린다.
-    const reminderOffsetMinutes = showReminder ? parseReminderSetting(reminderChoice) : null;
+    let reminderOffsetMinutes: ReminderSetting | null = null;
+    if (showReminder) {
+      const resolved = resolveReminderChoice(reminderChoice, customReminder);
+      if (!resolved.ok) {
+        setError(resolved.error);
+        return;
+      }
+      reminderOffsetMinutes = resolved.value;
+    }
 
     const updated = {
       ...todo,
@@ -413,6 +436,8 @@ export const TodoDetailScreen = () => {
           <ReminderField
             value={reminderChoice}
             onChange={setReminderChoice}
+            custom={customReminder}
+            onCustomChange={setCustomReminder}
             defaultSetting={reminderDefault}
             disabled={!showReminder}
           />
