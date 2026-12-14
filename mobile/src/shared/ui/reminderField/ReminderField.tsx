@@ -98,10 +98,9 @@ export const ReminderField = ({
         <TextInput
           style={styles.customInput}
           value={custom.amount}
-          onChangeText={(amount) => onCustomChange({ ...custom, amount })}
+          // 숫자 외 글자(붙여넣기·외부 키보드 포함)는 칸에 남기지 않는다.
+          onChangeText={(amount) => onCustomChange({ ...custom, amount: amount.replace(/\D/g, "") })}
           keyboardType="number-pad"
-          placeholder="숫자"
-          placeholderTextColor={colors.text.tertiary}
           accessibilityLabel="알림 시점 숫자"
         />
         <ReminderChips

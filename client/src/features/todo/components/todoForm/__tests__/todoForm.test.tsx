@@ -500,6 +500,15 @@ describe("마감 알림 직접 입력", () => {
     expect(payload).not.toHaveProperty("reminderUnit");
   });
 
+  it("직접 입력 칸은 숫자 외 글자를 받지 않고 플레이스홀더가 없다", async () => {
+    const user = await openWithDue();
+    await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");
+    const input = screen.getByLabelText("알림 시점 숫자") as HTMLInputElement;
+    expect(input).not.toHaveAttribute("placeholder");
+    await user.type(input, "1a.2-e");
+    expect(input.value).toBe("12");
+  });
+
   it("직접 입력을 비운 채 저장하면 오류를 띄우고 저장하지 않는다", async () => {
     const user = await openWithDue();
     await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");

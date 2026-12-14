@@ -508,6 +508,16 @@ describe("TodoFormScreen", () => {
       );
     });
 
+    it("keeps only digits in the custom input and has no placeholder", async () => {
+      await renderWithTitle();
+      await fireEvent.press(screen.getByText("마감일시 설정"));
+      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      const input = screen.getByLabelText("알림 시점 숫자");
+      expect(input.props.placeholder).toBeUndefined();
+      await fireEvent.changeText(input, "1a.2-e");
+      expect(screen.getByLabelText("알림 시점 숫자").props.value).toBe("12");
+    });
+
     it("shows an error and does not create when custom input is empty", async () => {
       await renderWithTitle();
       await fireEvent.press(screen.getByText("마감일시 설정"));

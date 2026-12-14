@@ -195,6 +195,7 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
   // 마감이 없고 반복도 아니면 알림을 걸 수 없다. 숨기지 않고 비활성+이유 안내(앱과 같게).
   const reminderDisabled = !(dueAtWatch || (recurrenceValue && startAtWatch));
   const reminderWatch = watch("reminder");
+  const reminderAmountField = register("reminderAmount");
 
   // 반복의 시작 앵커는 startAt이다. startAt이 지워지면(반복이 이미 켜진 상태) 반복
   // 체크박스를 강제 OFF하고 value를 리셋한다.
@@ -550,8 +551,12 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
                   type="text"
                   inputMode="numeric"
                   aria-label="알림 시점 숫자"
-                  placeholder="숫자"
-                  {...register("reminderAmount")}
+                  {...reminderAmountField}
+                  onChange={(e) => {
+                    // 숫자 외 글자(붙여넣기 포함)는 칸에 남기지 않는다.
+                    e.target.value = e.target.value.replace(/\D/g, "");
+                    reminderAmountField.onChange(e);
+                  }}
                 />
                 <Select aria-label="알림 시점 단위" {...register("reminderUnit")}>
                   {REMINDER_UNIT_OPTIONS.map(({ value, label }) => (
