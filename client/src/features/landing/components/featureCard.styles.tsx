@@ -2,30 +2,16 @@ import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
 import { radius } from "@/styles/radius";
 
+// 카드·아이콘 타일 없이 여백만으로 항목을 나눈다(클릭되는 객체가 아니므로 테두리·hover도 두지 않는다).
 const Card = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 24px;
-  border: 1px solid ${colors.border.tertiary};
-  border-radius: ${radius.md};
-  background-color: ${colors.background.primary};
-  transition: box-shadow 0.2s ease;
-
-  &:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  }
+  gap: 6px;
 `;
 
-const IconWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 4px;
-  border-radius: ${radius.md};
-  background-color: ${colors.brand.tint};
+const IconWrapper = styled.span`
+  display: inline-flex;
+  flex-shrink: 0;
   color: ${colors.brand.strong};
 `;
 
@@ -43,8 +29,10 @@ const CardTitle = styled.h3`
   color: ${colors.text.primary};
 `;
 
+// 아이콘(18px) + 간격(8px)만큼 들여 제목 글자와 왼쪽 줄을 맞춘다.
 const CardDescription = styled.p`
   margin: 0;
+  padding-left: 26px;
   font-size: 14px;
   font-weight: 400;
   color: ${colors.text.secondary};
