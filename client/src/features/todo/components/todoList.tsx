@@ -25,7 +25,7 @@ import {
   ProjectListToolbar,
   ProjectCountText,
 } from "./todoList.styles";
-import { Plus, ClipboardList, Sparkles } from "lucide-react";
+import { Plus, ClipboardList, Goal } from "lucide-react";
 import { EmptyState } from "@/shared";
 import { TodoSearch } from "./todoSearch";
 import { PriorityFilterChips } from "./priorityFilterChips";
@@ -335,7 +335,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         // 순서·이름은 앱 목록 화면(TodoListScreen)과 같다: 보조(AI) 왼쪽, 주 동작(추가) 오른쪽.
         <AddButtonRow>
           <AiPlanButton onClick={() => setIsAiPlanOpen(true)}>
-            <Sparkles size={16} aria-hidden="true" />
+            <Goal size={16} aria-hidden="true" />
             AI로 계획
           </AiPlanButton>
           <AddButton onClick={() => setIsOpen(true)}>

@@ -24,10 +24,10 @@ const FeatureCard = ({
 }: FeatureCardProps) => {
   return (
     <Card>
-      <IconWrapper>
-        <Icon size={20} aria-hidden="true" />
-      </IconWrapper>
       <TitleRow>
+        <IconWrapper>
+          <Icon size={18} aria-hidden="true" />
+        </IconWrapper>
         <CardTitle>{title}</CardTitle>
         {badgeLabel && <Badge>{badgeLabel}</Badge>}
       </TitleRow>

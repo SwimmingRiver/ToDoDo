@@ -72,6 +72,13 @@ describe.each([
 });
 
 describe("light 전용 불변식", () => {
+  it("light tertiary 글자는 모든 바탕·카드 위에서 AA", () => {
+    // 다크 tertiary는 카드(surface.raised) 위 4.24:1이라 아직 이 불변식을 걸지 않는다.
+    const t = lightTokens;
+    for (const bg of [t.background.primary, t.background.secondary, t.surface.raised, t.surface.overlay]) {
+      expect(contrast(t.text.tertiary, bg)).toBeGreaterThanOrEqual(AA_TEXT);
+    }
+  });
   it("light fill은 글자색으로 쓸 수 없다(fill/strong을 나누는 이유)", () => {
     // 다크에서는 밝은 fill이 어두운 바탕 위에서 글자 대비를 넘기므로 light에만 적용한다.
     expect(contrast(lightTokens.brand.fill, "#FFFFFF")).toBeLessThan(AA_TEXT);

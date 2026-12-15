@@ -1,4 +1,4 @@
-import { Sun, CalendarDays, Bell, Sparkles } from "lucide-react";
+import { Sun, CalendarDays, Bell, Goal } from "lucide-react";
 import FeatureCard from "./featureCard";
 import { Grid } from "./featureGrid.styles";
 
@@ -24,7 +24,7 @@ const FEATURES = [
   },
   {
     // 무료 기능 다음에 둔다. 유료라는 걸 배지로 먼저 밝혀 "다 무료인 줄 알았다"는 오해를 막는다.
-    icon: Sparkles,
+    icon: Goal,
     title: "AI 할 일 플랜",
     description: "목표를 적으면 실행 단계와 날짜를 나눠 제안해요",
     badgeLabel: "프리미엄",
