@@ -75,7 +75,7 @@ const SNBContainer = styled.div<{ $isopen: boolean }>`
   width: ${({ $isopen }) => ($isopen ? "200px" : "36px")};
   background-color: ${colors.background.secondary};
   border-right: 1px solid ${colors.border.tertiary};
-  transition: all 0.3s ease;
+  transition: width 0.3s ease;
 
   ${media.tablet} {
     display: none;

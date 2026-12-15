@@ -21,7 +21,7 @@ const Chip = styled.button`
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 
   &:hover {
     border-color: ${colors.brand.strong};

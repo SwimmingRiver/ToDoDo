@@ -95,7 +95,7 @@ export const Button = styled.button<{ $variant?: "primary" }>`
   font-weight: 500;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
 
   ${({ $variant }) =>
     $variant === "primary"

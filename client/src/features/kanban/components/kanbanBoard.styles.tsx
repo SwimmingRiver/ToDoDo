@@ -43,8 +43,6 @@ const ColumnTitle = styled.h2`
   font-weight: 600;
   color: ${colors.text.secondary};
   margin-bottom: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 `;
 
 const KanbanItemList = styled.div<{ $isOver?: boolean }>`
@@ -129,7 +127,7 @@ const MobileTabButton = styled.button<{ $active: boolean }>`
   color: ${({ $active }) => ($active ? colors.brand.strong : colors.text.secondary)};
   border-bottom: 2px solid
     ${({ $active }) => ($active ? colors.brand.strong : "transparent")};
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;

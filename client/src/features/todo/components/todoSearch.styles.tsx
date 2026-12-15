@@ -30,7 +30,7 @@ const SearchInput = styled.input`
   border-radius: 8px;
   font-size: 14px;
   background-color: ${colors.background.secondary};
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 
   &:focus {
     outline: none;
@@ -62,7 +62,7 @@ const ClearButton = styled.button`
   align-items: center;
   justify-content: center;
   color: ${colors.text.secondary};
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 
   &:hover {
     background: ${colors.border.secondary};

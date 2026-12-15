@@ -34,7 +34,7 @@ const ExpandButton = styled.button<{ isExpanded: boolean }>`
   border-radius: 4px;
   font-size: 12px;
   color: ${colors.text.secondary};
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -56,7 +56,7 @@ const AddChildButton = styled.button`
   color: ${colors.text.primary};
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -93,7 +93,7 @@ const TodoIconButton = styled.button<{ $variant?: "danger" }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 
   &:hover {
     background-color: ${({ $variant }) =>
