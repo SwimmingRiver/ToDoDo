@@ -119,6 +119,41 @@ describe("TodoDetailScreen", () => {
     expect(screen.getByText("할 일을 찾을 수 없어요")).toBeTruthy();
   });
 
+  it("할 일 목록을 아직 불러오는 중이면 안내 문구 대신 골격 화면을 보여준다", async () => {
+    mockUseTodos.mockReturnValue({ data: undefined, isError: false });
+
+    const { TodoDetailScreen } = await import("../TodoDetailScreen");
+    await render(<TodoDetailScreen />);
+
+    expect(screen.getByTestId("detail-skeleton")).toBeTruthy();
+    expect(screen.queryByText("할 일을 찾을 수 없어요")).toBeNull();
+  });
+
+  it("할 일 목록을 불러오지 못하면 찾을 수 없다고 하지 않고 불러오기 실패를 알린다", async () => {
+    mockUseTodos.mockReturnValue({ data: undefined, isError: true });
+
+    const { TodoDetailScreen } = await import("../TodoDetailScreen");
+    await render(<TodoDetailScreen />);
+
+    expect(screen.getByText("할 일을 불러오지 못했어요")).toBeTruthy();
+    expect(screen.queryByText("할 일을 찾을 수 없어요")).toBeNull();
+  });
+
+  it("불러오는 중이던 할 일이 도착하면 골격 화면이 사라지고 폼이 채워진다", async () => {
+    mockUseTodos.mockReturnValue({ data: undefined, isError: false });
+
+    const { TodoDetailScreen } = await import("../TodoDetailScreen");
+    const { rerender } = await render(<TodoDetailScreen />);
+
+    mockUseTodos.mockReturnValue({ data: [rootTodo()], isError: false });
+    await act(async () => {
+      rerender(<TodoDetailScreen />);
+    });
+
+    expect(await screen.findByDisplayValue("루트 할 일")).toBeTruthy();
+    expect(screen.queryByTestId("detail-skeleton")).toBeNull();
+  });
+
   it("마운트 시점엔 캐시에 아직 없다가 나중에 데이터가 도착하면 폼 값이 갱신된다", async () => {
     mockUseTodos.mockReturnValue({ data: [] });
 
