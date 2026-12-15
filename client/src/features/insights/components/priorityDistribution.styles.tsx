@@ -12,7 +12,7 @@ const Card = styled.div`
   background-color: ${colors.background.primary};
 `;
 
-const Title = styled.h3`
+const Title = styled.h2`
   margin: 0;
   font-size: 14px;
   font-weight: 600;

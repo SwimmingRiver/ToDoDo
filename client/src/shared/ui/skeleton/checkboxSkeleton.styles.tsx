@@ -70,6 +70,9 @@ const CheckMark = styled.svg<{ $delay: number }>`
   width: 20px;
   height: 20px;
   animation: ${fadeCheck} 2s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
   animation-delay: ${({ $delay }) => $delay}s;
 
   .check-path {
@@ -81,6 +84,9 @@ const CheckMark = styled.svg<{ $delay: number }>`
     stroke-dasharray: 24;
     stroke-dashoffset: 24;
     animation: ${checkIn} 2s ease-in-out infinite;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
     animation-delay: ${({ $delay }) => $delay}s;
   }
 `;
@@ -104,6 +110,9 @@ const SkeletonText = styled.div<{ $width: string; $delay: number }>`
   background-size: 400px 100%;
   border-radius: 4px;
   animation: ${shimmer} 1.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
   animation-delay: ${({ $delay }) => $delay * 0.1}s;
 `;
 

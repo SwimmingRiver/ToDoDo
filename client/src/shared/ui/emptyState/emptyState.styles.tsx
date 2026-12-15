@@ -29,7 +29,7 @@ const IconWrapper = styled.div`
   }
 `;
 
-const Title = styled.h3`
+const Title = styled.h2`
   margin: 0 0 8px 0;
   font-size: 18px;
   font-weight: 600;

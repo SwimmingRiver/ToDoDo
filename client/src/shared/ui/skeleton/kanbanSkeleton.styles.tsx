@@ -67,6 +67,9 @@ const ColumnHeader = styled.div`
   border-radius: 4px;
   margin-bottom: 4px;
   animation: ${shimmer} 1.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const Card = styled.div<{ $delay: number }>`
@@ -78,6 +81,9 @@ const Card = styled.div<{ $delay: number }>`
   align-items: flex-start;
   gap: 10px;
   animation: ${cardSlide} 2s ease-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
   animation-delay: ${({ $delay }) => $delay}s;
 `;
 
@@ -90,6 +96,9 @@ const CardCheckbox = styled.div<{ $delay: number }>`
   flex-shrink: 0;
   margin-top: 2px;
   animation: ${checkPulse} 2s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
   animation-delay: ${({ $delay }) => $delay}s;
 `;
 
@@ -112,6 +121,9 @@ const CardTitle = styled.div<{ $width: string }>`
   background-size: 400px 100%;
   border-radius: 4px;
   animation: ${shimmer} 1.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const CardSubtitle = styled(CardTitle)`

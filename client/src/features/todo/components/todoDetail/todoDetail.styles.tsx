@@ -48,6 +48,10 @@ const Panel = styled.div`
   box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
   z-index: 101;
   animation: ${slideIn} 0.3s ease-out;
+  /* 동작 줄이기: 밀려 들어오는 이동 대신 제자리에서 나타나고 사라지기만 한다 */
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: ${fadeIn};
+  }
   display: flex;
   flex-direction: column;
 

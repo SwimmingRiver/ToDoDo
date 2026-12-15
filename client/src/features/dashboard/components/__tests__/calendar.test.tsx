@@ -511,7 +511,7 @@ describe('Calendar URL 상태 보존(상세 → 뒤로가기)', () => {
     const t = today()
     return new Date(t.getFullYear(), t.getMonth() + 1, 10)
   }
-  const monthTitle = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  const monthTitle = (d: Date) => d.toLocaleDateString('ko-KR', { month: 'long', year: 'numeric' })
 
   const makeRouter = (entry: string) =>
     createMemoryRouter(

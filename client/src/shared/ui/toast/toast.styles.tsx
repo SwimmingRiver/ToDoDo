@@ -25,6 +25,9 @@ const slideOut = keyframes`
   }
 `;
 
+const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
+const fadeOut = keyframes`from { opacity: 1; } to { opacity: 0; }`;
+
 const progressShrink = keyframes`
   from {
     width: 100%;
@@ -64,6 +67,10 @@ const ToastItem = styled.div<{ $type: "success" | "error" | "warning" | "info"; 
   background: ${colors.surface.overlay};
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   animation: ${({ $isExiting }) => ($isExiting ? slideOut : slideIn)} 0.3s ease forwards;
+  /* 동작 줄이기: 밀려 들어오는 이동 대신 제자리에서 나타나고 사라지기만 한다 */
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: ${({ $isExiting }) => ($isExiting ? fadeOut : fadeIn)};
+  }
   position: relative;
   overflow: hidden;
 

@@ -26,4 +26,23 @@ describe("InsightsSummaryCards", () => {
     expect(screen.getByText("이번 달 일반 할 일 완료율")).toBeInTheDocument();
     expect(screen.queryByText(/최근 7일/)).not.toBeInTheDocument();
   });
+
+  it("분모가 0인 항목은 0% 대신 —로 보이고, 화면낭독기에는 기록 없음으로 읽힌다", () => {
+    render(
+      <InsightsSummaryCards
+        periodLabel="이번 달"
+        completionRate={{ completed: 1, total: 1, rate: 1 }}
+        dueAdherence={{ completed: 0, total: 0, rate: 0 }}
+        recurringVsOneOff={{
+          recurring: { completed: 0, total: 0, rate: 0 },
+          oneOff: { completed: 1, total: 1, rate: 1 },
+        }}
+      />,
+    );
+
+    expect(screen.queryByText("0%")).not.toBeInTheDocument();
+    expect(screen.getAllByText("—")).toHaveLength(2);
+    expect(screen.getAllByText("기록 없음")).toHaveLength(2);
+    expect(screen.getAllByText("100%")).toHaveLength(2);
+  });
 });

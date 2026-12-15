@@ -136,7 +136,8 @@ const SidebarNavLink = styled(Link)<{ $isopen: boolean }>`
   padding: ${({ $isopen }) => ($isopen ? "10px" : "4px")};
   justify-content: ${({ $isopen }) => ($isopen ? "flex-start" : "center")};
   cursor: pointer;
-  font-size: 20px;
+  /* 본문(14px)보다 한 단계만 크게 — 메뉴가 화면 내용보다 앞서지 않게, 16px 아이콘과 높이를 맞춘다 */
+  font-size: 15px;
   font-weight: 500;
   color: ${colors.text.secondary};
   background-color: transparent;
