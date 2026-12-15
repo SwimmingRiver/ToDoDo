@@ -102,11 +102,10 @@ export const GoogleButton = styled.button`
   font-weight: 500;
   color: ${colors.text.primary};
   cursor: pointer;
-  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+  transition: background-color 0.2s ease;
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     background-color: ${colors.background.secondary};
   }
 

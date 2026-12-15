@@ -15,7 +15,16 @@ export const lightTokens = {
     danger,
     background: { primary: "#FFFFFF", secondary: "#F4F5F6" },
     surface: { raised: "#FFFFFF", overlay: "#FFFFFF" },
-    text: { primary: "#1A1A1A", secondary: "#5F6368", tertiary: "#9AA0A6" },
+    text: {
+        primary: "#1A1A1A",
+        secondary: "#5F6368",
+        /**
+         * 날짜·완료 항목·비활성 같은 흐린 글자. 흰색 4.93:1, background.secondary 4.51:1 —
+         * AA를 겨우 넘는 가장 밝은 값으로 골라 secondary(6.05:1)와 단계 차이를 남긴다.
+         * (옛 #9AA0A6은 흰색 2.64:1로 글자 AA 미달이었다.)
+         */
+        tertiary: "#6C7176",
+    },
     border: { secondary: "#D1D5DB", tertiary: "#E5E7EB", danger: "#E24B4A" },
     status: {
         // main은 light 배경·흰 배경 위 텍스트로도 쓰여 AA 4.5를 만족해야 한다.

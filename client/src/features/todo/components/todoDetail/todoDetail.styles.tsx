@@ -390,7 +390,7 @@ const Button = styled.button<{ $variant?: "primary" | "secondary" | "danger" }>`
   border-radius: 8px;
   cursor: pointer;
   min-height: 44px;
-  transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:focus-visible {
     outline: 2px solid ${colors.brand.strong};
@@ -403,16 +403,13 @@ const Button = styled.button<{ $variant?: "primary" | "secondary" | "danger" }>`
     background-color: ${colors.brand.strong};
     color: ${colors.brand.onStrong};
     border: none;
-    box-shadow: 0 1px 2px color-mix(in srgb, ${colors.brand.strong} 15%, transparent);
 
     &:hover {
       background-color: ${colors.brand.strongHover};
-      box-shadow: 0 2px 6px color-mix(in srgb, ${colors.brand.strong} 25%, transparent);
     }
 
     &:active {
       background-color: ${colors.brand.strongHover};
-      box-shadow: 0 1px 2px color-mix(in srgb, ${colors.brand.strong} 15%, transparent);
     }
   `
       : $variant === "danger"

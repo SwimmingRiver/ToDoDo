@@ -138,7 +138,7 @@ const CloseButton = styled.button`
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  transition: all 0.2s;
+  transition: background-color 0.2s, color 0.2s;
 
   &:hover {
     background-color: ${colors.background.secondary};
