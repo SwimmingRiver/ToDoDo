@@ -33,6 +33,9 @@ const Bar = styled.div`
   background-size: 400px 100%;
   border-radius: 4px;
   animation: ${shimmer} 1.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const Container = styled.div`
@@ -96,6 +99,9 @@ const Cell = styled.div<{ $delay: number }>`
   flex-direction: column;
   gap: 5px;
   animation: ${cellFade} 2s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
   animation-delay: ${({ $delay }) => $delay}s;
 `;
 

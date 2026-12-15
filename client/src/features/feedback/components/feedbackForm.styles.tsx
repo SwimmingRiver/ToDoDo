@@ -27,6 +27,10 @@ export const Container = styled.div`
   max-width: calc(100% - 32px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   animation: ${scaleIn} 0.2s ease-out;
+  /* 동작 줄이기: 커지는 동작 대신 제자리에서 나타나고 사라지기만 한다 */
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: ${fadeIn};
+  }
   display: flex;
   flex-direction: column;
   gap: 8px;

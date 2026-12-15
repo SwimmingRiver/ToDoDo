@@ -1,4 +1,5 @@
 import { Sun, CalendarDays, Bell, Goal } from "lucide-react";
+import { VisuallyHidden } from "@/shared";
 import FeatureCard from "./featureCard";
 import { Grid } from "./featureGrid.styles";
 
@@ -37,7 +38,11 @@ const FEATURES = [
  */
 const FeatureGrid = () => {
   return (
-    <Grid>
+    /* 화면 제목은 두지 않지만 제목 순서(h1 → h2 → h3)는 지킨다 — 화면낭독기 제목 탐색용 */
+    <Grid as="section" aria-labelledby="features-heading">
+      <VisuallyHidden as="h2" id="features-heading">
+        주요 기능
+      </VisuallyHidden>
       {FEATURES.map((feature) => (
         <FeatureCard
           key={feature.title}

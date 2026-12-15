@@ -17,6 +17,9 @@ const Bar = styled.div`
   background-size: 400px 100%;
   border-radius: 8px;
   animation: ${shimmer} 1.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const Container = styled.div`

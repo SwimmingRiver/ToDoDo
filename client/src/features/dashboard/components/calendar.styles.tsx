@@ -81,9 +81,12 @@ const CalendarContainer = styled.div`
       font-size: 16px;
     }
 
+    /* 터치 영역 44px: 글자는 작게 두되 버튼 자체는 손가락 크기를 지킨다 */
     .fc-button {
-      padding: 4px 8px;
-      font-size: 12px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 4px 10px;
+      font-size: 13px;
     }
 
     /* 모바일: 이벤트를 얇은 컬러 바로 표시 (텍스트 숨김) */
