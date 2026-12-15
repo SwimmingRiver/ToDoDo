@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { describe, it, expect } from "@jest/globals";
+import { StyleSheet } from "react-native";
 import { DailyProgress } from "../DailyProgress";
 
 describe("DailyProgress", () => {
@@ -14,5 +15,11 @@ describe("DailyProgress", () => {
   it("totalCount가 0이어도 에러 없이 렌더링한다", async () => {
     await render(<DailyProgress dateLabel="6월 15일, 오늘" doneCount={0} totalCount={0} />);
     expect(screen.getByText("0 / 0 완료")).toBeTruthy();
+  });
+
+  it("날짜와 완료 수가 한 줄에 다 안 들어가면(큰 글자) 겹치지 않고 다음 줄로 넘어간다", async () => {
+    await render(<DailyProgress dateLabel="6월 15일, 오늘" doneCount={0} totalCount={1} />);
+    const header = StyleSheet.flatten(screen.getByTestId("daily-progress-header").props.style);
+    expect(header.flexWrap).toBe("wrap");
   });
 });
