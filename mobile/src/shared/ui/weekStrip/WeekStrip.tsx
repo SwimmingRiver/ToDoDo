@@ -7,6 +7,13 @@ import { spacing, radius, MIN_TOUCH_TARGET } from "../../../theme/spacing";
 const WEEKDAY_SHORT_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 const WEEKDAY_FULL_LABELS = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
 
+/**
+ * 날짜 칸은 화면 폭을 7등분한 고정 폭(최대 52)이라 글자가 끝없이 커지면 숫자끼리 붙고 칸을 넘친다.
+ * 큰 글자 설정에서도 1.5배까지만 키운다(14pt 숫자 → 21pt). 날짜를 누르면 아래 목록이 바뀌므로
+ * 여기서 읽지 못해도 정보를 잃지 않는다.
+ */
+export const WEEK_STRIP_MAX_FONT_SCALE = 1.5;
+
 const MARKER_COLOR: Record<DayMarker, string | null> = {
   none: null,
   normal: colors.brand.fill,
@@ -60,9 +67,17 @@ export const WeekStrip = ({
               accessibilityLabel={`${date.getMonth() + 1}월 ${date.getDate()}일 ${weekdayFull}`}
               style={[styles.dayCell, isSelected && styles.dayCellSelected]}
             >
-              <Text style={[styles.dayLabel, isSelected && styles.dayLabelSelected]}>{weekdayShort}</Text>
+              <Text
+                style={[styles.dayLabel, isSelected && styles.dayLabelSelected]}
+                maxFontSizeMultiplier={WEEK_STRIP_MAX_FONT_SCALE}
+              >
+                {weekdayShort}
+              </Text>
               {/* 선택 스타일을 마지막에 둬야 오늘이 선택됐을 때 글자가 선택 배경색에 묻히지 않는다 */}
-              <Text style={[styles.dateLabel, isToday && styles.dateLabelToday, isSelected && styles.dateLabelSelected]}>
+              <Text
+                style={[styles.dateLabel, isToday && styles.dateLabelToday, isSelected && styles.dateLabelSelected]}
+                maxFontSizeMultiplier={WEEK_STRIP_MAX_FONT_SCALE}
+              >
                 {date.getDate()}
               </Text>
               <View style={[styles.dot, dotColor ? { backgroundColor: dotColor } : styles.dotHidden]} />
@@ -75,7 +90,9 @@ export const WeekStrip = ({
       </Pressable>
       {!isTodayInStrip && (
         <Pressable onPress={onGoToToday} accessibilityRole="button" accessibilityLabel="오늘로 이동" style={styles.todayChip}>
-          <Text style={styles.todayChipText}>오늘</Text>
+          <Text style={styles.todayChipText} maxFontSizeMultiplier={WEEK_STRIP_MAX_FONT_SCALE}>
+            오늘
+          </Text>
         </Pressable>
       )}
     </View>

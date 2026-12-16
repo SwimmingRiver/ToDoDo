@@ -70,7 +70,7 @@ export const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
         value={title}
         onChangeText={setTitle}
         onSubmitEditing={handleSubmit}
-        placeholder="할 일을 입력하고 완료"
+        placeholder="빠르게 할 일 추가"
         placeholderTextColor={colors.text.tertiary}
         accessibilityLabel="빠른 할 일 추가"
         returnKeyType="done"
