@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   CUSTOM_REMINDER_CHOICE,
   REMINDER_PASSED_HINT,
+  REMINDER_RECURRING_HINT,
   REMINDER_SETTING_OPTIONS,
   REMINDER_UNIT_OPTIONS,
   customToOffset,
@@ -71,6 +72,8 @@ interface ReminderFieldProps {
   dueAt?: string | null;
   /** 마감이 없어(반복도 아니어서) 알림을 걸 수 없을 때 true. 칸은 보이되 비활성으로 두고 이유를 알린다(웹과 동일). */
   disabled?: boolean;
+  /** 반복일 때 true. 알림이 매 회차 시작 시각 기준이라는 안내를 보여 준다(웹과 동일). */
+  recurring?: boolean;
 }
 
 export const REMINDER_DISABLED_HINT = "마감일시를 정하면 알림을 고를 수 있어요";
@@ -87,6 +90,7 @@ export const ReminderField = ({
   defaultSetting,
   dueAt = null,
   disabled = false,
+  recurring = false,
 }: ReminderFieldProps) => {
   const passed =
     !disabled &&
@@ -128,6 +132,7 @@ export const ReminderField = ({
         </View>
       )}
       {disabled && <Text style={styles.hint}>{REMINDER_DISABLED_HINT}</Text>}
+      {!disabled && recurring && <Text style={styles.hint}>{REMINDER_RECURRING_HINT}</Text>}
       {passed && (
         <Text style={styles.hint} accessibilityLiveRegion="polite">
           {REMINDER_PASSED_HINT}

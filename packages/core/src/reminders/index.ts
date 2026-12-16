@@ -125,6 +125,9 @@ export const resolveReminderChoice = (
 
 export const REMINDER_PASSED_HINT = "마감까지 남은 시간보다 길어서 이 알림은 가지 않아요";
 
+/** 반복은 마감일시 칸이 사라지고 시작일시의 시:분이 매 회차 마감이 된다. 알림 기준을 알려 준다. */
+export const REMINDER_RECURRING_HINT = "매 회차 시작 시각을 기준으로 알려요";
+
 /**
  * 마감은 아직인데 고른 시점이 이미 지나 알림이 가지 않는 경우(reminder-proxy가 지난 fireAt을 건너뛴다).
  * 폼이 저장을 막지 않고 안내만 하는 데 쓴다. 기본값(null)·off·마감 없음·이미 지난 마감은 false.

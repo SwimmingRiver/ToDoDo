@@ -206,6 +206,7 @@ export const TodoFormScreen = () => {
                 dueAt={isRecurring ? null : dueAt}
                 defaultSetting={reminderDefault}
                 disabled={!showReminder}
+                recurring={isRecurring}
               />
               {!parentId && (
                 <RecurrenceSection

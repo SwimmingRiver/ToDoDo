@@ -749,10 +749,13 @@ describe("반복 종료 컨트롤과 만료일시 숨김", () => {
     await openNewWithDates(user, "");
     const select = screen.getByLabelText("마감 알림");
     expect(select).toBeDisabled();
+    expect(screen.queryByText("매 회차 시작 시각을 기준으로 알려요")).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     expect(select).not.toBeDisabled();
     expect(screen.queryByText("마감일시를 정하면 알림을 고를 수 있어요")).not.toBeInTheDocument();
+    // 마감일시 칸이 사라지므로 알림 기준을 알린다.
+    expect(select).toHaveAccessibleDescription("매 회차 시작 시각을 기준으로 알려요");
     await user.selectOptions(select, "60");
     fireEvent.submit(document.getElementById("todo-form")!);
 

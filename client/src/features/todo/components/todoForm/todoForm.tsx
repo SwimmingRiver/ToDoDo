@@ -12,6 +12,7 @@ import {
   parseReminderSetting,
   isReminderAlreadyPassed,
   REMINDER_PASSED_HINT,
+  REMINDER_RECURRING_HINT,
   toReminderChoice,
   useReminderDefault,
   useReminderPrompt,
@@ -551,7 +552,13 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
             <Select
               id="todo-reminder"
               aria-label="마감 알림"
-              aria-describedby={reminderDisabled ? "todo-reminder-hint" : undefined}
+              aria-describedby={
+                reminderDisabled
+                  ? "todo-reminder-hint"
+                  : showRecurrenceSection && recurrenceValue
+                    ? "todo-reminder-recurring-hint"
+                    : undefined
+              }
               {...register("reminder")}
               disabled={reminderDisabled}
             >
@@ -588,6 +595,9 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
             )}
             {reminderDisabled && <ReminderHint id="todo-reminder-hint">{REMINDER_DISABLED_HINT}</ReminderHint>}
             {reminderPassed && <ReminderHint role="status">{REMINDER_PASSED_HINT}</ReminderHint>}
+            {!reminderDisabled && showRecurrenceSection && recurrenceValue && (
+              <ReminderHint id="todo-reminder-recurring-hint">{REMINDER_RECURRING_HINT}</ReminderHint>
+            )}
 
             {showRecurrenceSection && (
               <RecurrenceFields

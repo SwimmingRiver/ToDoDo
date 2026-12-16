@@ -57,6 +57,8 @@ export declare const resolveReminderChoice: (choice: string, custom: CustomRemin
     error: string;
 };
 export declare const REMINDER_PASSED_HINT = "\uB9C8\uAC10\uAE4C\uC9C0 \uB0A8\uC740 \uC2DC\uAC04\uBCF4\uB2E4 \uAE38\uC5B4\uC11C \uC774 \uC54C\uB9BC\uC740 \uAC00\uC9C0 \uC54A\uC544\uC694";
+/** 반복은 마감일시 칸이 사라지고 시작일시의 시:분이 매 회차 마감이 된다. 알림 기준을 알려 준다. */
+export declare const REMINDER_RECURRING_HINT = "\uB9E4 \uD68C\uCC28 \uC2DC\uC791 \uC2DC\uAC01\uC744 \uAE30\uC900\uC73C\uB85C \uC54C\uB824\uC694";
 /**
  * 마감은 아직인데 고른 시점이 이미 지나 알림이 가지 않는 경우(reminder-proxy가 지난 fireAt을 건너뛴다).
  * 폼이 저장을 막지 않고 안내만 하는 데 쓴다. 기본값(null)·off·마감 없음·이미 지난 마감은 false.

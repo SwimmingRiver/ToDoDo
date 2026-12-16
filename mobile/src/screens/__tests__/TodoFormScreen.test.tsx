@@ -293,6 +293,14 @@ describe("TodoFormScreen", () => {
       expect(screen.queryByText("이 할 일을 반복해요")).toBeNull();
     });
 
+    it("반복을 켜면 알림이 매 회차 시작 시각 기준이라고 안내한다", async () => {
+      await openAndSetStart();
+      expect(screen.queryByText("매 회차 시작 시각을 기준으로 알려요")).toBeNull();
+      await toggleRecurrence();
+      expect(screen.getByText("매 회차 시작 시각을 기준으로 알려요")).toBeTruthy();
+      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(false);
+    });
+
     it("시작일시를 정하고 반복을 켜서 저장하면 createRecurringTodo만 호출한다", async () => {
       mockCreateRecurring.mockResolvedValue([]);
       await openAndSetStart();

@@ -452,6 +452,7 @@ export const TodoDetailScreen = () => {
             dueAt={isRecurring ? null : dueAt}
             defaultSetting={reminderDefault}
             disabled={!showReminder}
+            recurring={isRecurring}
           />
           {isRoot && (
             <RecurrenceSection
