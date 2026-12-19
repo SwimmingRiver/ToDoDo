@@ -40,6 +40,15 @@ describe('moveToTodayButtons', () => {
     expect(move).toHaveBeenCalledWith([todo])
   })
 
+  it('iconOnlyNarrow여도 이름은 그대로고 누르면 그 할 일만 옮긴다(좁은 폭에서는 아이콘만 보인다)', async () => {
+    const todo = makeTodo('a', '보고서')
+    render(<RowMoveButton todo={todo} iconOnlyNarrow />)
+    const button = screen.getByRole('button', { name: '보고서 오늘로 옮기기' })
+    expect(button).toHaveAttribute('title', '오늘로 옮기기')
+    await setupUser().click(button)
+    expect(move).toHaveBeenCalledWith([todo])
+  })
+
   it('구간 버튼은 받은 할 일 전체를 넘긴다', async () => {
     const todos = [makeTodo('a', 'A'), makeTodo('b', 'B')]
     render(<SectionMoveAllButton todos={todos} />)

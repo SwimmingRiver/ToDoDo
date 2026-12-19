@@ -1,4 +1,6 @@
 import { styled } from "styled-components";
+import { CalendarArrowDown } from "lucide-react";
+import { media } from "@/styles/breakpoints";
 import { colors } from "@/styles/colors";
 import type { Todo } from "../types";
 import { useMoveTodosToToday } from "../hooks/useMoveTodosToToday";
@@ -27,17 +29,54 @@ const TextButton = styled.button`
   }
 `;
 
-export const RowMoveButton = ({ todo }: { todo: Todo }) => {
+// 좁은 폭에서 텍스트 대신 아이콘만 보인다. 터치 영역은 44px을 유지한다.
+const NarrowIcon = styled(CalendarArrowDown)`
+  display: none;
+  ${media.mobile} {
+    display: block;
+  }
+`;
+const WideText = styled.span`
+  ${media.mobile} {
+    display: none;
+  }
+`;
+const IconButton = styled(TextButton)`
+  ${media.mobile} {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+`;
+
+interface RowMoveButtonProps {
+  todo: Todo;
+  /** 좁은 폭(모바일)에서 텍스트 대신 아이콘으로 보여 제목 자리를 넓힌다. */
+  iconOnlyNarrow?: boolean;
+}
+
+export const RowMoveButton = ({ todo, iconOnlyNarrow = false }: RowMoveButtonProps) => {
   const { move, isPending } = useMoveTodosToToday();
+  const Button = iconOnlyNarrow ? IconButton : TextButton;
   return (
-    <TextButton
+    <Button
       type="button"
       disabled={isPending}
       aria-label={`${todo.title} 오늘로 옮기기`}
+      title={iconOnlyNarrow ? "오늘로 옮기기" : undefined}
       onClick={() => void move([todo])}
     >
-      오늘로 옮기기
-    </TextButton>
+      {iconOnlyNarrow ? (
+        <>
+          <WideText>오늘로 옮기기</WideText>
+          <NarrowIcon size={20} aria-hidden="true" />
+        </>
+      ) : (
+        "오늘로 옮기기"
+      )}
+    </Button>
   );
 };
 

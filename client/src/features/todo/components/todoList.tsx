@@ -214,7 +214,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
     [filter.query],
   );
   const renderRowAction = useCallback(
-    (todo: Todo) => (overdueIds.has(todo.id) ? <RowMoveButton todo={todo} /> : null),
+    (todo: Todo) => (overdueIds.has(todo.id) ? <RowMoveButton todo={todo} iconOnlyNarrow /> : null),
     [overdueIds],
   );
 
