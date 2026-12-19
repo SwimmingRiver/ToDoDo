@@ -2,8 +2,11 @@ import { styled } from "styled-components";
 import { media } from "../../../styles/breakpoints";
 import { colors } from "@/styles/colors";
 
+// 목록은 가운데 720px 단 하나다. 제목과 메타가 1200px씩 떨어지지 않게 하고, 양옆은 비워 둔다.
 const TodoListContainer = styled.div`
   width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -15,9 +18,10 @@ const TodoListContainer = styled.div`
   }
 `;
 
+// 데스크톱: 단 안 오른쪽의 보통 크기 버튼. 모바일은 아래에 고정된 한 줄에서 폭을 나눠 쓴다.
 const AddButton = styled.button`
-  width: 100%;
-  height: 48px;
+  height: 40px;
+  padding: 0 20px;
   flex-shrink: 0;
   background-color: ${colors.brand.strong};
   color: ${colors.brand.onStrong};
@@ -44,16 +48,19 @@ const AddButton = styled.button`
 
 const AddButtonRow = styled.div`
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
   flex-shrink: 0;
 
-  & > ${AddButton} {
-    flex: 1;
+  ${media.mobile} {
+    & > ${AddButton} {
+      flex: 1;
+    }
   }
 `;
 
 const AiPlanButton = styled.button`
-  height: 48px;
+  height: 40px;
   padding: 0 16px;
   flex-shrink: 0;
   display: flex;
@@ -70,20 +77,10 @@ const AiPlanButton = styled.button`
   &:hover {
     background-color: color-mix(in srgb, ${colors.brand.strong} 12%, ${colors.brand.tint});
   }
-`;
 
-const ProjectListToolbar = styled.div`
-  padding: 0 0 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-shrink: 0;
-`;
-
-const ProjectCountText = styled.span`
-  font-size: 12px;
-  color: ${colors.text.tertiary};
-  font-weight: 500;
+  ${media.mobile} {
+    height: 44px;
+  }
 `;
 
 const ListWrapper = styled.div`
@@ -102,6 +99,4 @@ export {
   AddButtonRow,
   AiPlanButton,
   ListWrapper,
-  ProjectListToolbar,
-  ProjectCountText,
 };

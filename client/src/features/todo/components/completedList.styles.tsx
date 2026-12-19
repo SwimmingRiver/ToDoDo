@@ -1,3 +1,4 @@
+import { media } from "@/styles/breakpoints";
 import { css, styled } from "styled-components";
 import { colors } from "@/styles/colors";
 import { statusColors } from "@/styles/statusColors";
@@ -12,6 +13,10 @@ export const TabList = styled.div`
   border-radius: 10px;
   background: ${colors.background.secondary};
   flex-shrink: 0;
+
+  ${media.mobile} {
+    margin-bottom: 8px;
+  }
 `;
 
 export const TabButton = styled.button`
