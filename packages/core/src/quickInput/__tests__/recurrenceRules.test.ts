@@ -64,9 +64,14 @@ describe("매주", () => {
     expect(raw).toHaveLength(1);
     expect(raw[0].value).toMatchObject({ needsAnchor: "weekday" });
   });
-  it("요일 뒤에 한글이 붙으면 요일로도, 빈 '매주'로도 보지 않는다", () => {
-    expect(noMatch("매주 금월급 정산")).toBe(true);
+  it("요일 글자 하나로 시작하는 일반 단어는 빈 '매주'(요일은 시작일 기준)", () => {
+    expect(valueOf("매주 금월급 정산")).toMatchObject({ needsAnchor: "weekday", slice: "매주" });
+    expect(parse("매주 금월급 정산", now).title).toBe("금월급 정산");
+    expect(valueOf("매주 수영")).toMatchObject({ needsAnchor: "weekday", slice: "매주" });
+  });
+  it("'요일'까지 쓴 요일이나 요일 목록 뒤에 한글이 붙으면 일치 없음", () => {
     expect(noMatch("매주 월요일엔 회의")).toBe(true);
+    expect(noMatch("매주 월수금은 회의")).toBe(true);
   });
   it("요일 뒤 '마다' 흡수", () => {
     expect(valueOf("매주 월요일마다 회의")).toMatchObject({ type: "weekly", weekdays: [1], slice: "매주 월요일마다" });

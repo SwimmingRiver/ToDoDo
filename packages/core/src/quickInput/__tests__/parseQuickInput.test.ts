@@ -181,6 +181,24 @@ describe("최종 리뷰 수정", () => {
     },
   );
 
+  it.each([
+    ["매주 수영", "수영"],
+    ["매주 일기 쓰기", "일기 쓰기"],
+    ["매주 토론", "토론"],
+    ["매주 금월급 정산", "금월급 정산"],
+  ])("I1 %s → 일반 단어라 빈 매주 칩(시작일 요일), 단어는 제목에", (s, title) => {
+    const r = parseQuickInput(s, now);
+    expect(labels(r)).toEqual(["recurrence:매주"]);
+    expect(r.recurrence).toMatchObject({ type: "weekly", weekdays: [now.getDay()] });
+    expect(r.title).toBe(title);
+  });
+
+  it.each(["매주 월수금은 회의", "매주 토요일엔 청소"])("I1 %s → 요일 목록·'요일' 뒤 한글은 칩 없음", (s) => {
+    const r = parseQuickInput(s, now);
+    expect(r.tokens).toEqual([]);
+    expect(r.title).toBe(s);
+  });
+
   it("I1 매일마다 → daily, 매달 15일마다 → monthly 15", () => {
     const d = parseQuickInput("매일마다 운동", now);
     expect(labels(d)).toEqual(["recurrence:매일"]);

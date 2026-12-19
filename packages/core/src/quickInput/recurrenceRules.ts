@@ -32,30 +32,39 @@ const withMada = (text: string, end: number): number =>
 
 /**
  * "매주" 뒤의 요일 목록("월", "월요일", "월수금", "월, 수", "월요일마다")을 읽는다. 단어 끝으로 끝나는 가장 긴 형태.
- * sawWeekday: 요일 글자를 하나라도 읽었는가(깨끗한 끝이 없어도). 이때는 빈 "매주"로 강등하지 않는다.
+ * 깨끗한 끝이 없을 때(best = null) weeklyRule이 판단할 단서:
+ * - count: 읽은 요일 글자 수, fullForm: "요일"까지 쓴 요일이 있었는가
+ * - stop: 요일 읽기가 멈춘 위치(요일 아닌 글자가 붙은 곳)
  */
 const readWeekdays = (
   text: string,
   from: number,
-): { best: { days: number[]; end: number } | null; sawWeekday: boolean } => {
+): { best: { days: number[]; end: number } | null; count: number; fullForm: boolean; stop: number } => {
   let i = from;
   while (text[i] === " ") i++;
   const days: number[] = [];
   let best: { days: number[]; end: number } | null = null;
+  let fullForm = false;
   for (;;) {
     const idx = WD.indexOf(text[i] ?? "");
     if (idx < 0 || !text[i]) break;
     days.push(idx);
     i++;
-    if (text.startsWith("요일", i)) i += 2;
+    if (text.startsWith("요일", i)) {
+      i += 2;
+      fullForm = true;
+    }
     const e = withMada(text, i);
     if (finish(text, e) !== null) best = { days: [...new Set(days)].sort((a, b) => a - b), end: e };
     if (e !== i) break; // "마다" 뒤로는 요일 목록이 이어지지 않는다
     const sep = /^\s*[,·/]\s*/.exec(text.slice(i));
     if (sep) i += sep[0].length;
   }
-  return { best, sawWeekday: days.length > 0 };
+  return { best, count: days.length, fullForm, stop: i };
 };
+
+/** 요일 목록 뒤에 붙으면 요일을 뜻한다고 보는 조사. */
+const PARTICLE = /^(?:은|는|이|가|을|를|에|엔|도|만|의|와|과|로|부터|까지)/;
 
 const dailyRule: Rule = {
   kind: "recurrence",
@@ -76,9 +85,12 @@ const weeklyRule: Rule = {
     for (const m of text.matchAll(/매주/g)) {
       const start = m.index!;
       const after = start + 2;
-      const { best: wd, sawWeekday } = readWeekdays(text, after);
-      // 요일을 읽었는데 깨끗하게 끝나지 않으면("월요일엔", "금월급") 빈 "매주"로 강등하지 않고 일치 없음
-      if (!wd && sawWeekday) continue;
+      const { best: wd, count, fullForm, stop } = readWeekdays(text, after);
+      // 요일을 읽었는데 깨끗하게 끝나지 않을 때:
+      // - "월요일엔"처럼 "요일"까지 쓴 요일, "월수금은"처럼 요일 목록 뒤에 조사가 붙으면 요일을 뜻하므로
+      //   빈 "매주"로 강등하지 않고 일치 없음(조용히 다른 요일이 되는 것을 막는다)
+      // - "수영", "일기", "금월급"처럼 요일 글자로 시작하는 일반 단어는 빈 "매주"(단어는 제목에 남김)
+      if (!wd && count > 0 && (fullForm || (count >= 2 && PARTICLE.test(text.slice(stop))))) continue;
       const r = wd
         ? build(text, start, wd.end, { kind: "recurrence", type: "weekly", weekdays: wd.days }, formatRecurrenceLabel({ type: "weekly", weekdays: wd.days }))
         : build(text, start, after, { kind: "recurrence", type: "weekly", needsAnchor: "weekday" }, formatRecurrenceLabel({ type: "weekly" }));
