@@ -18,6 +18,7 @@ const todo = (overrides: Partial<ReminderTodo> = {}): ReminderTodo => ({
   startAt: null,
   createdAt: null,
   parentId: null,
+  recurring: false,
   ...overrides,
 });
 

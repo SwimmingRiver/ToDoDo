@@ -73,7 +73,7 @@ describe("ReminderPromptProvider", () => {
     await renderProvider();
     await prompt();
     expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith("마감 알림", "마감 30분 전에 알려드릴까요?", expect.any(Array));
+    expect(alertSpy).toHaveBeenCalledWith("마감 알림", "마감 30분 전에 알려 드릴까요?", expect.any(Array));
     expect(buttons().map((b) => b.text)).toEqual(["나중에", "켜기"]);
   });
 
@@ -102,7 +102,7 @@ describe("ReminderPromptProvider", () => {
     mockDefault = undefined;
     await renderProvider();
     await prompt();
-    expect(alertSpy).toHaveBeenCalledWith("마감 알림", "마감 30분 전에 알려드릴까요?", expect.any(Array));
+    expect(alertSpy).toHaveBeenCalledWith("마감 알림", "마감 30분 전에 알려 드릴까요?", expect.any(Array));
   });
 
   it("later snoozes", async () => {

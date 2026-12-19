@@ -4,7 +4,7 @@ import { TransientFcmError, type PushMessage, type SendResult } from "../fcm";
 import { WINDOW_MS, type ReminderTodo } from "../schedule";
 import { HISTORY_RETENTION_MS } from "../history";
 import { MemoryReminderStore } from "./memoryStore";
-import { REMINDER_SITUATION_LINES, REMINDER_TIMING_LINES } from "@tododo/core/dist/reminders/index.js";
+import { REMINDER_ROUTINE_TIMING_LINES, REMINDER_SITUATION_LINES, REMINDER_TIMING_LINES } from "@tododo/core/dist/reminders/index.js";
 
 const NOW = Date.parse("2026-10-01T00:00:00.000Z");
 const MIN = 60_000;
@@ -21,6 +21,7 @@ const todo = (overrides: Partial<ReminderTodo> = {}): ReminderTodo => ({
   startAt: null,
   createdAt: null,
   parentId: null,
+  recurring: false,
   ...overrides,
 });
 
@@ -178,6 +179,14 @@ describe("runAlarm", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it("반복 회차는 루틴 문구만 보내고 하위 조회를 하지 않는다", async () => {
+      db.set("t1", todo({ recurring: true, status: "doing", startAt: iso(30 * MIN - 10 * 24 * 60 * MIN) }));
+      await fire();
+      expect(firestore.getChildProgress).not.toHaveBeenCalled();
+      expect(REMINDER_ROUTINE_TIMING_LINES[30]).toContain(sentBody());
+      expect(sentBody()).not.toMatch(/마감|떨려|일 동안/);
     });
 
     it("진행 중이고 시작일부터 10일이면 기간을 넣은 문구", async () => {

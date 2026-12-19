@@ -72,7 +72,7 @@ export const ReminderPromptProvider = ({ children }: { children: ReactNode }) =>
         shown = true;
         Alert.alert(
           "마감 알림",
-          `마감 ${label}에 알려드릴까요?`,
+          `마감 ${label}에 알려 드릴까요?`,
           [
             {
               text: "나중에",

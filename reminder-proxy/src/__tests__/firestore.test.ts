@@ -41,6 +41,7 @@ describe("toReminderTodo", () => {
       startAt: null,
       createdAt: null,
       parentId: null,
+      recurring: false,
     });
   });
 
@@ -138,6 +139,13 @@ describe("FirestoreClient", () => {
   it("toReminderTodo는 parentId를 문자열일 때만 보존한다", () => {
     expect(toReminderTodo("t", { ...fields, parentId: { stringValue: "p1" } }).parentId).toBe("p1");
     expect(toReminderTodo("t", { ...fields, parentId: { nullValue: null } }).parentId).toBeNull();
+  });
+
+  it("toReminderTodo는 recurrence가 객체일 때만 recurring이다(반복을 끈 회차는 null)", () => {
+    const rule = { mapValue: { fields: { freq: { stringValue: "daily" } } } };
+    expect(toReminderTodo("t", { ...fields, recurrence: rule }).recurring).toBe(true);
+    expect(toReminderTodo("t", { ...fields, recurrence: { nullValue: null } }).recurring).toBe(false);
+    expect(toReminderTodo("t", fields).recurring).toBe(false);
   });
 
   it("getChildProgress는 실패 응답이면 FirestoreError", async () => {

@@ -443,7 +443,7 @@ export const TodoDetailScreen = () => {
 
           <DateTimeField label="시작일시" value={startAt} onChange={setStartAt} />
           {!hideDueAt && <DateTimeField label="마감일시" value={dueAt} onChange={setDueAt} />}
-          <Text style={styles.label}>마감 알림</Text>
+          <Text style={styles.label}>알림</Text>
           <ReminderField
             value={reminderChoice}
             onChange={setReminderChoice}

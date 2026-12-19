@@ -52,6 +52,7 @@ export const toReminderTodo = (id: string, fields: Record<string, FirestoreValue
     startAt: typeof data.startAt === "string" ? data.startAt : null,
     createdAt: typeof data.createdAt === "string" ? data.createdAt : null,
     parentId: typeof data.parentId === "string" ? data.parentId : null,
+    recurring: data.recurrence !== null && typeof data.recurrence === "object",
   };
 };
 

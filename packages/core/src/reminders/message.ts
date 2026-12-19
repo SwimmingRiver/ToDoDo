@@ -1,11 +1,16 @@
 /**
- * 마감 알림 본문의 "도도 문구". 할 일의 진행도·상태·기간으로 상황을 고르고, 상황 문구(상태 인정)
- * 뒤에 시점 문구(남은 시간 + 도도 말투)를 붙인다. 문구는 2026-12-14 사용자 확정
- * (docs/superpowers/specs/2026-12-14-dodo-reminder-voice-design.md, 도도 성격 설정안 v2).
+ * 알림 본문의 "도도 문구". 마감형(일반 할 일)과 루틴형(살아 있는 반복 회차)으로 나뉜다.
+ * - 마감형: 상황 문구(상태 인정) 뒤에 시점 문구(남은 시간 + 도도 말투)를 붙인다. 정각에는 상황 문구를 붙이지 않는다.
+ * - 루틴형: 약 챙겨 먹기처럼 마감이 아니라 "시간"이라, 마감·떨림·진행도 말 없이 시점 문구만 쓴다.
+ * 문구는 2026-12-19 사용자 확정(docs/superpowers/specs/2026-12-19-reminder-copy-cleanup-design.md,
+ * 도도 성격 설정안 v2). 한 알림에 느낌표는 최대 1개다.
  * reminder-proxy가 발송 직전에 쓰고, 웹·앱이 같은 규칙을 볼 수 있게 core에 둔다.
  * firebase를 import하지 않는다.
  */
-import { isPresetOffset, reminderBody, type ReminderOffsetMinutes, type ReminderPresetOffset } from "./index";
+import { formatOffsetAmount, isPresetOffset, reminderHistoryLabel, type ReminderOffsetMinutes, type ReminderPresetOffset } from "./index";
+
+/** deadline = 마감이 있는 일반 할 일, routine = 살아 있는 반복 회차(recurrence != null). */
+export type ReminderKind = "deadline" | "routine";
 
 export type ReminderSituation = "almostDone" | "inProgressLong" | "inProgress" | "notStarted" | "none";
 
@@ -31,19 +36,34 @@ export const LONG_TASK_DAYS = 7;
 
 /** 상황 문구: 상태만 인정하고 제안은 넣지 않는다(제안은 시점 문구에만 — 한 알림에 제안이 두 번 들어가지 않게). */
 export const REMINDER_SITUATION_LINES: Record<Exclude<ReminderSituation, "none">, readonly string[]> = {
-  almostDone: ["거의 다 했어요!", "마지막 한 걸음만 남았어요!", "체크 직전이에요!"],
+  almostDone: ["거의 다 했어요.", "마지막 한 걸음만 남았어요.", "체크 직전이에요."],
   inProgressLong: ["{days}일 동안 함께한 일이에요.", "{days}일째 같이 붙잡고 있는 일이에요."],
-  inProgress: ["하는 중인 거 알지만 알려 드려요.", "잘하고 있어요. 혹시 몰라서요."],
-  notStarted: ["아직 시작 전이라 알려 드려요.", "도도가 살짝 알려 드려요."],
+  inProgress: ["잘하고 있어요. 혹시 몰라서요.", "하고 있는 일이에요. 시간만 알려 드려요."],
+  notStarted: ["아직 시작 전이에요. 살짝 알려 드려요.", "시작 전인 일이에요. 살짝 알려 드려요."],
 };
 
-/** 시점 문구: 모든 후보에 남은 시간이 숫자로 들어간다. 알림 기록(벨 메뉴)은 담백한 reminderBody를 쓴다. */
+/** 마감형 시점 문구: 모든 후보에 남은 시간이 숫자로 들어간다. 알림 기록(벨 메뉴)은 reminderHistoryLabel을 쓴다. */
 export const REMINDER_TIMING_LINES: Record<ReminderPresetOffset, readonly string[]> = {
   1440: ["마감은 내일 이 시간이에요. 아직 여유 있어요.", "내일 이 시간이 마감이에요. 오늘 조금만 해 둘까요?"],
   60: ["1시간 남았어요. 지금 시작하면 넉넉해요.", "마감까지 1시간이에요. 딱 좋은 때예요."],
-  30: ["30분 남았어요! 저도 떨려요. 같이 끝내요.", "마감까지 30분이에요. 같이 끝내요."],
-  10: ["10분 남았어요! 도도 날개가 떨려요.", "마감 10분 전이에요! 마지막 체크 가요."],
-  0: ["지금 마감이에요! 저도 떨려요.", "마감 시간이에요. 못 끝냈으면 옮기는 것도 결정이에요."],
+  30: ["30분 남았어요. 저도 떨려요. 같이 끝내요.", "마감까지 30분이에요. 같이 끝내요."],
+  10: ["10분 남았어요! 제 날개가 떨려요.", "마감 10분 전이에요. 마지막 체크해요."],
+  0: ["지금 마감이에요! 저도 떨려요.", "마감 시간이에요. 같이 확인해요."],
+};
+
+/** 루틴형 시점 문구. 기준은 마감이 아니라 반복 회차의 시작 시각이다. */
+export const REMINDER_ROUTINE_TIMING_LINES: Record<ReminderPresetOffset, readonly string[]> = {
+  1440: ["내일 이 시간이에요.", "내일도 같은 시간이에요."],
+  60: ["1시간 뒤예요. 미리 챙겨 두면 편해요.", "1시간 남았어요. 천천히 준비해요."],
+  30: ["30분 뒤예요. 슬슬 준비해요.", "30분 남았어요. 천천히 준비해요."],
+  10: ["10분 뒤예요. 준비해 볼까요?", "10분 남았어요. 곧 시간이에요."],
+  0: ["지금이에요. 저도 옆에 있을게요.", "시간이 됐어요. 하나씩 해요."],
+};
+
+/** 직접 입력(프리셋 외) 시점 문구. {n}은 "2시간"·"3일"·"90분"처럼 단위가 붙은 값이다. */
+export const REMINDER_CUSTOM_TIMING_LINES: Record<ReminderKind, readonly string[]> = {
+  deadline: ["{n} 남았어요. 같이 끝내요.", "마감까지 {n}이에요. 같이 끝내요."],
+  routine: ["{n} 뒤예요. 천천히 준비해요.", "{n} 남았어요. 곧 시간이에요."],
 };
 
 /**
@@ -55,7 +75,7 @@ const EXCLUDED_TIMING_LINES: Partial<Record<ReminderSituation, readonly string[]
   almostDone: ["1시간 남았어요. 지금 시작하면 넉넉해요."],
   inProgress: ["1시간 남았어요. 지금 시작하면 넉넉해요."],
   inProgressLong: ["1시간 남았어요. 지금 시작하면 넉넉해요."],
-  notStarted: ["마감 10분 전이에요! 마지막 체크 가요."],
+  notStarted: ["마감 10분 전이에요. 마지막 체크해요."],
 };
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -115,13 +135,24 @@ export const buildReminderMessage = (args: {
   days: number | null;
   offset: ReminderOffsetMinutes;
   seed: string;
+  /** 기본 deadline. routine이면 상황 문구 없이 루틴 시점 문구만 쓴다. */
+  kind?: ReminderKind;
 }): string => {
-  const excluded = EXCLUDED_TIMING_LINES[args.situation] ?? [];
-  // 직접 입력한 비프리셋 값은 도도 시점 문구가 없어 아래 reminderBody로 대체된다.
-  const timingLines = (isPresetOffset(args.offset) ? REMINDER_TIMING_LINES[args.offset] : []).filter((line) => !excluded.includes(line));
-  const timing = pickReminderLine(timingLines, `${args.seed}:timing`) ?? reminderBody(args.offset);
-  if (args.situation === "none") return timing;
+  const kind = args.kind ?? "deadline";
+  const excluded = kind === "deadline" ? (EXCLUDED_TIMING_LINES[args.situation] ?? []) : [];
+  const presetLines = kind === "routine" ? REMINDER_ROUTINE_TIMING_LINES : REMINDER_TIMING_LINES;
+  const lines = isPresetOffset(args.offset)
+    ? presetLines[args.offset]
+    : REMINDER_CUSTOM_TIMING_LINES[kind].map((line) => line.replace("{n}", formatOffsetAmount(args.offset)));
+  const timing = pickReminderLine(
+    lines.filter((line) => !excluded.includes(line)),
+    `${args.seed}:timing`,
+  );
+  // 후보가 모두 비는 일은 없지만, 문구 한 줄 때문에 알림이 실패하면 안 된다.
+  const body = timing ?? reminderHistoryLabel(args.offset);
+  // 루틴은 상황 문구가 없다. 마감형도 정각에는 "알려 드려요"류 상황 문구가 어긋나 붙이지 않는다.
+  if (kind === "routine" || args.situation === "none" || args.offset === 0) return body;
   const line = pickReminderLine(REMINDER_SITUATION_LINES[args.situation], args.seed);
-  if (line === null) return timing;
-  return `${line.replace("{days}", String(args.days ?? ""))} ${timing}`;
+  if (line === null) return body;
+  return `${line.replace("{days}", String(args.days ?? ""))} ${body}`;
 };

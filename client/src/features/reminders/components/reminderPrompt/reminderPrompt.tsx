@@ -43,7 +43,7 @@ export const ReminderPromptProvider = ({ children }: { children: ReactNode }) =>
     try {
       const { enablePushOnThisDevice } = await import("../../push/pushClient");
       const result = await enablePushOnThisDevice();
-      if (result === "granted") toast.success("알림을 켰어요", `마감 ${label}에 알려드릴게요`);
+      if (result === "granted") toast.success("알림을 켰어요", `마감 ${label}에 알려 드릴게요`);
       else if (result === "denied") toast.info("알림이 차단됐어요", "브라우저 사이트 설정에서 허용할 수 있어요");
     } catch (error) {
       console.error("알림 켜기 실패:", error);
@@ -70,7 +70,7 @@ export const ReminderPromptProvider = ({ children }: { children: ReactNode }) =>
       <ConfirmModal
         isOpen={isOpen}
         title="마감 알림"
-        message={`마감 ${label}에 알려드릴까요?`}
+        message={`마감 ${label}에 알려 드릴까요?`}
         confirmText="켜기"
         cancelText="나중에"
         confirmDisabled={isEnabling}

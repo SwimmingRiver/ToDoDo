@@ -298,7 +298,7 @@ describe("TodoFormScreen", () => {
       expect(screen.queryByText("매 회차 시작 시각을 기준으로 알려요")).toBeNull();
       await toggleRecurrence();
       expect(screen.getByText("매 회차 시작 시각을 기준으로 알려요")).toBeTruthy();
-      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(false);
+      expect(screen.getByLabelText("알림 10분 전").props.accessibilityState.disabled).toBe(false);
     });
 
     it("시작일시를 정하고 반복을 켜서 저장하면 createRecurringTodo만 호출한다", async () => {
@@ -455,21 +455,21 @@ describe("TodoFormScreen", () => {
 
     it("disables reminder field with a hint without dueAt", async () => {
       await renderWithTitle();
-      expect(screen.getByText("마감 알림")).toBeTruthy();
-      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(true);
+      expect(screen.getByText("알림")).toBeTruthy();
+      expect(screen.getByLabelText("알림 10분 전").props.accessibilityState.disabled).toBe(true);
       expect(screen.getByText("마감일시를 정하면 알림을 고를 수 있어요")).toBeTruthy();
 
       await fireEvent.press(screen.getByText("마감일시 설정"));
-      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(false);
+      expect(screen.getByLabelText("알림 10분 전").props.accessibilityState.disabled).toBe(false);
       expect(screen.queryByText("마감일시를 정하면 알림을 고를 수 있어요")).toBeNull();
-      expect(screen.getByLabelText("마감 알림 기본값(30분 전)").props.accessibilityState.selected).toBe(true);
+      expect(screen.getByLabelText("알림 기본값(30분 전)").props.accessibilityState.selected).toBe(true);
     });
 
     it("saves reminderOffsetMinutes 10 when chosen", async () => {
       mockMutateAsync.mockResolvedValue("id");
       await renderWithTitle();
       await fireEvent.press(screen.getByText("마감일시 설정"));
-      await fireEvent.press(screen.getByLabelText("마감 알림 10분 전"));
+      await fireEvent.press(screen.getByLabelText("알림 10분 전"));
       await fireEvent.press(screen.getByText("추가"));
 
       expect(mockMutateAsync).toHaveBeenCalledWith(
@@ -492,7 +492,7 @@ describe("TodoFormScreen", () => {
       mockMutateAsync.mockResolvedValue("id");
       await renderWithTitle();
       await fireEvent.press(screen.getByText("마감일시 설정"));
-      await fireEvent.press(screen.getByLabelText("마감 알림 10분 전"));
+      await fireEvent.press(screen.getByLabelText("알림 10분 전"));
       await fireEvent.press(screen.getByText("마감일시 해제"));
       await fireEvent.press(screen.getByText("추가"));
 
@@ -506,7 +506,7 @@ describe("TodoFormScreen", () => {
       mockMutateAsync.mockResolvedValue("id");
       await renderWithTitle();
       await fireEvent.press(screen.getByText("마감일시 설정"));
-      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      await fireEvent.press(screen.getByLabelText("알림 직접 입력"));
       await fireEvent.changeText(screen.getByLabelText("알림 시점 숫자"), "2");
       await fireEvent.press(screen.getByLabelText("알림 시점 단위 시간"));
       await fireEvent.press(screen.getByText("추가"));
@@ -519,7 +519,7 @@ describe("TodoFormScreen", () => {
     it("keeps only digits in the custom input and has no placeholder", async () => {
       await renderWithTitle();
       await fireEvent.press(screen.getByText("마감일시 설정"));
-      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      await fireEvent.press(screen.getByLabelText("알림 직접 입력"));
       const input = screen.getByLabelText("알림 시점 숫자");
       expect(input.props.placeholder).toBeUndefined();
       await fireEvent.changeText(input, "1a.2-e");
@@ -529,7 +529,7 @@ describe("TodoFormScreen", () => {
     it("shows an error and does not create when custom input is empty", async () => {
       await renderWithTitle();
       await fireEvent.press(screen.getByText("마감일시 설정"));
-      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      await fireEvent.press(screen.getByLabelText("알림 직접 입력"));
       await fireEvent.press(screen.getByText("추가"));
 
       expect(screen.getByText("알림 시점은 1분 전부터 7일 전 사이로 입력해 주세요")).toBeTruthy();
@@ -540,9 +540,9 @@ describe("TodoFormScreen", () => {
       mockMutateAsync.mockResolvedValue("id");
       await renderWithTitle();
       await fireEvent.press(screen.getByText("마감일시 설정"));
-      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      await fireEvent.press(screen.getByLabelText("알림 직접 입력"));
       await fireEvent.changeText(screen.getByLabelText("알림 시점 숫자"), "5");
-      await fireEvent.press(screen.getByLabelText("마감 알림 1시간 전"));
+      await fireEvent.press(screen.getByLabelText("알림 1시간 전"));
       await fireEvent.press(screen.getByText("추가"));
 
       expect(mockMutateAsync).toHaveBeenCalledWith(
@@ -554,7 +554,7 @@ describe("TodoFormScreen", () => {
       mockMutateAsync.mockResolvedValue("id");
       await renderWithTitle();
       await fireEvent.press(screen.getByText("마감일시 설정"));
-      await fireEvent.press(screen.getByLabelText("마감 알림 직접 입력"));
+      await fireEvent.press(screen.getByLabelText("알림 직접 입력"));
       await fireEvent.press(screen.getByText("마감일시 해제"));
       await fireEvent.press(screen.getByText("추가"));
 
@@ -567,9 +567,9 @@ describe("TodoFormScreen", () => {
       mockCreateRecurring.mockResolvedValue([]);
       await renderWithTitle();
       await fireEvent.press(screen.getByText("시작일시 설정"));
-      expect(screen.getByLabelText("마감 알림 알림 없음").props.accessibilityState.disabled).toBe(true);
+      expect(screen.getByLabelText("알림 알림 없음").props.accessibilityState.disabled).toBe(true);
       await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
-      await fireEvent.press(screen.getByLabelText("마감 알림 알림 없음"));
+      await fireEvent.press(screen.getByLabelText("알림 알림 없음"));
       await fireEvent.press(screen.getByText("추가"));
 
       expect(mockCreateRecurring).toHaveBeenCalledWith(
