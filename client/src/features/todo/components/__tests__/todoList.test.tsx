@@ -231,6 +231,20 @@ describe('TodoList', () => {
       }
     })
 
+    it('검색어가 있으면 구간 머리 버튼은 숨기고 행 버튼은 그대로 둔다', async () => {
+      const { late1 } = setup()
+      try {
+        expect(screen.getAllByRole('button', { name: '모두 오늘로 옮기기' })).toHaveLength(1)
+        await setupUser().type(screen.getByPlaceholderText('할 일 검색...'), '지난 일 1')
+        await waitFor(() => expect(document.body.textContent).toContain('검색 결과'), SEARCH_APPLIED)
+        expect(screen.queryByRole('button', { name: '모두 오늘로 옮기기' })).toBeNull()
+        render(<>{rowAction('late1')(late1)}</>)
+        expect(screen.getByRole('button', { name: '지난 일 1 오늘로 옮기기' })).toBeInTheDocument()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('기한 지남이 없으면 버튼이 없다', () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 0))

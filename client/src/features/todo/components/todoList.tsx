@@ -209,8 +209,9 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
   );
   const renderSectionAction = useCallback(
     (section: ListSection) =>
-      section.id === "overdue" ? <SectionMoveAllButton todos={section.todos} /> : null,
-    [],
+      // 검색 중에는 결과 일부만 보이므로 "모두"를 숨기고 행마다 옮기게 한다(12-19 사용자 결정).
+      section.id === "overdue" && !filter.query ? <SectionMoveAllButton todos={section.todos} /> : null,
+    [filter.query],
   );
   const renderRowAction = useCallback(
     (todo: Todo) => (overdueIds.has(todo.id) ? <RowMoveButton todo={todo} /> : null),
