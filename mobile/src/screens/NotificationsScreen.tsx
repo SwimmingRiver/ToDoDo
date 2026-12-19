@@ -7,7 +7,7 @@ import {
   REMINDER_SETTING_OPTIONS,
   formatTimeAgo,
   parseReminderSetting,
-  reminderBody,
+  reminderHistoryLabel,
 } from "@tododo/core/dist/reminders/index.js";
 import { useAuthState } from "../auth/useAuthState";
 import {
@@ -123,7 +123,7 @@ export const NotificationsScreen = () => {
       <View style={styles.dotSlot}>{item.sentAt > unreadAfter && <View style={styles.dot} />}</View>
       <View style={styles.itemText}>
         <Text style={styles.itemTitle} numberOfLines={1}>{item.title}</Text>
-        <Text style={styles.itemBody}>{reminderBody(item.offsetMinutes)}</Text>
+        <Text style={styles.itemBody}>{reminderHistoryLabel(item.offsetMinutes)}</Text>
       </View>
       <Text style={styles.itemTime}>{formatTimeAgo(item.sentAt, now)}</Text>
     </Pressable>
@@ -133,8 +133,8 @@ export const NotificationsScreen = () => {
     <View style={styles.headerWrap}>
       <View style={styles.card}>
         <View style={styles.statusRow}>
-          <Text style={styles.label}>푸시 알림</Text>
-          {permission === "granted" && <Text style={styles.statusOn}>알림 켜짐</Text>}
+          <Text style={styles.label}>알림</Text>
+          {permission === "granted" && <Text style={styles.statusOn}>이 기기에서 알림을 받고 있어요.</Text>}
           {permission === "undetermined" && (
             <Button title="켜기" onPress={handleEnable} loading={enabling} style={styles.smallButton} />
           )}
@@ -174,7 +174,7 @@ export const NotificationsScreen = () => {
         ListHeaderComponent={header}
         ListEmptyComponent={
           history ? (
-            <EmptyState icon={BellOff} title="아직 받은 알림이 없어요" description="마감이 가까운 할 일이 있으면 여기에 알림 기록이 쌓여요." />
+            <EmptyState icon={BellOff} title="아직 받은 알림이 없어요" description="알림이 오면 최근 7일 기록이 여기에 쌓여요." />
           ) : null
         }
         contentContainerStyle={styles.content}
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   },
   statusRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   label: { fontSize: 14, color: colors.text.secondary },
-  statusOn: { fontSize: 15, fontWeight: "600", color: colors.brand.strong },
+  statusOn: { fontSize: 15, fontWeight: "600", color: colors.brand.strong, flexShrink: 1, textAlign: "right" },
   // primary Button은 기본이 width 100%(하단 풀폭 버튼용)라, 라벨과 한 줄에 둘 땐 내용 폭으로 되돌린다.
   smallButton: { width: "auto", height: MIN_TOUCH_TARGET, minWidth: 96, paddingHorizontal: spacing.lg },
   sectionTitle: { fontSize: 14, fontWeight: "600", color: colors.text.secondary },

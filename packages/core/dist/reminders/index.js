@@ -24,20 +24,18 @@ export const resolveReminderOffset = (todoValue, userDefault) => {
 };
 export const computeFireAt = (dueAtIso, offset) => Date.parse(dueAtIso) - offset * 60000;
 /** 비프리셋 오프셋의 길이 표현: 1440 배수면 일, 60 배수면 시간, 아니면 분. */
-const formatOffsetAmount = (offset) => {
+export const formatOffsetAmount = (offset) => {
     if (offset % 1440 === 0)
         return `${offset / 1440}일`;
     if (offset % 60 === 0)
         return `${offset / 60}시간`;
     return `${offset}분`;
 };
-export const reminderBody = (offset) => {
-    if (offset === 0)
-        return "지금 마감이에요";
-    if (offset === 1440)
-        return "내일 이 시간에 마감이에요";
-    return `${formatOffsetAmount(offset)} 후 마감이에요`;
-};
+/**
+ * 알림 기록(벨 메뉴)의 한 줄. 받은 순간이 아니라 "어떤 시점 알림이었는지"를 말한다.
+ * 마감형·루틴형 모두 쓰므로 "마감"이라고 쓰지 않는다(기록에는 종류가 없다).
+ */
+export const reminderHistoryLabel = (offset) => `${reminderSettingLabel(offset)} 알림`;
 export const reminderSettingLabel = (setting) => {
     if (setting === "off")
         return "알림 없음";
@@ -102,6 +100,7 @@ export const resolveReminderChoice = (choice, custom) => {
     const value = customToOffset(custom);
     return value === null ? { ok: false, error: CUSTOM_REMINDER_ERROR } : { ok: true, value };
 };
+export const REMINDER_DISABLED_HINT = "마감일시를 정하면 알림을 고를 수 있어요";
 export const REMINDER_PASSED_HINT = "마감까지 남은 시간보다 길어서 이 알림은 가지 않아요";
 /** 반복은 마감일시 칸이 사라지고 시작일시의 시:분이 매 회차 마감이 된다. 알림 기준을 알려 준다. */
 export const REMINDER_RECURRING_HINT = "매 회차 시작 시각을 기준으로 알려요";

@@ -31,6 +31,8 @@ export interface ReminderTodo {
   createdAt: string | null;
   /** 하위 할 일이면 상위 id. 하위 할 일은 다시 하위를 가질 수 없어 진행도 조회를 건너뛴다. */
   parentId: string | null;
+  /** 살아 있는 반복 회차(recurrence != null)면 true. 반복을 끈 회차(null)는 false다. 알림 문구가 루틴형으로 바뀐다. */
+  recurring: boolean;
 }
 
 export interface ScheduleEntry {

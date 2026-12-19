@@ -1,4 +1,4 @@
-import { reminderBody } from "@tododo/core/dist/reminders/index.js";
+import { reminderHistoryLabel } from "@tododo/core/dist/reminders/index.js";
 import { formatTimeAgo, type ReminderHistoryItem } from "@/features/reminders";
 import {
   List,
@@ -40,7 +40,7 @@ const Body = ({ items, isPending, isError, unreadAfter, now, onSelect }: Props) 
                 {unread && <VisuallyHidden>읽지 않음, </VisuallyHidden>}
                 <Title>{item.title}</Title>
                 <Meta>
-                  {reminderBody(item.offsetMinutes)} · {formatTimeAgo(item.sentAt, now)}
+                  {reminderHistoryLabel(item.offsetMinutes)} · {formatTimeAgo(item.sentAt, now)}
                 </Meta>
               </TextBlock>
             </ItemButton>

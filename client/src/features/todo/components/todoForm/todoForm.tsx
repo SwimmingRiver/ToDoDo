@@ -11,6 +11,7 @@ import {
   customToOffset,
   parseReminderSetting,
   isReminderAlreadyPassed,
+  REMINDER_DISABLED_HINT,
   REMINDER_PASSED_HINT,
   REMINDER_RECURRING_HINT,
   toReminderChoice,
@@ -66,7 +67,6 @@ import {
   CustomReminderSuffix,
 } from "./todoForm.styles";
 
-const REMINDER_DISABLED_HINT = "마감일시를 정하면 알림을 고를 수 있어요";
 
 interface TodoFormData {
   title: string;
@@ -548,10 +548,10 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
               <option value="high">높음</option>
             </Select>
 
-            <InputLabel htmlFor="todo-reminder">마감 알림</InputLabel>
+            <InputLabel htmlFor="todo-reminder">알림</InputLabel>
             <Select
               id="todo-reminder"
-              aria-label="마감 알림"
+              aria-label="알림"
               aria-describedby={
                 reminderDisabled
                   ? "todo-reminder-hint"

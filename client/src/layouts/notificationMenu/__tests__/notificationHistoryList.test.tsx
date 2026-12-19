@@ -36,8 +36,8 @@ describe("NotificationHistoryList", () => {
     renderList();
     const buttons = screen.getAllByRole("button");
     expect(buttons[0]).toHaveTextContent("기획서 제출");
-    expect(buttons[0]).toHaveTextContent("30분 후 마감이에요 · 12분 전");
-    expect(buttons[1]).toHaveTextContent("내일 이 시간에 마감이에요 · 3일 전");
+    expect(buttons[0]).toHaveTextContent("30분 전 알림 · 12분 전");
+    expect(buttons[1]).toHaveTextContent("하루 전 알림 · 3일 전");
   });
 
   it("unreadAfter 이후 항목만 읽지 않음으로 표시한다", () => {

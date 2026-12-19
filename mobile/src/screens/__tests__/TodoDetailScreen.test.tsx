@@ -805,9 +805,9 @@ describe("TodoDetailScreen", () => {
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
 
-      expect(screen.getByText("마감 알림")).toBeTruthy();
-      expect(screen.getByLabelText("마감 알림 1시간 전").props.accessibilityState.selected).toBe(true);
-      expect(screen.getByLabelText("마감 알림 기본값(30분 전)").props.accessibilityState.selected).toBe(false);
+      expect(screen.getByText("알림")).toBeTruthy();
+      expect(screen.getByLabelText("알림 1시간 전").props.accessibilityState.selected).toBe(true);
+      expect(screen.getByLabelText("알림 기본값(30분 전)").props.accessibilityState.selected).toBe(false);
     });
 
     it("prefills a stored 2880 as custom 2 days and keeps it on plain save", async () => {
@@ -817,7 +817,7 @@ describe("TodoDetailScreen", () => {
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
 
-      expect(screen.getByLabelText("마감 알림 직접 입력").props.accessibilityState.selected).toBe(true);
+      expect(screen.getByLabelText("알림 직접 입력").props.accessibilityState.selected).toBe(true);
       expect(screen.getByLabelText("알림 시점 숫자").props.value).toBe("2");
       expect(screen.getByLabelText("알림 시점 단위 일").props.accessibilityState.selected).toBe(true);
       await act(async () => {
@@ -863,8 +863,8 @@ describe("TodoDetailScreen", () => {
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
 
-      expect(screen.getByText("마감 알림")).toBeTruthy();
-      expect(screen.getByLabelText("마감 알림 10분 전").props.accessibilityState.disabled).toBe(true);
+      expect(screen.getByText("알림")).toBeTruthy();
+      expect(screen.getByLabelText("알림 10분 전").props.accessibilityState.disabled).toBe(true);
       expect(screen.getByText("마감일시를 정하면 알림을 고를 수 있어요")).toBeTruthy();
     });
 
@@ -874,7 +874,7 @@ describe("TodoDetailScreen", () => {
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      await fireEvent.press(screen.getByLabelText("마감 알림 10분 전"));
+      await fireEvent.press(screen.getByLabelText("알림 10분 전"));
       await act(async () => {
         fireEvent.press(screen.getByText("저장"));
       });
@@ -922,7 +922,7 @@ describe("TodoDetailScreen", () => {
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      await fireEvent.press(screen.getByLabelText("마감 알림 정각"));
+      await fireEvent.press(screen.getByLabelText("알림 정각"));
       await fireEvent.press(screen.getByText("저장"));
       const apply = (alertSpy.mock.calls.at(-1) as [string, string, AlertButton[]])[2].find(
         (b) => b.text === "이후 일정에 적용",
@@ -945,10 +945,10 @@ describe("TodoDetailScreen", () => {
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
-      expect(screen.getByLabelText("마감 알림 하루 전").props.accessibilityState.disabled).toBe(true);
+      expect(screen.getByLabelText("알림 하루 전").props.accessibilityState.disabled).toBe(true);
       await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
-      expect(screen.getByLabelText("마감 알림 하루 전").props.accessibilityState.disabled).toBe(false);
-      await fireEvent.press(screen.getByLabelText("마감 알림 하루 전"));
+      expect(screen.getByLabelText("알림 하루 전").props.accessibilityState.disabled).toBe(false);
+      await fireEvent.press(screen.getByLabelText("알림 하루 전"));
       await fireEvent.press(screen.getByText("저장"));
 
       expect(mockCreateRecurring).toHaveBeenCalledWith(
