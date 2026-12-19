@@ -150,11 +150,16 @@ describe("buildListSections", () => {
     expect(idsOf(buildListSections(todos))).toEqual({ today: ["x"] });
   });
 
-  it("마감이 내일인 기간 일정(시작도 내일)은 내일, 내일부터 시작하는 시작만 있는 일정도 내일", () => {
+  it("시작이 내일·마감이 모레인 기간 일정은 마감 기준 이번 주, 시작만 내일이면 내일", () => {
     const todos = [
       makeTodo({ id: "range", startAt: at(1), dueAt: at(2) }),
       makeTodo({ id: "startOnly", startAt: at(1) }),
     ];
     expect(idsOf(buildListSections(todos))).toEqual({ tomorrow: ["startOnly"], thisWeek: ["range"] });
+  });
+
+  it("마감이 내일이어도 기간이 오늘을 걸치면 오늘", () => {
+    const todos = [makeTodo({ id: "span", startAt: at(0), dueAt: at(1) })];
+    expect(idsOf(buildListSections(todos))).toEqual({ today: ["span"] });
   });
 });
