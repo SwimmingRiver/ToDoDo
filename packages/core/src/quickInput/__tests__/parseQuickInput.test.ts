@@ -233,6 +233,34 @@ describe("최종 리뷰 수정", () => {
     expect(r.title).toBe(s);
   });
 
+  it.each([
+    ["12월 20일 뒤풀이", 12, 20, "뒤풀이"],
+    ["5월 3일 후배 결혼식", 5, 3, "후배 결혼식"],
+    ["12월 24일 후기 작성", 12, 24, "후기 작성"],
+    ["1월 2일 후반 작업", 1, 2, "후반 작업"],
+    ["5월 3일 후속 회의", 5, 3, "후속 회의"],
+  ] as const)("I3 %s → 뒤·후로 시작하는 단어는 막지 않음(날짜 칩 유지)", (s, month, day, title) => {
+    const jan1 = makeNow({ month: 1, day: 1 });
+    const r = parseQuickInput(s, jan1);
+    expect(kinds(r)).toEqual(["date"]);
+    expect(r.startAt).toEqual(new Date(jan1.getFullYear(), month - 1, day));
+    expect(r.title).toBe(title);
+  });
+
+  it.each(["12월 3일 뒤 회의", "12월 3일 후 회의", "12월 3일뒤 회의", "12월 3일 뒤에 회의"])(
+    "I3 %s → 단독 뒤·후는 날짜 칩 없음",
+    (s) => {
+      const r = parseQuickInput(s, now);
+      expect(r.tokens).toEqual([]);
+      expect(r.title).toBe(s);
+    },
+  );
+
+  it("I3 '3일 뒤풀이'는 N일 뒤 규칙도 잡지 않음(원래 단어 끝 검사)", () => {
+    const r = parseQuickInput("3일 뒤풀이", now);
+    expect(r.tokens).toEqual([]);
+  });
+
   it.each(["지난주 금요일 회의록", "지난 주 금요일 회의록", "저번 주 금요일 회의록", "저번주 금요일 회의록"])(
     "I3 %s → 날짜 칩 없음",
     (s) => {

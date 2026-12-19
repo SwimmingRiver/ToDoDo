@@ -106,13 +106,19 @@ const weekRule: Rule = {
     }),
 };
 
+/** pos 뒤에 단독 "뒤"·"후"(또는 "뒤에"·"후에")가 오는가. "뒤풀이"·"후배"처럼 뒤·후로 시작하는 단어는 아니다. */
+const followedByAfterWord = (text: string, pos: number): boolean => {
+  const m = /^\s*(?:뒤|후)/.exec(text.slice(pos));
+  return m !== null && isWordEnd(text, absorbParticle(text, pos + m[0].length));
+};
+
 const monthDayRule: Rule = {
   kind: "date",
   find: (text, now) =>
     collect(text, /(\d{1,2})월\s*(\d{1,2})일/g, (m) => {
       // 연도가 앞에 붙거나("2028년 1월 5일") 뒤에 뒤·후가 붙으면("12월 3일 뒤") 다른 날을 뜻하므로 잡지 않는다
       if (/\d+년\s*$/.test(text.slice(0, m.index))) return null;
-      if (/^\s*(?:뒤|후)/.test(text.slice(m.index! + m[0].length))) return null;
+      if (followedByAfterWord(text, m.index! + m[0].length)) return null;
       const month = Number(m[1]);
       const day = Number(m[2]);
       const today = startOfDay(now);
