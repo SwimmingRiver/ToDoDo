@@ -1,3 +1,4 @@
+import { relabelForRecurrence } from "./labels";
 import { findInvalidUntilDate, resolveTokens } from "./resolve";
 import type {
   QuickInputOptions,
@@ -67,11 +68,12 @@ export const createParser =
     const invalid = findInvalidUntilDate(chosen, base);
     const final = invalid ? chosen.filter((m) => m !== invalid) : chosen;
 
+    const hasRecurrence = final.some((m) => m.kind === "recurrence");
     const tokens: QuickInputToken[] = final.map((m) => ({
       kind: m.kind,
       start: m.start,
       end: m.end,
-      label: m.label,
+      label: hasRecurrence ? relabelForRecurrence(m.kind, m.label) : m.label,
     }));
 
     return { title: titleOf(final), tokens, ...resolveTokens(final, base) };

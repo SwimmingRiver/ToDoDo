@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createParser } from "../engine";
 import { dateRules } from "../dateRules";
-import { formatDateLabel } from "../labels";
+import { formatDateLabel, relabelForRecurrence } from "../labels";
 import { makeNow } from "./testNow";
 
 const parse = createParser(dateRules);
@@ -17,6 +17,17 @@ const dueOf = (text: string, now: Date) => {
   return m && m.value.kind === "date" ? m.value.date : null;
 };
 const noMatch = (text: string, now: Date) => parse(text, now).tokens.length === 0;
+
+describe("relabelForRecurrence", () => {
+  it("시간은 마감 접두 제거, 날짜는 마감 → 종료, 그 밖은 그대로", () => {
+    expect(relabelForRecurrence("time", "마감 · 오후 3:00")).toBe("오후 3:00");
+    expect(relabelForRecurrence("date", "마감 · 12월 31일 (목)")).toBe("종료 · 12월 31일 (목)");
+    expect(relabelForRecurrence("date", "마감 · 내일 · 12월 20일 (일)")).toBe("종료 · 내일 · 12월 20일 (일)");
+    expect(relabelForRecurrence("date", "12월 31일 (목)")).toBe("12월 31일 (목)");
+    expect(relabelForRecurrence("time", "오후 3:00")).toBe("오후 3:00");
+    expect(relabelForRecurrence("recurrence", "매일")).toBe("매일");
+  });
+});
 
 describe("formatDateLabel", () => {
   it("상대어는 앞에 붙고 until이면 '마감 · '", () => {
@@ -107,6 +118,12 @@ describe("이번/다음 주 요일", () => {
     const sun = makeNow({ weekday: 0 });
     expect(dueOf("이번 주 일요일 회의", sun)).toEqual(plus(sun, 0));
   });
+  it("지난주·지난 주·저번 주 뒤의 요일은 따로 잡지 않는다", () => {
+    const wed = makeNow({ weekday: 3 });
+    for (const t of ["지난주 금요일 회의록", "지난 주 금요일 회의록", "저번 주 금요일 회의록"]) {
+      expect(noMatch(t, wed)).toBe(true);
+    }
+  });
   it("이미 지났으면 일치 없음", () => {
     expect(noMatch("이번 주 월요일 회의", makeNow({ weekday: 3 }))).toBe(true);
     expect(noMatch("이번 주 일요일 회의", makeNow({ weekday: 0 })) ).toBe(false);
@@ -128,6 +145,13 @@ describe("N월 N일", () => {
     expect(dueOf("12월 24일 파티", now)).toEqual(new Date(y, 11, 24));
     expect(dueOf("3월 2일 파티", now)).toEqual(new Date(y + 1, 2, 2));
     expect(dueOf("6월 15일 파티", now)).toEqual(new Date(y, 5, 15));
+  });
+  it("앞에 연도가 붙거나 뒤에 뒤·후가 붙으면 일치 없음(N일 뒤 규칙도 잡지 않음)", () => {
+    const now = makeNow({ month: 6, day: 15 });
+    expect(noMatch(`${now.getFullYear() + 2}년 1월 5일 회의`, now)).toBe(true);
+    expect(noMatch(`${now.getFullYear() + 2}년1월 5일 회의`, now)).toBe(true);
+    expect(noMatch("12월 3일 뒤 회의", now)).toBe(true);
+    expect(noMatch("12월 3일후 회의", now)).toBe(true);
   });
   it("없는 날짜는 일치 없음", () => {
     const now = makeNow({ month: 6, day: 15 });

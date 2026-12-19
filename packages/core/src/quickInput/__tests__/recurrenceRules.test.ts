@@ -64,8 +64,12 @@ describe("매주", () => {
     expect(raw).toHaveLength(1);
     expect(raw[0].value).toMatchObject({ needsAnchor: "weekday" });
   });
-  it("요일 뒤에 한글이 붙으면 요일로 보지 않는다", () => {
-    expect(valueOf("매주 금월급 정산")).toMatchObject({ needsAnchor: "weekday" });
+  it("요일 뒤에 한글이 붙으면 요일로도, 빈 '매주'로도 보지 않는다", () => {
+    expect(noMatch("매주 금월급 정산")).toBe(true);
+    expect(noMatch("매주 월요일엔 회의")).toBe(true);
+  });
+  it("요일 뒤 '마다' 흡수", () => {
+    expect(valueOf("매주 월요일마다 회의")).toMatchObject({ type: "weekly", weekdays: [1], slice: "매주 월요일마다" });
   });
 });
 
@@ -78,6 +82,11 @@ describe("평일/주말", () => {
     ["청소 주말", [0, 6], "주말마다"],
   ])("%s", (text, days, label) => {
     expect(valueOf(text)).toMatchObject({ type: "weekly", weekdays: days, label });
+  });
+  it("이번/다음/지난/저번 (주) 뒤의 주말·평일은 인식 안 함", () => {
+    for (const t of ["이번 주말 대청소", "다음 주말 여행", "이번주 주말 장보기", "이번 주 주말", "지난 주말 정리", "저번 주 평일 출장"]) {
+      expect(noMatch(t)).toBe(true);
+    }
   });
   it("조사가 이어지면 인식 안 함", () => {
     expect(noMatch("평일에 쉬기")).toBe(true);
@@ -98,6 +107,8 @@ describe("매달", () => {
   it("범위 밖 일은 일 값으로 보지 않는다", () => {
     expect(valueOf("매달 32일 정산")).toBeNull();
     expect(valueOf("매달 0일 정산")).toBeNull();
+    expect(valueOf("매달 100일 기념")).toBeNull();
+    expect(valueOf("매달 말일 정산")).toBeNull();
   });
 });
 

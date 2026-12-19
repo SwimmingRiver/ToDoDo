@@ -97,6 +97,7 @@ describe("parseQuickInput 통합", () => {
   });
 
   it("FOCUS3 'N일 뒤'는 DST 전환일에도 달력 날짜 기준(24시간 가산 아님)", () => {
+    // TZ=America/New_York에서 돌릴 때 의미 있는 테스트(DST 전환일을 지나는 N에서 24시간 가산이면 01:00/23:00이 된다).
     // DST가 없는 TZ에서도 달력 산술 결과가 같아야 한다
     for (const n of [1, 3, 7, 30, 120]) {
       const r = parseQuickInput(`${n}일 뒤 회의`, now);
@@ -137,7 +138,7 @@ describe("parseQuickInput 통합", () => {
     },
   );
 
-  it.each(["내ㅇ", "오후 3"])("FOCUS5 %j → 부분 인식 없음", (s) => {
+  it.each(["내ㅇ", "오후 3", "내일ㅎ", "3일 ㄷ"])("FOCUS5 %j → 부분 인식 없음", (s) => {
     const r = parseQuickInput(s, now);
     expect(r.tokens).toEqual([]);
     expect(r.title).toBe(s);
@@ -148,13 +149,94 @@ describe("parseQuickInput 통합", () => {
     expect(r.tokens).toEqual([]);
   });
 
-  it("'12월 3일 뒤 회의' → 날짜 칩은 12월 3일(+3일 아님), '뒤'는 제목에 남음", () => {
-    const r = parseQuickInput("12월 3일 뒤 회의", now);
-    expect(kinds(r)).toEqual(["date"]);
-    expect(r.tokens[0].label).toContain("12월 3일");
-    expect(r.startAt?.getMonth()).toBe(11);
-    expect(r.startAt?.getDate()).toBe(3);
-    expect(r.startAt).not.toEqual(dayAfter(now, 3));
-    expect(r.title).toBe("뒤 회의");
+  it.each(["12월 3일 뒤 회의", "12월 3일 후 회의"])("%s → 날짜 칩 없음(12월 3일도 +3일도 아님), 원문 그대로", (s) => {
+    const r = parseQuickInput(s, now);
+    expect(r.tokens).toEqual([]);
+    expect(r.title).toBe(s);
+    expect(r.startAt).toBeNull();
+  });
+});
+
+describe("최종 리뷰 수정", () => {
+  const now = makeNow({ weekday: WED });
+
+  // I1
+  it.each([
+    ["매주 월요일마다 회의", [1], "매주 월요일", "회의"],
+    ["매주 토요일마다 청소", [6], "매주 토요일", "청소"],
+  ])("I1 %s → 요일 뒤 '마다' 흡수", (s, days, label, title) => {
+    const r = parseQuickInput(s, now);
+    expect(labels(r)).toEqual([`recurrence:${label}`]);
+    expect(r.recurrence).toMatchObject({ type: "weekly", weekdays: days });
+    expect(r.title).toBe(title);
+  });
+
+  it.each(["매주 월요일엔 회의", "매달 말일 정산", "매달 100일 기념"])(
+    "I1 %s → 빈 매주/매달로 강등하지 않고 칩 없음",
+    (s) => {
+      const r = parseQuickInput(s, now);
+      expect(r.tokens).toEqual([]);
+      expect(r.recurrence).toBeNull();
+      expect(r.title).toBe(s);
+    },
+  );
+
+  it("I1 매일마다 → daily, 매달 15일마다 → monthly 15", () => {
+    const d = parseQuickInput("매일마다 운동", now);
+    expect(labels(d)).toEqual(["recurrence:매일"]);
+    expect(d.title).toBe("운동");
+    const m = parseQuickInput("매달 15일마다 정산", now);
+    expect(labels(m)).toEqual(["recurrence:매달 15일"]);
+    expect(m.recurrence).toMatchObject({ type: "monthly" });
+    expect(m.title).toBe("정산");
+  });
+
+  // I2
+  it.each(["이번 주말 대청소", "다음 주말 여행", "이번주 주말 장보기", "이번 주 주말 장보기", "지난 주말 정리", "저번 주말 사진", "다음 주 평일 출장"])(
+    "I2 %s → 주말·평일 반복으로 보지 않음",
+    (s) => {
+      const r = parseQuickInput(s, now);
+      expect(r.recurrence).toBeNull();
+      expect(kinds(r)).not.toContain("recurrence");
+      expect(r.title).toBe(s);
+    },
+  );
+
+  it("I2 단독 '주말 대청소'·'주말마다'는 그대로 인식", () => {
+    expect(parseQuickInput("주말 대청소", now).recurrence).toMatchObject({ weekdays: [0, 6] });
+    expect(parseQuickInput("주말마다 대청소", now).recurrence).toMatchObject({ weekdays: [0, 6] });
+  });
+
+  // I3
+  it("I3 연도가 앞에 붙은 N월 N일은 인식하지 않음", () => {
+    const s = `${now.getFullYear() + 2}년 1월 5일 회의`;
+    const r = parseQuickInput(s, now);
+    expect(r.tokens).toEqual([]);
+    expect(r.title).toBe(s);
+  });
+
+  it.each(["지난주 금요일 회의록", "지난 주 금요일 회의록", "저번 주 금요일 회의록", "저번주 금요일 회의록"])(
+    "I3 %s → 날짜 칩 없음",
+    (s) => {
+      const r = parseQuickInput(s, now);
+      expect(r.tokens).toEqual([]);
+      expect(r.title).toBe(s);
+    },
+  );
+
+  // I4
+  it("I4 반복 안의 까지: 시간 칩은 마감 접두 없이, 날짜 칩은 '종료 · '", () => {
+    const r = parseQuickInput("매일 오후 3시까지 보고 12월 31일까지", now);
+    expect(kinds(r)).toEqual(["recurrence", "time", "date"]);
+    expect(r.tokens[1].label).toBe("오후 3:00");
+    expect(r.tokens[2].label).toMatch(/^종료 · 12월 31일 \(.\)$/);
+    expect(r.recurrence).toMatchObject({ type: "daily", endType: "untilDate" });
+  });
+
+  it("I4 반복 없으면 마감 라벨 그대로", () => {
+    const r = parseQuickInput("오후 3시까지 보고 12월 31일까지", now);
+    expect(r.tokens.map((t) => t.label)).toEqual(
+      expect.arrayContaining(["마감 · 오후 3:00", expect.stringMatching(/^마감 · 12월 31일 \(.\)$/)]),
+    );
   });
 });
