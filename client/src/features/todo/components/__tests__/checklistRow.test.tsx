@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { ToastProvider } from "@/shared/ui/toast/toastContext";
 import { setupUser } from "@/test/setupUser";
 import ChecklistRow from "../checklistRow";
 import type { Todo } from "../../types";
 import type { ProjectCardData } from "../../utils/projectUtils";
+
+const updateMutate = vi.fn();
+vi.mock("../../hooks", () => ({
+  useUpdateTodo: () => ({ mutate: updateMutate }),
+}));
 
 const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
   id: "todo-1",
@@ -33,6 +39,8 @@ const makeData = (overrides: Partial<ProjectCardData> = {}): ProjectCardData => 
   ...overrides,
 });
 
+const renderRow = (ui: React.ReactElement) => render(<ToastProvider>{ui}</ToastProvider>);
+
 const setup = (
   data: ProjectCardData,
   props: Partial<Parameters<typeof ChecklistRow>[0]> = {},
@@ -45,13 +53,14 @@ const setup = (
     onAddChild: vi.fn(),
   };
   const user = setupUser();
-  render(
+  renderRow(
     <ChecklistRow data={data} isExpanded={false} {...handlers} {...props} />,
   );
   return { user, ...handlers };
 };
 
 beforeEach(() => {
+  updateMutate.mockReset();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 0));
 });
@@ -99,7 +108,7 @@ describe("ChecklistRow", () => {
   });
 
   it("우선순위 높음에만 !가 보인다", () => {
-    const { unmount } = render(
+    const { unmount } = renderRow(
       <ChecklistRow
         data={makeData({ todo: makeTodo({ priority: "high" }) })}
         isExpanded={false}
@@ -123,9 +132,34 @@ describe("ChecklistRow", () => {
     expect(screen.getByRole("button", { name: "옮기기 todo-1" })).toBeInTheDocument();
   });
 
-  it("상태 링은 표시 전용이라 버튼이 아니다", () => {
-    setup(makeData({ todo: makeTodo({ status: "doing" }) }));
-    expect(screen.getByRole("img", { name: "진행 중" })).toBeInTheDocument();
+  it("상태 링은 버튼이고 상태 선택 시 useUpdateTodo가 status만 바꿔 호출된다", async () => {
+    const data = makeData({ todo: makeTodo({ status: "doing" }) });
+    const { user } = setup(data);
+    await user.click(screen.getByRole("button", { name: "상태 변경, 지금: 진행 중" }));
+    await user.click(await screen.findByText("완료"));
+    expect(updateMutate).toHaveBeenCalledTimes(1);
+    expect(updateMutate.mock.calls[0][0]).toEqual({ ...data.todo, status: "done" });
+  });
+
+  it("링 버튼은 제목 버튼과 별개로 포커스되고 제목 클릭은 상태 시트를 열지 않는다", async () => {
+    const { user, onOpen } = setup(makeData());
+    const ring = screen.getByRole("button", { name: /상태 변경/ });
+    const title = screen.getByRole("button", { name: "분기 보고서" });
+    ring.focus();
+    expect(ring).toHaveFocus();
+    await user.tab();
+    expect(title).toHaveFocus();
+    await user.click(title);
+    expect(onOpen).toHaveBeenCalled();
+    expect(screen.queryByText("상태 변경")).not.toBeInTheDocument();
+  });
+
+  it("하위 행의 링으로도 상태를 바꾼다", async () => {
+    const child = makeTodo({ id: "c1", title: "하위", parentId: "todo-1", status: "todo" });
+    const { user } = setup(makeData({ childTodos: [child] }), { isExpanded: true });
+    await user.click(screen.getAllByRole("button", { name: /상태 변경, 지금/ })[1]);
+    await user.click(await screen.findByText("진행 중"));
+    expect(updateMutate.mock.calls[0][0]).toEqual({ ...child, status: "doing" });
   });
 
   it("하위가 있으면 진행 1/2 토글이 보이고 누르면 onToggleExpand를 부른다", async () => {
@@ -156,7 +190,7 @@ describe("ChecklistRow", () => {
 
   it("지난 마감은 'N일 지남', 오늘 시각은 HH:MM으로 보인다", () => {
     const overdue = new Date(2026, 11, 0, 9, 0, 0).toISOString(); // 11월 30일
-    const { unmount } = render(
+    const { unmount } = renderRow(
       <ChecklistRow
         data={makeData({
           todo: makeTodo({ dueAt: overdue }),

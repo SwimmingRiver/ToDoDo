@@ -1,9 +1,15 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render as rtlRender, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { ToastProvider } from "@/shared/ui/toast/toastContext";
 import TodoChecklist from "../todoChecklist";
 import type { Todo } from "../../types";
 import type { ProjectCardData } from "../../utils/projectUtils";
 import type { ListSection } from "../../utils/listSections";
+
+vi.mock("../../hooks", () => ({
+  useUpdateTodo: () => ({ mutate: vi.fn() }),
+}));
 
 const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
   id: "todo-1",
@@ -36,6 +42,8 @@ const section = (id: ListSection["id"], title: string, cards: ProjectCardData[])
   section: { id, title, todos: cards.map((c) => c.todo) } as ListSection,
   cards,
 });
+
+const render = (ui: ReactElement) => rtlRender(<ToastProvider>{ui}</ToastProvider>);
 
 const handlers = () => ({
   onOpen: vi.fn(),

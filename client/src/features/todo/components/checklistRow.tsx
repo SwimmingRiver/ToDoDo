@@ -1,14 +1,19 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, MoreHorizontal } from "lucide-react";
+import { ChevronDown, ChevronRight, MoreHorizontal, Circle, Loader, CheckCircle } from "lucide-react";
 import type { Todo } from "../types";
 import type { ProjectCardData } from "../utils/projectUtils";
-import { RecurrenceBadge, RecurrenceMissedBadge } from "@/shared";
+import { RecurrenceBadge, RecurrenceMissedBadge, useToast } from "@/shared";
+import BottomSheet from "@/shared/ui/bottomSheet/bottomSheet";
+import type { BottomSheetOption } from "@/shared/ui/bottomSheet/bottomSheet";
+import { statusColors, type Status } from "@/styles/statusColors";
+import { useUpdateTodo } from "../hooks";
 import { getDaysLeft, getMissedBaseDate } from "@/shared/utils/due";
 import { formatDueTime } from "@/shared/utils/formatToday";
 import {
   RowItem,
   RowLine,
   StatusRing,
+  RingButton,
   TitleButton,
   Meta,
   PriorityMark,
@@ -40,6 +45,58 @@ function formatDateMeta(todo: Todo, now: Date): string | null {
   const date = `${d.getMonth() + 1}월 ${d.getDate()}일`;
   return time ? `${date} ${time}` : date;
 }
+
+const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
+  { value: "todo", label: "할 일", icon: <Circle size={18} color={statusColors.todo.main} /> },
+  { value: "doing", label: "진행 중", icon: <Loader size={18} color={statusColors.doing.main} /> },
+  { value: "done", label: "완료", icon: <CheckCircle size={18} color={statusColors.done.main} /> },
+];
+
+/** 상태 링을 누르면 상태 선택 시트가 열린다(옛 ProjectCard·ChildTodoCard와 같은 mutation·토스트). */
+const StatusRingButton = ({
+  todo,
+  size,
+  overdue,
+}: {
+  todo: Todo;
+  size: number;
+  overdue?: boolean;
+}) => {
+  const [open, setOpen] = useState(false);
+  const updateTodo = useUpdateTodo();
+  const toast = useToast();
+
+  const handleSelect = (status: Status) => {
+    updateTodo.mutate(
+      { ...todo, status },
+      {
+        onSuccess: () => toast.success("상태 변경", `"${todo.title}" 상태가 변경됐어요`),
+        onError: () => toast.error("변경 실패", "상태 변경 중 오류가 생겼어요"),
+      },
+    );
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <RingButton
+        type="button"
+        aria-label={`상태 변경, 지금: ${STATUS_LABELS[todo.status]}`}
+        onClick={() => setOpen(true)}
+      >
+        <StatusRing $status={todo.status} $overdue={overdue} $size={size} aria-hidden="true" />
+      </RingButton>
+      <BottomSheet
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title="상태 변경"
+        options={STATUS_OPTIONS}
+        selectedValue={todo.status}
+        onSelect={handleSelect}
+      />
+    </>
+  );
+};
 
 interface RowMenuProps {
   todo: Todo;
@@ -153,13 +210,7 @@ const ChecklistRow = memo(
     return (
       <RowItem>
         <RowLine>
-          <StatusRing
-            role="img"
-            aria-label={STATUS_LABELS[todo.status]}
-            $status={todo.status}
-            $overdue={overdueInfo.isOverdue}
-            $size={22}
-          />
+          <StatusRingButton todo={todo} size={22} overdue={overdueInfo.isOverdue} />
           <TitleButton type="button" $done={todo.status === "done"} onClick={() => onOpen(todo)}>
             {todo.title}
           </TitleButton>
@@ -200,12 +251,7 @@ const ChecklistRow = memo(
               return (
                 <RowItem key={child.id} data-dimmed={dimmed || undefined}>
                   <RowLine $child>
-                    <StatusRing
-                      role="img"
-                      aria-label={STATUS_LABELS[child.status]}
-                      $status={child.status}
-                      $size={18}
-                    />
+                    <StatusRingButton todo={child} size={18} />
                     <TitleButton
                       type="button"
                       $done={child.status === "done"}

@@ -66,6 +66,22 @@ export const StatusRing = styled.span<{
     `}
 `;
 
+// 링은 22px 그대로 두고 누르는 영역만 44px로 넓힌다. 음수 여백으로 한 줄 레이아웃은 유지한다.
+export const RingButton = styled.button`
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -11px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+`;
+
 export const TitleButton = styled.button<{ $done?: boolean }>`
   flex: 1;
   min-width: 0;
