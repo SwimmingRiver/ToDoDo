@@ -143,7 +143,7 @@ const RowMenu = ({ todo, onEdit, onDelete, onAddChild }: RowMenuProps) => {
     <MenuWrap ref={wrapRef}>
       <MoreButton
         type="button"
-        aria-label="더보기"
+        aria-label={`${todo.title} 메뉴`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}

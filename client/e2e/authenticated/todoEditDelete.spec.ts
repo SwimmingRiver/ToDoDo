@@ -39,7 +39,7 @@ test.describe('할 일 수정 · 삭제', () => {
     await expect(card).toBeVisible({ timeout: 10000 })
 
     const row = page.getByRole('listitem').filter({ hasText: title })
-    await row.getByRole('button', { name: '더보기', exact: true }).click()
+    await row.getByRole('button', { name: `${title} 메뉴`, exact: true }).click()
     await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
     await page.getByRole('button', { name: '삭제', exact: true }).click()
 

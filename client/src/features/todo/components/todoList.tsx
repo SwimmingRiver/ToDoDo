@@ -8,6 +8,7 @@ import {
   getRecurringMissedCount,
 } from "../utils/projectUtils";
 import { buildActiveSearchResult } from "../utils/activeSearch";
+import { useTodayKey } from "../hooks/useTodayKey";
 import { buildListSections } from "../utils/listSections";
 import { isTodoFilterActive, type TodoFilter } from "@tododo/core/dist/todoFilter/index.js";
 import { useMemo, useState, useCallback, useEffect, useRef, lazy, Suspense } from "react";
@@ -185,13 +186,16 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
   }, [todoTree, todos]);
 
   // 필터·검색 결과(projectCards)를 시간 구간으로 묶는다. 구간 안 순서는 기존 order 그대로다.
+  // buildListSections가 내부에서 시계를 읽으므로, 날짜가 바뀌면(자정·탭 복귀·포커스) 다시 계산한다.
+  const todayKey = useTodayKey();
   const listSections = useMemo(() => {
     const cardById = new Map(projectCards.map((card) => [card.todo.id, card]));
     return buildListSections(projectCards.map((card) => card.todo)).map((section) => ({
       section,
       cards: section.todos.map((todo) => cardById.get(todo.id)!),
     }));
-  }, [projectCards]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectCards, todayKey]);
 
   const deleteTargetTodo = deleteTargetId
     ? todos.find((t) => t.id === deleteTargetId)

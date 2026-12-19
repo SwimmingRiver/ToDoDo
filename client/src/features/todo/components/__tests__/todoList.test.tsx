@@ -199,6 +199,25 @@ describe('TodoList', () => {
     }
   })
 
+  it('화면을 연 채 자정을 넘기고 창에 돌아오면 구간을 다시 계산한다', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 3, 23, 50, 0))
+    try {
+      renderTodoList([
+        makeTodo({ id: 'today', title: '오늘 일', dueAt: new Date(2026, 11, 3, 23, 55).toISOString() }),
+      ])
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['오늘1'])
+
+      vi.setSystemTime(new Date(2026, 11, 4, 0, 10, 0))
+      act(() => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['기한 지남1'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('AI로 계획 버튼을 누르면 AI 플랜 모달이 열리고 닫힌다', async () => {
     renderTodoList([makeTodo()])
 

@@ -78,16 +78,16 @@ describe("ChecklistRow", () => {
     const data = makeData();
     const { user, onEdit, onDelete, onAddChild } = setup(data);
 
-    await user.click(screen.getByRole("button", { name: "더보기" }));
+    await user.click(screen.getByRole("button", { name: /메뉴$/ }));
     await user.click(screen.getByRole("menuitem", { name: "수정" }));
     expect(onEdit).toHaveBeenCalledWith(data.todo);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "더보기" }));
+    await user.click(screen.getByRole("button", { name: /메뉴$/ }));
     await user.click(screen.getByRole("menuitem", { name: "하위 작업 추가" }));
     expect(onAddChild).toHaveBeenCalledWith("todo-1");
 
-    await user.click(screen.getByRole("button", { name: "더보기" }));
+    await user.click(screen.getByRole("button", { name: /메뉴$/ }));
     await user.click(screen.getByRole("menuitem", { name: "삭제" }));
     expect(onDelete).toHaveBeenCalledWith("todo-1");
   });
@@ -100,7 +100,7 @@ describe("ChecklistRow", () => {
       }),
     });
     const { user, onAddChild } = setup(data);
-    await user.click(screen.getByRole("button", { name: "더보기" }));
+    await user.click(screen.getByRole("button", { name: /메뉴$/ }));
     const item = screen.getByRole("menuitem", { name: "하위 작업 추가" });
     expect(item).toHaveAttribute("aria-disabled", "true");
     await user.click(item);
