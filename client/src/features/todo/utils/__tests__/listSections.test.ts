@@ -53,7 +53,8 @@ describe("buildListSections", () => {
     expect(idsOf(buildListSections(todos))).toEqual({
       overdue: ["yesterday"],
       today: ["today"],
-      thisWeek: ["tomorrow", "sunday"],
+      tomorrow: ["tomorrow"],
+      thisWeek: ["sunday"],
       later: ["nextMonday"],
       undated: ["undated"],
     });
@@ -63,7 +64,8 @@ describe("buildListSections", () => {
     const todos = [
       makeTodo({ id: "u" }),
       makeTodo({ id: "l", dueAt: at(9) }),
-      makeTodo({ id: "w", dueAt: at(1) }),
+      makeTodo({ id: "m", dueAt: at(1) }),
+      makeTodo({ id: "w", dueAt: at(3) }),
       makeTodo({ id: "t", dueAt: at(0) }),
       makeTodo({ id: "o", dueAt: at(-2) }),
     ];
@@ -71,6 +73,7 @@ describe("buildListSections", () => {
     expect(sections.map((s) => [s.id, s.title])).toEqual([
       ["overdue", "기한 지남"],
       ["today", "오늘"],
+      ["tomorrow", "내일"],
       ["thisWeek", "이번 주"],
       ["later", "나중에"],
       ["undated", "날짜 없음"],
@@ -98,7 +101,7 @@ describe("buildListSections", () => {
       makeTodo({ id: "a", dueAt: at(1) }),
       makeTodo({ id: "c", dueAt: at(2) }),
     ];
-    expect(idsOf(buildListSections(todos)).thisWeek).toEqual(["b", "a", "c"]);
+    expect(idsOf(buildListSections(todos)).thisWeek).toEqual(["b", "c"]);
   });
 
   it("빈 구간은 결과에 없다", () => {
@@ -107,9 +110,51 @@ describe("buildListSections", () => {
     expect(sections.map((s) => s.id)).toEqual(["today"]);
   });
 
-  it("일요일에는 내일 마감이 이번 주가 아니라 나중에", () => {
+  it("일요일에는 내일(월요일) 마감이 '나중에'가 아니라 '내일'이고, 이번 주 구간은 없다", () => {
     vi.setSystemTime(new Date(2026, 11, 20, 12, 0, 0)); // 일요일
-    const todos = [makeTodo({ id: "tomorrow", dueAt: at(1) })];
-    expect(idsOf(buildListSections(todos))).toEqual({ later: ["tomorrow"] });
+    const todos = [
+      makeTodo({ id: "tomorrow", dueAt: at(1) }),
+      makeTodo({ id: "tuesday", dueAt: at(2) }),
+    ];
+    expect(idsOf(buildListSections(todos))).toEqual({ tomorrow: ["tomorrow"], later: ["tuesday"] });
+  });
+
+  it("토요일에는 내일(일요일) 마감이 '내일'이고 이번 주 구간은 비어 있다", () => {
+    vi.setSystemTime(new Date(2026, 11, 19, 12, 0, 0)); // 토요일
+    const todos = [
+      makeTodo({ id: "sunday", dueAt: at(1) }),
+      makeTodo({ id: "monday", dueAt: at(2) }),
+    ];
+    expect(idsOf(buildListSections(todos))).toEqual({ tomorrow: ["sunday"], later: ["monday"] });
+  });
+
+  it("월요일에는 화~일요일이 이번 주, 내일(화요일)은 '내일'", () => {
+    vi.setSystemTime(new Date(2026, 11, 14, 12, 0, 0)); // 월요일
+    const todos = [
+      makeTodo({ id: "tue", dueAt: at(1) }),
+      makeTodo({ id: "wed", dueAt: at(2) }),
+      makeTodo({ id: "sun", dueAt: at(6) }),
+      makeTodo({ id: "nextMon", dueAt: at(7) }),
+    ];
+    expect(idsOf(buildListSections(todos))).toEqual({
+      tomorrow: ["tue"],
+      thisWeek: ["wed", "sun"],
+      later: ["nextMon"],
+    });
+  });
+
+  it("자정을 넘기면 같은 일이 내일 → 오늘 구간으로 옮겨 간다", () => {
+    const todos = [makeTodo({ id: "x", dueAt: at(1) })];
+    expect(idsOf(buildListSections(todos))).toEqual({ tomorrow: ["x"] });
+    vi.setSystemTime(new Date(2026, 11, 17, 0, 0, 1)); // 다음 날 00:00:01
+    expect(idsOf(buildListSections(todos))).toEqual({ today: ["x"] });
+  });
+
+  it("마감이 내일인 기간 일정(시작도 내일)은 내일, 내일부터 시작하는 시작만 있는 일정도 내일", () => {
+    const todos = [
+      makeTodo({ id: "range", startAt: at(1), dueAt: at(2) }),
+      makeTodo({ id: "startOnly", startAt: at(1) }),
+    ];
+    expect(idsOf(buildListSections(todos))).toEqual({ tomorrow: ["startOnly"], thisWeek: ["range"] });
   });
 });
