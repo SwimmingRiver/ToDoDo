@@ -30,7 +30,7 @@ export const RowLine = styled.div<{ $child?: boolean }>`
   ${media.mobile} {
     display: grid;
     grid-template-columns: 22px minmax(0, 1fr) auto auto;
-    column-gap: 10px;
+    column-gap: 0;
     row-gap: 0;
     align-items: center;
   }
@@ -128,6 +128,8 @@ export const TitleButton = styled.button<{ $done?: boolean }>`
   ${media.mobile} {
     grid-column: 2;
     grid-row: 1;
+    /* 칸 사이 간격 대신 여백으로 줘서, 동작 칸이 없는 행에서 빈 칸의 간격이 낭비되지 않게 한다. */
+    margin: 0 10px;
   }
 `;
 
@@ -146,7 +148,13 @@ export const Meta = styled.div`
     flex-wrap: wrap;
     gap: 2px 10px;
     min-width: 0;
+    margin-left: 10px;
     padding-bottom: 8px;
+
+    /* 보여 줄 메타가 없으면 둘째 줄 자체를 없앤다. */
+    &:empty {
+      display: none;
+    }
   }
 `;
 
