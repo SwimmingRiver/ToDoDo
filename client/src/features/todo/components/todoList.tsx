@@ -1,4 +1,4 @@
-import ProjectCard from "./projectCard";
+import TodoChecklist from "./todoChecklist";
 import type { Todo } from "../types";
 import type { ProjectCardData } from "../utils/projectUtils";
 import {
@@ -8,6 +8,8 @@ import {
   getRecurringMissedCount,
 } from "../utils/projectUtils";
 import { buildActiveSearchResult } from "../utils/activeSearch";
+import { useTodayKey } from "../hooks/useTodayKey";
+import { buildListSections } from "../utils/listSections";
 import { isTodoFilterActive, type TodoFilter } from "@tododo/core/dist/todoFilter/index.js";
 import { useMemo, useState, useCallback, useEffect, useRef, lazy, Suspense } from "react";
 import React from "react";
@@ -100,7 +102,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
   const collapsedAutoIds =
     collapsedAuto.filter === filter ? collapsedAuto.ids : EMPTY_IDS;
 
-  // 토글 핸들러의 참조를 고정하기 위해(ProjectCard memo) 최신 값은 ref로 읽는다.
+  // 토글 핸들러의 참조를 고정하기 위해(ChecklistRow memo) 최신 값은 ref로 읽는다.
   const expandContextRef = useRef({ filter, autoExpandIds, collapsedAutoIds });
   useEffect(() => {
     expandContextRef.current = { filter, autoExpandIds, collapsedAutoIds };
@@ -170,8 +172,8 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
 
   // expandedProjectIds는 일부러 의존성에서 뺐다: 카드 하나를 펼쳐도 이 배열
   // 전체가 새로 생성되면 .map()이 바뀌지 않은 프로젝트의 data까지 새 객체로
-  // 만들어버려, ProjectCard(memo)가 전부 리렌더된다. isExpanded는 아래에서
-  // ProjectCard에 별도 prop으로 넘겨 펼친 카드 하나의 prop만 바뀌게 한다.
+  // 만들어버려, ChecklistRow(memo)가 전부 리렌더된다. isExpanded는 아래에서
+  // ChecklistRow에 별도 prop으로 넘겨 펼친 카드 하나의 prop만 바뀌게 한다.
   const projectCards = useMemo<ProjectCardData[]>(() => {
     return todoTree.map((rootTodo) => ({
       todo: rootTodo,
@@ -182,6 +184,18 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
       recurringMissedCount: getRecurringMissedCount(todos, rootTodo),
     }));
   }, [todoTree, todos]);
+
+  // 필터·검색 결과(projectCards)를 시간 구간으로 묶는다. 구간 안 순서는 기존 order 그대로다.
+  // buildListSections가 내부에서 시계를 읽으므로, 날짜가 바뀌면(자정·탭 복귀·포커스) 다시 계산한다.
+  const todayKey = useTodayKey();
+  const listSections = useMemo(() => {
+    const cardById = new Map(projectCards.map((card) => [card.todo.id, card]));
+    return buildListSections(projectCards.map((card) => card.todo)).map((section) => ({
+      section,
+      cards: section.todos.map((todo) => cardById.get(todo.id)!),
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectCards, todayKey]);
 
   const deleteTargetTodo = deleteTargetId
     ? todos.find((t) => t.id === deleteTargetId)
@@ -314,19 +328,16 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
                 할 일 {projectCards.length}개
               </ProjectCountText>
             </ProjectListToolbar>
-            {projectCards.map((card) => (
-              <ProjectCard
-                key={card.todo.id}
-                data={card}
-                isExpanded={isProjectExpanded(card.todo.id)}
-                highlightedChildIds={highlightedChildIds}
-                onCardClick={handleCardClick}
-                onToggleExpand={handleToggleExpand}
-                onEdit={handleEdit}
-                onDelete={handleDeleteProject}
-                onAddChild={handleAddChild}
-              />
-            ))}
+            <TodoChecklist
+              sections={listSections}
+              isProjectExpanded={isProjectExpanded}
+              highlightedChildIds={highlightedChildIds}
+              onOpen={handleCardClick}
+              onToggleExpand={handleToggleExpand}
+              onEdit={handleEdit}
+              onDelete={handleDeleteProject}
+              onAddChild={handleAddChild}
+            />
           </>
         )}
       </ListWrapper>

@@ -54,16 +54,16 @@ vi.mock('../../hooks', async (importOriginal) => ({
 }))
 
 // Modal을 열었을 때(할 일 추가) TodoForm까지 렌더되면 그 자체의 훅 의존성이
-// 딸려오므로, 이 테스트가 보려는 것(부모 리렌더 시 ProjectCard로 내려가는 핸들러
+// 딸려오므로, 이 테스트가 보려는 것(부모 리렌더 시 ChecklistRow로 내려가는 핸들러
 // prop의 참조 안정성)과 무관한 실패 지점을 늘린다. 최소 스텁으로 대체한다.
 vi.mock('../todoForm/todoForm', () => ({
   default: () => null,
 }))
 
-const projectCardCalls: Array<Record<string, unknown>> = []
-vi.mock('../projectCard', () => ({
+const rowCalls: Array<Record<string, unknown>> = []
+vi.mock('../checklistRow', () => ({
   default: (props: Record<string, unknown>) => {
-    projectCardCalls.push(props)
+    rowCalls.push(props)
     return null
   },
 }))
@@ -98,34 +98,34 @@ const renderTodoList = (todos: Todo[], initialEntry = '/') =>
   )
 
 const lastCallFor = (id: string) =>
-  [...projectCardCalls]
+  [...rowCalls]
     .reverse()
     .find((call) => (call.data as { todo: Todo }).todo.id === id)
 
 // 마지막 렌더에서 화면에 나온 카드 id 목록
 const lastRenderedIds = (count: number) =>
-  projectCardCalls
+  rowCalls
     .slice(-count)
     .map((call) => (call.data as { todo: Todo }).todo.id)
 
 describe('TodoList', () => {
   it('행 컴포넌트로 내려가는 핸들러 prop은 무관한 상태 변경(리렌더) 후에도 참조가 유지되어야 한다 (React.memo가 실제로 작동하려면 필요)', async () => {
-    projectCardCalls.length = 0
+    rowCalls.length = 0
     const user = setupUser()
     renderTodoList([makeTodo()])
 
-    expect(projectCardCalls).toHaveLength(1)
-    const before = projectCardCalls[0]
+    expect(rowCalls).toHaveLength(1)
+    const before = rowCalls[0]
 
-    // "할 일 추가"는 projectCards(따라서 ProjectCard 목록)와는 무관한
+    // "할 일 추가"는 projectCards(따라서 행 목록)와는 무관한
     // 모달 오픈 상태(isOpen)만 바꾼다 — 이 리렌더에서도 핸들러 참조가 안 바뀌어야
     // memo가 불필요한 행 리렌더를 실제로 걸러낸다.
     await user.click(screen.getByRole('button', { name: '할 일 추가' }))
 
-    expect(projectCardCalls.length).toBeGreaterThanOrEqual(2)
-    const after = projectCardCalls[projectCardCalls.length - 1]
+    expect(rowCalls.length).toBeGreaterThanOrEqual(2)
+    const after = rowCalls[rowCalls.length - 1]
 
-    expect(after.onCardClick).toBe(before.onCardClick)
+    expect(after.onOpen).toBe(before.onOpen)
     expect(after.onToggleExpand).toBe(before.onToggleExpand)
     expect(after.onEdit).toBe(before.onEdit)
     expect(after.onDelete).toBe(before.onDelete)
@@ -133,27 +133,27 @@ describe('TodoList', () => {
   })
 
   it('하위 할 일이 있는 프로젝트를 삭제하려 하면 하위 할 일도 함께 삭제되고 되돌릴 수 없다고 알린다', async () => {
-    projectCardCalls.length = 0
+    rowCalls.length = 0
     renderTodoList([
       makeTodo({ id: 'todo-b', title: '이사 준비' }),
       makeTodo({ id: 'child-b1', title: '전입 신고', parentId: 'todo-b' }),
       makeTodo({ id: 'child-b2', title: '짐 싸기', parentId: 'todo-b' }),
     ])
 
-    const { onDelete } = projectCardCalls[projectCardCalls.length - 1] as { onDelete: (id: string) => void }
+    const { onDelete } = rowCalls[rowCalls.length - 1] as { onDelete: (id: string) => void }
     act(() => onDelete('todo-b'))
 
     expect(await screen.findByText(/하위 할 일 2개도 함께 삭제되고, 되돌릴 수 없어요/)).toBeInTheDocument()
   })
 
   it('한 프로젝트를 펼쳐도 다른 프로젝트의 data prop 참조는 바뀌지 않아야 한다 (memo가 실제로 걸러내려면 필요)', () => {
-    projectCardCalls.length = 0
+    rowCalls.length = 0
     const todoA = makeTodo({ id: 'todo-a', title: '프로젝트 A' })
     const todoB = makeTodo({ id: 'todo-b', title: '프로젝트 B' })
     renderTodoList([todoA, todoB])
 
     const findCall = (id: string) =>
-      [...projectCardCalls]
+      [...rowCalls]
         .reverse()
         .find((call) => (call.data as { todo: Todo }).todo.id === id)!
 
@@ -162,16 +162,16 @@ describe('TodoList', () => {
     expect(beforeA.isExpanded).toBe(false)
     expect(beforeB.isExpanded).toBe(false)
 
-    const callCountBeforeToggle = projectCardCalls.length
+    const callCountBeforeToggle = rowCalls.length
 
-    // 프로젝트 A의 펼치기 버튼을 누른 것과 동일한 효과 — ProjectCard는
+    // 프로젝트 A의 펼치기 버튼을 누른 것과 동일한 효과 — ChecklistRow는
     // 스텁이라 실제 아이콘 클릭이 불가능하므로 캡처해둔 onToggleExpand를
     // 직접 호출해 재현한다.
     act(() => {
       ;(beforeA.onToggleExpand as (id: string) => void)('todo-a')
     })
 
-    expect(projectCardCalls.length).toBeGreaterThan(callCountBeforeToggle)
+    expect(rowCalls.length).toBeGreaterThan(callCountBeforeToggle)
 
     const afterA = findCall('todo-a')
     const afterB = findCall('todo-b')
@@ -181,6 +181,41 @@ describe('TodoList', () => {
 
     expect(afterB.isExpanded).toBe(false)
     expect(afterB.data).toBe(beforeB.data)
+  })
+
+  it('할 일을 시간 구간 머리 아래로 묶어 보여준다 (빈 구간은 없다)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 0))
+    try {
+      renderTodoList([
+        makeTodo({ id: 'late', title: '지난 일', dueAt: new Date(2026, 11, 1, 9, 0).toISOString() }),
+        makeTodo({ id: 'now', title: '오늘 일', dueAt: new Date(2026, 11, 3, 18, 0).toISOString() }),
+        makeTodo({ id: 'none', title: '날짜 없는 일' }),
+      ])
+      const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+      expect(headings).toEqual(['기한 지남1', '오늘1', '날짜 없음1'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('화면을 연 채 자정을 넘기고 창에 돌아오면 구간을 다시 계산한다', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 3, 23, 50, 0))
+    try {
+      renderTodoList([
+        makeTodo({ id: 'today', title: '오늘 일', dueAt: new Date(2026, 11, 3, 23, 55).toISOString() }),
+      ])
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['오늘1'])
+
+      vi.setSystemTime(new Date(2026, 11, 4, 0, 10, 0))
+      act(() => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['기한 지남1'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('AI로 계획 버튼을 누르면 AI 플랜 모달이 열리고 닫힌다', async () => {
@@ -217,7 +252,7 @@ describe('TodoList', () => {
     })
 
     it('결과 수는 카드 수 기준이고, 하위만 걸린 카드는 자동 펼침되며 안 걸린 하위를 흐릴 수 있게 Set을 넘긴다', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       const user = setupUser()
       renderTodoList(searchTodos())
 
@@ -238,13 +273,13 @@ describe('TodoList', () => {
     })
 
     it('필터가 없으면 highlightedChildIds를 넘기지 않는다(아무것도 흐리지 않음)', () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       renderTodoList(searchTodos())
       expect(lastCallFor('todo-b')!.highlightedChildIds).toBeUndefined()
     })
 
     it('우선순위 칩을 누르면 그 우선순위 카드만 남는다', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       const user = setupUser()
       renderTodoList(searchTodos())
 
@@ -254,7 +289,7 @@ describe('TodoList', () => {
     })
 
     it('URL에 있던 검색어로 처음부터 걸러지고, 마운트 때 지워지지 않는다', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       renderTodoList(searchTodos(), '/?q=%EC%A0%84%EC%9E%85')
 
       expect(screen.getByPlaceholderText('할 일 검색...')).toHaveValue('전입')
@@ -272,7 +307,7 @@ describe('TodoList', () => {
     })
 
     it('직접 펼친 카드 A는 검색을 지운 뒤에도 펼쳐져 있고, 검색으로 자동 펼쳐진 카드 B는 접힌다', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       const user = setupUser()
       renderTodoList(searchTodos())
 
@@ -294,13 +329,13 @@ describe('TodoList', () => {
     })
 
     it('자동 펼쳐진 카드를 누르면 접히고, 다시 누르면 펼쳐진다', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       const user = setupUser()
       renderTodoList(searchTodos())
 
       await user.type(screen.getByPlaceholderText('할 일 검색...'), '전입')
       await waitFor(() => expect(lastCallFor('todo-b')!.isExpanded).toBe(true), SEARCH_APPLIED)
-      // ProjectCard 목은 렌더 중에 props를 기록하므로, 커밋 전에 버려질 수 있는
+      // ChecklistRow 목은 렌더 중에 props를 기록하므로, 커밋 전에 버려질 수 있는
       // 렌더(URL 갱신은 startTransition)도 잡힌다. 토글 핸들러는 커밋 후 effect로
       // 갱신되는 ref를 읽으므로, 검색 결과가 실제 DOM에 반영될 때까지 기다린 뒤 누른다.
       // (CI 부하에서 커밋 전 렌더만 보고 눌러 펼침 판정이 어긋났던 간헐 실패)
@@ -317,7 +352,7 @@ describe('TodoList', () => {
     })
 
     it('빈 결과의 "검색 취소"를 누르면 입력이 비고 목록이 돌아온다(디바운스 후에도 검색이 되살아나지 않음)', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       const user = setupUser()
       renderTodoList(searchTodos())
 
@@ -339,7 +374,7 @@ describe('TodoList', () => {
     })
 
     it('검색칸의 "검색 취소"를 누르면 입력이 비고 목록이 돌아온다', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       const user = setupUser()
       renderTodoList(searchTodos())
 
@@ -369,7 +404,7 @@ describe('TodoList', () => {
       })
 
     it('칩만 켜져 있으면 검색칸 버튼이 "필터 해제"이고, 누르면 칩이 꺼지고 목록이 돌아온다', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       const user = setupUser()
       renderTodoList(chipTodos())
 
@@ -386,7 +421,7 @@ describe('TodoList', () => {
     })
 
     it('검색어와 칩이 함께 있으면 "필터 해제"가 둘 다 지운다', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       const user = setupUser()
       renderTodoList(chipTodos())
 
@@ -405,7 +440,7 @@ describe('TodoList', () => {
     })
 
     it('칩만으로 결과가 없으면 빈 상태에도 "필터 해제"가 있고 누르면 목록이 돌아온다', async () => {
-      projectCardCalls.length = 0
+      rowCalls.length = 0
       const user = setupUser()
       renderTodoList(chipTodos())
 
