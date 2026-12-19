@@ -103,7 +103,7 @@ PriorityBadge (좌측 보더 chip, radius 4px, 중립 배경 + 텍스트만 컬�
 
 | 우선순위 | 좌측 보더 | 배경 | 텍스트 | 근거 |
 |---|---|---|---|---|
-| high | `colors.danger.main` `#E24B4A` | `colors.danger.background` `#FBEAEA` | `colors.danger.text` `#C53A39` | 기존 `colors.ts`의 danger 토큰 그대로 재사용. red 계열은 StatusBadge에서 쓰지 않으므로 충돌 없음 |
+| high | `colors.danger.main` `#E24B4A` | `colors.danger.background` `#FBEAEA` | `colors.danger.text` `#BE3433` | 기존 `colors.ts`의 danger 토큰 그대로 재사용. red 계열은 StatusBadge에서 쓰지 않으므로 충돌 없음 |
 | medium | `#F59E0B` (신규) | `#FEF3E2` (신규) | `#B45309` (신규) | amber 계열. `todoListItem.styles.tsx`의 `DueBadge`가 이미 임박 마감에 `#f59e0b`/`#f97316`를 하드코딩해서 쓰고 있어(76번 라인 부근) 앱 안에서 "amber = 경고/중간 긴급도" 인식이 이미 존재함 — 그 톤을 공식 색상으로 승격 |
 | low | `colors.border.tertiary` `#E5E7EB` | `colors.background.secondary` `#F4F5F6` | `colors.text.secondary` `#5F6368` | 완전 중립톤. 초록을 쓰지 않아 done 상태(브랜드 그린)와 절대 겹치지 않음 |
 
@@ -141,7 +141,7 @@ warning: {
 | CloseButton 기본 색상 | `#666` | `colors.text.secondary` |
 | CloseButton hover 배경 | `#f0f0f0` (무채색) | `#E0EDE8` (SNB `SidebarNavLink` hover와 동일 톤 재사용) |
 | CloseButton hover 색상 | `#333` | `colors.brand.secondary` |
-| ErrorText (신규, 기존 인라인 `style={{ color: "red" }}` 대체) | `red` | `colors.danger.text` `#C53A39` |
+| ErrorText (신규, 기존 인라인 `style={{ color: "red" }}` 대체) | `red` | `colors.danger.text` `#BE3433` |
 
 ### 2-2. 간격 및 크기
 
@@ -449,7 +449,7 @@ background-color, color 모두 0.15s ease
   ↓
 handleSubmit(onSubmit) 실행 (react-hook-form validation)
   ↓
-[title 비어있음] → errors.title 세팅 → ErrorText(#C53A39) 렌더링, Input 아래 표시
+[title 비어있음] → errors.title 세팅 → ErrorText(#BE3433) 렌더링, Input 아래 표시
   ↓ (검증 통과 시)
 useUpdateTodo.mutate(...)
   → 성공: toast.success + handleClose() (Panel/Overlay 언마운트)
@@ -480,13 +480,13 @@ StatusBadge, PriorityBadge는 `todo.status`/`todo.priority` 값에 따라 읽기
 
 | priority 값 | 표시 텍스트 | 좌측 보더 | 배경 | 텍스트 색 |
 |---|---|---|---|---|
-| `high` | 높음 | `#E24B4A` | `#FBEAEA` | `#C53A39` |
+| `high` | 높음 | `#E24B4A` | `#FBEAEA` | `#BE3433` |
 | `medium` | 중간 | `#F59E0B` | `#FEF3E2` | `#B45309` |
 | `low` | 낮음 | `#E5E7EB` | `#F4F5F6` | `#5F6368` |
 
 ### 5-4. 폼 필드 검증 에러
 
-`title` 필드가 비어있는 상태로 제출 시 `errors.title` 활성화 → `ErrorText`(`#C53A39`, 12px) 노출. `Input` 자체 보더 색은 변경하지 않는다 (스코프 최소화 — 필요 시 `$hasError` prop 추가는 향후 개선 항목으로 9절에 별도 명시).
+`title` 필드가 비어있는 상태로 제출 시 `errors.title` 활성화 → `ErrorText`(`#BE3433`, 12px) 노출. `Input` 자체 보더 색은 변경하지 않는다 (스코프 최소화 — 필요 시 `$hasError` prop 추가는 향후 개선 항목으로 9절에 별도 명시).
 
 ### 5-5. 버튼 상태
 

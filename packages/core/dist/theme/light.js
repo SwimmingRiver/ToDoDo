@@ -1,4 +1,4 @@
-const danger = { main: "#E24B4A", subtle: "#F5C2C1", background: "#FBEAEA", text: "#C53A39" };
+const danger = { main: "#E24B4A", subtle: "#F5C2C1", background: "#FBEAEA", text: "#BE3433" };
 export const lightTokens = {
     brand: {
         /** 글자·아이콘, 흰 글자를 얹는 솔리드 배경, 포커스. 흰색과 6.20:1. */
