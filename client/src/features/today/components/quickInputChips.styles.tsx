@@ -49,7 +49,10 @@ const CancelButton = styled.button`
   }
 `;
 
+// 보이는 크기는 28px 그대로, ::before를 위아래 8px씩 넓혀 터치 영역 44px을 만든다.
+// 가로는 글자 폭이 44px보다 넓으므로 늘리지 않는다(옆 칩의 × 터치 영역과 겹치지 않게).
 const RestoreButton = styled.button`
+  position: relative;
   min-height: 28px;
   padding: 0 4px;
   font-size: 13px;
@@ -58,6 +61,12 @@ const RestoreButton = styled.button`
   border: none;
   text-decoration: underline;
   cursor: pointer;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
 
   &:focus-visible {
     outline: 2px solid ${colors.brand.strong};
