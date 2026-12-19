@@ -1,5 +1,6 @@
 import { styled, css } from "styled-components";
 import { colors } from "@/styles/colors";
+import { media } from "@/styles/breakpoints";
 import { statusColors, type Status } from "@/styles/statusColors";
 
 export const RowItem = styled.li`
@@ -23,6 +24,16 @@ export const RowLine = styled.div<{ $child?: boolean }>`
   min-height: ${({ $child }) => ($child ? "44px" : "46px")};
   padding: 0 4px;
   border-bottom: 1px solid ${colors.border.tertiary};
+
+  /* 좁은 폭: 한 줄에 배지·진행·버튼이 다 들어가면 제목이 거의 안 보인다.
+     첫 줄은 링·제목·동작·메뉴, 둘째 줄은 제목 아래에 메타(지남·하위 진행)를 둔다. */
+  ${media.mobile} {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto auto;
+    column-gap: 10px;
+    row-gap: 0;
+    align-items: center;
+  }
 `;
 
 const ringColor = (status: Status, overdue?: boolean) =>
@@ -80,6 +91,11 @@ export const RingButton = styled.button`
   border-radius: 50%;
   background: none;
   cursor: pointer;
+
+  ${media.mobile} {
+    grid-column: 1;
+    grid-row: 1;
+  }
 `;
 
 export const TitleButton = styled.button<{ $done?: boolean }>`
@@ -108,6 +124,11 @@ export const TitleButton = styled.button<{ $done?: boolean }>`
   &:hover {
     text-decoration: underline;
   }
+
+  ${media.mobile} {
+    grid-column: 2;
+    grid-row: 1;
+  }
 `;
 
 export const Meta = styled.div`
@@ -117,6 +138,28 @@ export const Meta = styled.div`
   flex-shrink: 0;
   font-size: 13px;
   color: ${colors.text.secondary};
+
+  ${media.mobile} {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    min-width: 0;
+    padding-bottom: 8px;
+  }
+`;
+
+/** 부모가 넘긴 행 동작(예: 오늘로 옮기기)을 감싼다. 넓은 폭에서는 레이아웃에 영향이 없다. */
+export const ActionSlot = styled.div`
+  display: contents;
+
+  ${media.mobile} {
+    display: flex;
+    align-items: center;
+    grid-column: 3;
+    grid-row: 1;
+  }
 `;
 
 export const PriorityMark = styled.span`
@@ -150,11 +193,21 @@ export const ProgressToggle = styled.button`
   &:hover {
     color: ${colors.text.primary};
   }
+
+  /* 둘째 줄에서는 눌리는 영역(44px)이 줄 높이를 키우지 않게 위아래로 겹쳐 둔다. */
+  ${media.mobile} {
+    margin: -8px 0;
+  }
 `;
 
 export const MenuWrap = styled.div`
   position: relative;
   flex-shrink: 0;
+
+  ${media.mobile} {
+    grid-column: 4;
+    grid-row: 1;
+  }
 `;
 
 export const MoreButton = styled.button`

@@ -24,6 +24,7 @@ import {
   Menu,
   MenuItem,
   ChildList,
+  ActionSlot,
 } from "./checklistRow.styles";
 
 const STATUS_LABELS: Record<Todo["status"], string> = {
@@ -217,6 +218,7 @@ const ChecklistRow = memo(
       overdueInfo.isOverdue && todo.status !== "done" && !dateMeta?.missed;
     const ringOverdue = overdueInfo.isOverdue && todo.status !== "done";
     const doneChildren = childTodos.filter((c) => c.status === "done").length;
+    const action = rowAction?.(todo);
 
     return (
       <RowItem>
@@ -251,7 +253,7 @@ const ChecklistRow = memo(
               </ProgressToggle>
             )}
           </Meta>
-          {rowAction?.(todo)}
+          {action && <ActionSlot>{action}</ActionSlot>}
           <RowMenu todo={todo} onEdit={onEdit} onDelete={onDelete} onAddChild={onAddChild} />
         </RowLine>
         {isExpanded && childTodos.length > 0 && (
