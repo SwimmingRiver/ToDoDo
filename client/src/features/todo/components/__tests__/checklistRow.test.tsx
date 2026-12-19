@@ -1,0 +1,193 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { setupUser } from "@/test/setupUser";
+import ChecklistRow from "../checklistRow";
+import type { Todo } from "../../types";
+import type { ProjectCardData } from "../../utils/projectUtils";
+
+const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
+  id: "todo-1",
+  userId: "user-1",
+  title: "분기 보고서",
+  status: "todo",
+  priority: "medium",
+  startAt: null,
+  dueAt: null,
+  doneAt: null,
+  parentId: null,
+  order: 0,
+  recurrence: null,
+  recurrenceId: null,
+  createdAt: "2026-06-14T00:00:00.000Z",
+  updatedAt: "2026-06-14T00:00:00.000Z",
+  ...overrides,
+});
+
+const makeData = (overrides: Partial<ProjectCardData> = {}): ProjectCardData => ({
+  todo: makeTodo(),
+  childTodos: [],
+  progress: 0,
+  subtaskInfo: { total: 0, statusText: "시작 전" },
+  overdueInfo: { isOverdue: false, daysOver: 0 },
+  recurringMissedCount: 0,
+  ...overrides,
+});
+
+const setup = (
+  data: ProjectCardData,
+  props: Partial<Parameters<typeof ChecklistRow>[0]> = {},
+) => {
+  const handlers = {
+    onOpen: vi.fn(),
+    onToggleExpand: vi.fn(),
+    onEdit: vi.fn(),
+    onDelete: vi.fn(),
+    onAddChild: vi.fn(),
+  };
+  const user = setupUser();
+  render(
+    <ChecklistRow data={data} isExpanded={false} {...handlers} {...props} />,
+  );
+  return { user, ...handlers };
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 0));
+});
+afterEach(() => vi.useRealTimers());
+
+describe("ChecklistRow", () => {
+  it("제목을 누르면 onOpen이 해당 할 일로 호출된다", async () => {
+    const data = makeData();
+    const { user, onOpen } = setup(data);
+    await user.click(screen.getByRole("button", { name: "분기 보고서" }));
+    expect(onOpen).toHaveBeenCalledWith(data.todo);
+  });
+
+  it("더보기 메뉴의 수정·삭제·하위 추가가 각 콜백을 부른다", async () => {
+    const data = makeData();
+    const { user, onEdit, onDelete, onAddChild } = setup(data);
+
+    await user.click(screen.getByRole("button", { name: "더보기" }));
+    await user.click(screen.getByRole("menuitem", { name: "수정" }));
+    expect(onEdit).toHaveBeenCalledWith(data.todo);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "더보기" }));
+    await user.click(screen.getByRole("menuitem", { name: "하위 작업 추가" }));
+    expect(onAddChild).toHaveBeenCalledWith("todo-1");
+
+    await user.click(screen.getByRole("button", { name: "더보기" }));
+    await user.click(screen.getByRole("menuitem", { name: "삭제" }));
+    expect(onDelete).toHaveBeenCalledWith("todo-1");
+  });
+
+  it("반복 회차는 하위 작업 추가 항목이 비활성이다", async () => {
+    const data = makeData({
+      todo: makeTodo({
+        recurrenceId: "rec-1",
+        recurrence: { type: "daily", endType: "indefinite" },
+      }),
+    });
+    const { user, onAddChild } = setup(data);
+    await user.click(screen.getByRole("button", { name: "더보기" }));
+    const item = screen.getByRole("menuitem", { name: "하위 작업 추가" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    await user.click(item);
+    expect(onAddChild).not.toHaveBeenCalled();
+  });
+
+  it("우선순위 높음에만 !가 보인다", () => {
+    const { unmount } = render(
+      <ChecklistRow
+        data={makeData({ todo: makeTodo({ priority: "high" }) })}
+        isExpanded={false}
+        onOpen={vi.fn()}
+        onToggleExpand={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onAddChild={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("우선순위 높음")).toHaveTextContent("!");
+    unmount();
+    setup(makeData());
+    expect(screen.queryByLabelText("우선순위 높음")).not.toBeInTheDocument();
+  });
+
+  it("rowAction이 행 안에 렌더된다", () => {
+    setup(makeData(), {
+      rowAction: (todo) => <button type="button">옮기기 {todo.id}</button>,
+    });
+    expect(screen.getByRole("button", { name: "옮기기 todo-1" })).toBeInTheDocument();
+  });
+
+  it("상태 링은 표시 전용이라 버튼이 아니다", () => {
+    setup(makeData({ todo: makeTodo({ status: "doing" }) }));
+    expect(screen.getByRole("img", { name: "진행 중" })).toBeInTheDocument();
+  });
+
+  it("하위가 있으면 진행 1/2 토글이 보이고 누르면 onToggleExpand를 부른다", async () => {
+    const data = makeData({
+      childTodos: [
+        makeTodo({ id: "c1", title: "하나", parentId: "todo-1", status: "done" }),
+        makeTodo({ id: "c2", title: "둘", parentId: "todo-1" }),
+      ],
+    });
+    const { user, onToggleExpand } = setup(data);
+    const toggle = screen.getByRole("button", { name: "하위 할 일 펼치기" });
+    expect(toggle).toHaveTextContent("1/2");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(onToggleExpand).toHaveBeenCalledWith("todo-1");
+  });
+
+  it("반복이면 반복 표시와 'N회 밀림'이 보인다", () => {
+    setup(
+      makeData({
+        todo: makeTodo({ recurrenceId: "rec-1" }),
+        recurringMissedCount: 3,
+      }),
+    );
+    expect(screen.getByText("반복")).toBeInTheDocument();
+    expect(screen.getByText("3회 밀림")).toBeInTheDocument();
+  });
+
+  it("지난 마감은 'N일 지남', 오늘 시각은 HH:MM으로 보인다", () => {
+    const overdue = new Date(2026, 11, 0, 9, 0, 0).toISOString(); // 11월 30일
+    const { unmount } = render(
+      <ChecklistRow
+        data={makeData({
+          todo: makeTodo({ dueAt: overdue }),
+          overdueInfo: { isOverdue: true, daysOver: 3 },
+        })}
+        isExpanded={false}
+        onOpen={vi.fn()}
+        onToggleExpand={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onAddChild={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("3일 지남")).toBeInTheDocument();
+    unmount();
+    setup(makeData({ todo: makeTodo({ dueAt: new Date(2026, 11, 3, 18, 0, 0).toISOString() }) }));
+    expect(screen.getByText("18:00")).toBeInTheDocument();
+  });
+
+  it("펼치면 하위 행이 부모 아래에 보이고 검색에 안 걸린 하위는 data-dimmed가 붙는다", () => {
+    const data = makeData({
+      childTodos: [
+        makeTodo({ id: "c1", title: "걸린 하위", parentId: "todo-1" }),
+        makeTodo({ id: "c2", title: "안 걸린 하위", parentId: "todo-1" }),
+      ],
+    });
+    setup(data, { isExpanded: true, highlightedChildIds: new Set(["c1"]) });
+    const list = screen.getByRole("list", { name: "하위 할 일" });
+    const hit = within(list).getByText("걸린 하위").closest("li")!;
+    const miss = within(list).getByText("안 걸린 하위").closest("li")!;
+    expect(hit).not.toHaveAttribute("data-dimmed");
+    expect(miss).toHaveAttribute("data-dimmed", "true");
+  });
+});
