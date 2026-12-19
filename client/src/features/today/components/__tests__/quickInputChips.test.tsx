@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen, act } from "@testing-library/react";
 import type { QuickInputToken } from "@tododo/core/dist/quickInput/index.js";
 import { setupUser } from "@/test/setupUser";
 import QuickInputChips from "../quickInputChips";
@@ -70,11 +70,49 @@ describe("QuickInputChips", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("aria-live 영역이 인식 결과를 요약하고 토큰이 없으면 비어 있다", () => {
-    const { container, rerender, onCancel, onRestore } = setup();
-    const live = container.querySelector('[aria-live="polite"]');
-    expect(live).toHaveTextContent("날짜 내일 · 12월 20일 (일), 시간 오후 3:00로 인식했어요");
-    rerender(<QuickInputChips tokens={[]} hasDisabled onCancel={onCancel} onRestore={onRestore} />);
-    expect(container.querySelector('[aria-live="polite"]')).toBeEmptyDOMElement();
+  describe("aria-live 안내", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("입력이 멈춘 뒤(600ms) 인식 결과를 요약하고 토큰이 없으면 비운다", () => {
+      vi.useFakeTimers();
+      const { container, rerender, onCancel, onRestore } = setup();
+      const live = () => container.querySelector('[aria-live="polite"]');
+      // 칩은 바로 보이지만 안내는 아직 읽지 않는다
+      expect(screen.getByText("오후 3:00")).toBeInTheDocument();
+      expect(live()).toBeEmptyDOMElement();
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(live()).toHaveTextContent("날짜 내일 · 12월 20일 (일), 시간 오후 3:00로 인식했어요");
+
+      rerender(<QuickInputChips tokens={[]} hasDisabled onCancel={onCancel} onRestore={onRestore} />);
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(live()).toBeEmptyDOMElement();
+    });
+
+    it("600ms 안에 연달아 바뀌면 마지막 결과 한 번만 안내한다", () => {
+      vi.useFakeTimers();
+      const { container, rerender, onCancel, onRestore } = setup({ tokens: [dateToken] });
+      const live = () => container.querySelector('[aria-live="polite"]');
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      rerender(
+        <QuickInputChips tokens={[dateToken, timeToken]} hasDisabled={false} onCancel={onCancel} onRestore={onRestore} />,
+      );
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      // 처음 토큰 기준으로는 600ms가 지났지만, 바뀐 뒤 600ms가 안 됐으므로 아직 비어 있다
+      expect(live()).toBeEmptyDOMElement();
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(live()).toHaveTextContent("날짜 내일 · 12월 20일 (일), 시간 오후 3:00로 인식했어요");
+    });
   });
 });
