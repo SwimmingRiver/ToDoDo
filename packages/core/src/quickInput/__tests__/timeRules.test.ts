@@ -38,6 +38,10 @@ describe("to24Hour", () => {
     expect(to24Hour("오전", 12)).toBeNull();
     expect(to24Hour("밤", 11)).toBe(23);
     expect(to24Hour("밤", 12)).toBeNull();
+    for (const [h, e] of [[1, 13], [6, 18], [7, 7], [10, 10], [11, 11], [12, 12]])
+      expect(to24Hour("낮", h)).toBe(e);
+    for (const [h, e] of [[1, 1], [2, 2], [5, 5], [6, 18], [9, 21], [11, 23]])
+      expect(to24Hour("밤", h)).toBe(e);
     expect(to24Hour("오후", 0)).toBeNull();
     expect(to24Hour("오후", 13)).toBeNull();
     expect(to24Hour(undefined, 3)).toBe(15);
@@ -58,6 +62,15 @@ describe("접두어 + 시", () => {
     ["아침 8시", [8, 0]],
     ["낮 1시", [13, 0]],
     ["낮 12시", [12, 0]],
+    ["낮 6시", [18, 0]],
+    ["낮 7시", [7, 0]],
+    ["낮 10시", [10, 0]],
+    ["낮 11시", [11, 0]],
+    ["밤 1시", [1, 0]],
+    ["밤 2시", [2, 0]],
+    ["밤 5시", [5, 0]],
+    ["밤 6시", [18, 0]],
+    ["밤 9시", [21, 0]],
     ["오후3시", [15, 0]],
   ])("%s", (text, expected) => {
     expect(hm(`${text} 회의`)).toEqual(expected);

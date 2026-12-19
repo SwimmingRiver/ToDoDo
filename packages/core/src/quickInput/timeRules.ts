@@ -3,7 +3,6 @@ import { formatTimeLabel } from "./labels";
 import type { Rule, RuleMatch } from "./types";
 
 const AM_PREFIXES = ["새벽", "아침", "오전"];
-const PM_PREFIXES = ["낮", "오후", "저녁", "밤"];
 
 /**
  * 시 값을 24시간제로 바꾼다. 인식하지 않는 값(0시, 오전 12시, 범위 밖)은 null.
@@ -14,10 +13,12 @@ export const to24Hour = (prefix: string | undefined, hour: number): number | nul
   if (prefix === undefined) return hour <= 6 ? hour + 12 : hour;
   if (hour > 12) return null;
   if (AM_PREFIXES.includes(prefix)) return hour === 12 ? null : hour;
-  if (PM_PREFIXES.includes(prefix)) {
-    if (hour === 12) return prefix === "낮" || prefix === "오후" ? 12 : null; // 밤·저녁 12시는 자정
-    return hour + 12;
-  }
+  if (prefix === "오후") return hour === 12 ? 12 : hour + 12;
+  if (prefix === "저녁") return hour === 12 ? null : hour + 12; // 저녁 12시는 자정
+  // 낮: 1~6시만 오후, 7~12시는 쓴 그대로(낮 11시 = 11:00)
+  if (prefix === "낮") return hour <= 6 ? hour + 12 : hour;
+  // 밤: 6~11시만 +12, 1~5시는 새벽 시각 그대로, 12시(자정)는 인식하지 않음
+  if (prefix === "밤") return hour === 12 ? null : hour >= 6 ? hour + 12 : hour;
   return null;
 };
 
@@ -72,7 +73,7 @@ const collect = (
   return out;
 };
 
-const PREFIX = `${[...AM_PREFIXES, ...PM_PREFIXES].join("|")}`;
+const PREFIX = `${[...AM_PREFIXES, "낮", "오후", "저녁", "밤"].join("|")}`;
 
 const hourRule: Rule = {
   kind: "time",
