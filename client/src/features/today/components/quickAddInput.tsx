@@ -112,7 +112,7 @@ const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
       // 입력 흐름을 끊지 않도록 칸만 비운 채 포커스를 유지한다.
       // 저장 중에 다음 제목을 치기 시작했다면 그 입력은 지우지 않는다.
       // 선택한 날짜가 아닌 날에 저장됐을 때만 어디로 갔는지 알려 준다(목록에서 사라져 보이므로).
-      onSuccess: (landingDateKey: string) => {
+      onSuccess: (landingDateKey: string, suffix: string) => {
         if (textRef.current === submitted) {
           textRef.current = "";
           setText("");
@@ -120,7 +120,7 @@ const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
           setDisabled(NONE_DISABLED);
         }
         if (landingDateKey !== dateKey) {
-          toast.success("추가 완료", `${formatLandingDate(landingDateKey)}에 추가했어요`);
+          toast.success("추가 완료", `${formatLandingDate(landingDateKey)}${suffix}`);
         }
       },
       onError: () => toast.error("추가 실패", "할 일을 추가하지 못했어요. 다시 시도해 주세요"),
@@ -132,12 +132,12 @@ const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
     if (request.kind === "recurring") {
       createRecurringTodo.mutate(request.todo, {
         ...handlers,
-        onSuccess: (created) => handlers.onSuccess(firstOccurrenceDateKey(created) ?? request.landingDateKey),
+        onSuccess: (created) => handlers.onSuccess(firstOccurrenceDateKey(created) ?? request.landingDateKey, "부터 반복해요"),
       });
     } else {
       createTodo.mutate(request.todo, {
         ...handlers,
-        onSuccess: () => handlers.onSuccess(request.landingDateKey),
+        onSuccess: () => handlers.onSuccess(request.landingDateKey, "에 추가했어요"),
       });
     }
   };

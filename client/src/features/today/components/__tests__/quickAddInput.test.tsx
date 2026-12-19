@@ -141,7 +141,7 @@ describe("QuickAddInput", () => {
 });
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
-const formatLanding = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAY[d.getDay()]})에 추가했어요`;
+const formatLanding = (d: Date, suffix = "에 추가했어요") => `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAY[d.getDay()]})${suffix}`;
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const atTime = (d: Date, h: number, m = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
 
@@ -334,7 +334,7 @@ describe("QuickAddInput 빠른 입력 인식", () => {
 
     await user.type(screen.getByLabelText("빠른 할 일 추가"), "매주 월 회의{Enter}");
 
-    expect(toastSuccess).toHaveBeenCalledWith("추가 완료", formatLanding(firstMonday));
+    expect(toastSuccess).toHaveBeenCalledWith("추가 완료", formatLanding(firstMonday, "부터 반복해요"));
   });
 
   it("반복의 첫 회차가 선택한 날짜면 안내 토스트를 띄우지 않는다", async () => {
