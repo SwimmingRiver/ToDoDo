@@ -194,6 +194,7 @@ export interface Rule { kind: QuickInputKind; find(text: string, now: Date): Rul
 
 core 파서 PR이 병합된 뒤, 아래는 **별도 계획**으로 쓴다. 착수 조건: 웹은 jormungandr ① 병합 후(`quickInput`·`todayPage.tsx`가 겹침), 앱은 1.2.0.
 
+- **번들 함정(필수):** client 런타임에서 `@tododo/core` 루트 import 금지. 루트가 todoApi(firestore)를 re-export해 초기 번들이 약 76kB 늘어난다. 웹 `QuickAddInput`은 `@tododo/core/dist/quickInput/index.js`처럼 하위 경로로 가져온다(theme이 이렇게 쓰는 방식을 따른다). 연결 후 번들 증분을 실측한다.
 - 웹 `QuickAddInput`: 칩 영역(`aria-live`, ×=`<button>`, aria-label `날짜/시간/반복 인식 취소`, 포커스 입력창 복귀), `compositionstart/end` 동안 파싱 보류, 제출 시 반복이면 `useCreateRecurringTodo`, 아니면 `useCreateTodo`(날짜·시간 없으면 기존처럼 `startAt = dateKey 00:00`, `dueAt null`), "되돌린 칩 다시 켜기".
 - 앱 `QuickAddInput`: 같은 동작. 조합 중 처리는 `onChangeText` 디바운스로 대체, ×는 44pt.
 - `todoForm.tsx`(할 일 추가 모달)는 **범위 밖**(승인).
