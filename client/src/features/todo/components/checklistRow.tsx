@@ -27,7 +27,7 @@ const STATUS_LABELS: Record<Todo["status"], string> = {
   done: "완료",
 };
 
-/** 날짜·시각 메타. 지난 건 "어제/N일 지남", 오늘은 시각(없으면 "오늘"), 그 외 "M/D 시각". */
+/** 날짜·시각 메타. 지난 건 "어제/N일 지남", 오늘은 시각(없으면 "오늘"), 그 외 "M월 D일 시각". */
 function formatDateMeta(todo: Todo, now: Date): string | null {
   const base = getMissedBaseDate(todo);
   if (!base) return null;
@@ -37,7 +37,7 @@ function formatDateMeta(todo: Todo, now: Date): string | null {
   if (daysLeft === 0) return time ?? "오늘";
   if (daysLeft === 1) return time ? `내일 ${time}` : "내일";
   const d = new Date(base);
-  const date = `${d.getMonth() + 1}/${d.getDate()}`;
+  const date = `${d.getMonth() + 1}월 ${d.getDate()}일`;
   return time ? `${date} ${time}` : date;
 }
 
