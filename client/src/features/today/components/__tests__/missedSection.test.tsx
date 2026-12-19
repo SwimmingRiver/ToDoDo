@@ -126,9 +126,14 @@ describe('MissedSection 컴포넌트', () => {
     const todos = missed(7)
     renderSection(todos)
     expect(screen.getAllByRole('button', { name: /오늘로 옮기기$/ })).toHaveLength(6)
-    fireEvent.click(screen.getByRole('button', { name: '모두 오늘로 옮기기' }))
+    fireEvent.click(screen.getByRole('button', { name: '7개 모두 오늘로 옮기기' }))
     expect(moveMock).toHaveBeenCalledWith(todos)
     expect(screen.getByRole('button', { name: '2개 더 보기' })).toBeInTheDocument()
+  })
+
+  it('접힌 항목이 없으면 머리 버튼에 개수를 붙이지 않는다', () => {
+    renderSection(missed(3))
+    expect(screen.getByRole('button', { name: '모두 오늘로 옮기기' })).toBeInTheDocument()
   })
 
   it('항목이 0개면 옮기기 버튼도 없다', () => {

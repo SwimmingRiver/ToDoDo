@@ -41,11 +41,17 @@ export const RowMoveButton = ({ todo }: { todo: Todo }) => {
   );
 };
 
-export const SectionMoveAllButton = ({ todos }: { todos: Todo[] }) => {
+interface SectionMoveAllButtonProps {
+  todos: Todo[];
+  /** 화면에 보이지 않는 항목까지 옮길 때, 옮겨질 전체 개수를 라벨에 드러낸다. */
+  showCount?: boolean;
+}
+
+export const SectionMoveAllButton = ({ todos, showCount = false }: SectionMoveAllButtonProps) => {
   const { move, isPending } = useMoveTodosToToday();
   return (
     <TextButton type="button" disabled={isPending} onClick={() => void move(todos)}>
-      모두 오늘로 옮기기
+      {showCount ? `${todos.length}개 ` : ""}모두 오늘로 옮기기
     </TextButton>
   );
 };

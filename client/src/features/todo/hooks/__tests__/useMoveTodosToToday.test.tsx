@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useMoveTodosToToday } from '../useMoveTodosToToday'
 import type { Todo } from '../../types/todo.type'
+import { writeTodoDates } from '../../api'
 
 vi.mock('@/shared/lib/firebase', () => ({
   auth: { currentUser: { uid: 'test-user-id' } },
@@ -11,6 +12,9 @@ vi.mock('@/shared/lib/firebase', () => ({
 }))
 vi.mock('@/shared/lib/firestore', () => ({ db: {} }))
 vi.mock('../../api', () => ({ writeTodoDates: vi.fn() }))
+
+const sentry = vi.hoisted(() => ({ captureException: vi.fn() }))
+vi.mock('@sentry/react', () => sentry)
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('@/shared/ui/toast/useToast', () => ({ useToast: () => toast }))
@@ -41,7 +45,20 @@ const setup = (cached: Todo[] = []) => {
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
   })
   queryClient.setQueryData(['todos'], cached)
-  const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+  // 실제 새로 받아오기처럼, 무효화되면 마지막으로 쓴 값이 캐시에 반영되게 한다.
+  const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries').mockImplementation(async (filters) => {
+    const key = (filters as { queryKey?: unknown[] } | undefined)?.queryKey
+    const calls = vi.mocked(writeTodoDates).mock.calls
+    const last = calls[calls.length - 1]?.[0]
+    if (key?.[0] === 'todos' && last) {
+      queryClient.setQueryData<Todo[]>(['todos'], (old) =>
+        (old ?? []).map((t) => {
+          const u = last.find((x) => x.id === t.id)
+          return u ? { ...t, dueAt: u.dueAt, startAt: u.startAt } : t
+        }),
+      )
+    }
+  })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
@@ -113,7 +130,11 @@ describe('useMoveTodosToToday', () => {
     await act(async () => {
       await result.current.move([a, b])
     })
-    queryClient.setQueryData(['todos'], [{ ...a, status: 'done' }, b])
+    const moved = queryClient.getQueryData<Todo[]>(['todos'])!
+    queryClient.setQueryData(
+      ['todos'],
+      moved.map((t) => (t.id === 'a' ? { ...t, status: 'done' as const } : t)),
+    )
 
     await act(async () => {
       getAction().onClick()
@@ -132,7 +153,8 @@ describe('useMoveTodosToToday', () => {
     await act(async () => {
       await result.current.move([a, b])
     })
-    queryClient.setQueryData(['todos'], [b])
+    const moved = queryClient.getQueryData<Todo[]>(['todos'])!
+    queryClient.setQueryData(['todos'], moved.filter((t) => t.id === 'b'))
 
     await act(async () => {
       getAction().onClick()
@@ -176,6 +198,32 @@ describe('useMoveTodosToToday', () => {
     expect(writeTodoDates).toHaveBeenCalledTimes(1)
   })
 
+  it('옮긴 뒤 날짜를 직접 고친 항목은 실행 취소로 덮어쓰지 않는다', async () => {
+    const { writeTodoDates } = await import('../../api')
+    vi.mocked(writeTodoDates).mockResolvedValue(undefined)
+    const a = makeTodo({ id: 'a', dueAt: OLD_DUE })
+    const b = makeTodo({ id: 'b', dueAt: OLD_DUE })
+    const { result, queryClient } = setup([a, b])
+    await act(async () => {
+      await result.current.move([a, b])
+    })
+    const written = vi.mocked(writeTodoDates).mock.calls[0][0]
+    const editedDue = new Date(2026, 5, 19, 9, 30, 0).toISOString()
+    queryClient.setQueryData(['todos'], [
+      { ...a, dueAt: editedDue },
+      { ...b, dueAt: written[1].dueAt, startAt: written[1].startAt },
+    ])
+
+    await act(async () => {
+      getAction().onClick()
+    })
+
+    expect(writeTodoDates).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(writeTodoDates).mock.calls[1][0]).toEqual([
+      { id: 'b', dueAt: OLD_DUE, startAt: null },
+    ])
+  })
+
   it('실행 취소를 두 번 눌러도 한 번만 쓴다', async () => {
     const { writeTodoDates } = await import('../../api')
     vi.mocked(writeTodoDates).mockResolvedValue(undefined)
@@ -196,7 +244,8 @@ describe('useMoveTodosToToday', () => {
 
   it('쓰기 실패 시 에러 토스트를 띄우고 todos를 무효화한다', async () => {
     const { writeTodoDates } = await import('../../api')
-    vi.mocked(writeTodoDates).mockRejectedValue(new Error('boom'))
+    const boom = new Error('boom')
+    vi.mocked(writeTodoDates).mockRejectedValue(boom)
     const todo = makeTodo({ dueAt: OLD_DUE })
     const { result, invalidateSpy } = setup([todo])
 
@@ -207,6 +256,7 @@ describe('useMoveTodosToToday', () => {
     expect(toast.error).toHaveBeenCalledWith('옮기지 못했어요', '잠시 후 다시 시도해 주세요')
     expect(toast.success).not.toHaveBeenCalled()
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['todos'] })
+    expect(sentry.captureException).toHaveBeenCalledWith(boom, { tags: { feature: 'moveToToday' } })
   })
 
   it('pending 중 두 번째 move는 무시한다', async () => {

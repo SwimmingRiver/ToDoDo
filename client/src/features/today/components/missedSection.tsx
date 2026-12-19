@@ -25,7 +25,7 @@ const MissedSection = ({ todos, selectedDate, onToggleDone }: MissedSectionProps
   const now = new Date();
 
   return (
-    <TodaySection title="놓친 일" action={<SectionMoveAllButton todos={todos} />}>
+    <TodaySection title="놓친 일" action={<SectionMoveAllButton todos={todos} showCount={hiddenCount > 0} />}>
       <List>
         {visible.map((todo) => (
           <TodayTodoItem
