@@ -2,7 +2,7 @@
 
 - 날짜: 2026-12-19
 - 브랜치: `feat/korean-quick-input`
-- 상태: **초안 — 사용자 승인 대기**
+- 상태: **승인됨 (2026-12-19)** — 간격 반복 제외, 반복+"까지"=종료일, 할 일 추가 모달은 범위 밖(모두 추천대로)
 - 출처: 경쟁 재조사(12-18) 차별화 4안 중 ③. 미리보기 UX는 사용자가 시안(칩 방식)을 보고 12-19 결정.
 
 ## 의도
@@ -116,7 +116,7 @@ parseQuickInput(text: string, now: Date, options?: {
 | 대상 | 내용 | 시점 |
 |---|---|---|
 | 웹 `/today` 빠른 추가 (`client/src/features/today/components/quickAddInput.tsx`) | 파서 호출, 칩 영역, 제출 시 `useCreateTodo` 또는 반복이면 `useCreateRecurringTodo` | ① 목록 개편(jormungandr) 병합 후 |
-| 웹 할 일 추가 모달 (`todoForm.tsx`) | 제목 입력에 같은 파서 적용 또는 범위 밖(결정 필요) | ① 병합 후 + squirrelfish와 파일 겹침 → **착수 전 관리자(tododo-69)에게 알림** |
+| 웹 할 일 추가 모달 (`todoForm.tsx`) | **범위 밖(승인)**. 모달은 이미 날짜·시간·반복 입력란이 있다. squirrelfish와 파일이 겹치므로 건드리지 않는다 | - |
 | 앱 빠른 추가 (`mobile/src/shared/ui/quickAddInput/QuickAddInput.tsx`) | 같은 방식. 앱은 TextInput 조합 이벤트를 따로 처리 | **앱 1.2.0** |
 
 - 1단계는 core 파서만(+테스트)이고, 입력창 연결은 별도 PR이다.
