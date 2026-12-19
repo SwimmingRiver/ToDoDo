@@ -160,6 +160,8 @@ const PlanHint = styled.p`
 /** PlanHint 안에서 조건을 한 줄씩 나눌 때 쓴다. */
 const HintLine = styled.span`
   display: block;
+  /* 좁은 폰 폭에서 "돌아가 / 요"처럼 한 글자만 넘어가지 않게 단어 단위로 줄바꿈한다. */
+  word-break: keep-all;
 
   & + & {
     margin-top: 4px;
@@ -177,10 +179,13 @@ const Notes = styled.div`
 
   p {
     margin: 0;
+    word-break: keep-all;
   }
 
   a {
     color: ${colors.brand.strong};
+    /* "환불 정 / 책"처럼 링크 문구가 쪼개지지 않게 한다. */
+    white-space: nowrap;
   }
 `;
 
