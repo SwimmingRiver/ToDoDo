@@ -12,3 +12,19 @@ export const formatTimeLabel = (hour: number, minute: number): string => {
   const h12 = hour % 12 || 12;
   return `${hour < 12 ? "오전" : "오후"} ${h12}:${String(minute).padStart(2, "0")}`;
 };
+
+/** 반복 칩 라벨. */
+export const formatRecurrenceLabel = (
+  r:
+    | { type: "daily" }
+    | { type: "weekly"; weekdays?: number[]; word?: "평일" | "주말" }
+    | { type: "monthly"; monthDay?: number },
+): string => {
+  if (r.type === "daily") return "매일";
+  if (r.type === "monthly") return r.monthDay ? `매달 ${r.monthDay}일` : "매달";
+  if (r.word) return `${r.word}마다`;
+  const days = r.weekdays ?? [];
+  if (days.length === 0) return "매주";
+  if (days.length === 1) return `매주 ${WEEKDAY_LABELS[days[0]]}요일`;
+  return `매주 ${days.map((d) => WEEKDAY_LABELS[d]).join("·")}`;
+};
