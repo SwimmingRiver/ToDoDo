@@ -51,12 +51,15 @@ export const useMoveTodosToToday = () => {
         if (undone) return;
         undone = true;
 
-        const current = queryClient.getQueryData<Todo[]>(["todos"]) ?? [];
+        const current = queryClient.getQueryData<Todo[]>(["todos"]);
         const doneIds = new Set(
-          current.filter((t) => t.status === "done").map((t) => t.id),
+          (current ?? []).filter((t) => t.status === "done").map((t) => t.id),
         );
+        // 그 사이 삭제된 문서가 있으면 batch.update가 청크 전체를 실패시키므로
+        // 캐시가 있을 때는 캐시에 남은 항목만 되쓴다(캐시가 없으면 전부 시도).
+        const existingIds = current ? new Set(current.map((t) => t.id)) : null;
         const restore = patches
-          .filter((p) => !doneIds.has(p.id))
+          .filter((p) => !doneIds.has(p.id) && (!existingIds || existingIds.has(p.id)))
           .map((p) => ({ id: p.id, dueAt: p.prev.dueAt, startAt: p.prev.startAt }));
         if (restore.length === 0) return;
 

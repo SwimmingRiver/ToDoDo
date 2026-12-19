@@ -28,7 +28,7 @@ const makeBatch = () => ({
 const makeUpdates = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
     id: `todo-${i}`,
-    dueAt: '2026-01-01T09:00:00.000Z',
+    dueAt: 'due-value',
     startAt: null,
   }))
 
@@ -49,7 +49,7 @@ describe('writeTodoDates', () => {
     expect(batch.update).toHaveBeenCalledTimes(2)
     expect(batch.update).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'todo-0' }),
-      { dueAt: '2026-01-01T09:00:00.000Z', startAt: null, updatedAt: expect.any(String) },
+      { dueAt: 'due-value', startAt: null, updatedAt: expect.any(String) },
     )
     expect(batch.commit).toHaveBeenCalledTimes(1)
   })

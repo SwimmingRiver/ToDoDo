@@ -123,6 +123,59 @@ describe('useMoveTodosToToday', () => {
     expect(undoWrite.map((u) => u.id)).toEqual(['b'])
   })
 
+  it('실행 취소 전에 삭제된 항목은 빼고 나머지만 되쓴다', async () => {
+    const { writeTodoDates } = await import('../../api')
+    vi.mocked(writeTodoDates).mockResolvedValue(undefined)
+    const a = makeTodo({ id: 'a', dueAt: OLD_DUE })
+    const b = makeTodo({ id: 'b', dueAt: OLD_DUE })
+    const { result, queryClient } = setup([a, b])
+    await act(async () => {
+      await result.current.move([a, b])
+    })
+    queryClient.setQueryData(['todos'], [b])
+
+    await act(async () => {
+      getAction().onClick()
+    })
+
+    expect(vi.mocked(writeTodoDates).mock.calls[1][0].map((u) => u.id)).toEqual(['b'])
+  })
+
+  it('캐시가 비어 있지 않게 없으면(undefined) 전부 되쓰기를 시도한다', async () => {
+    const { writeTodoDates } = await import('../../api')
+    vi.mocked(writeTodoDates).mockResolvedValue(undefined)
+    const a = makeTodo({ id: 'a', dueAt: OLD_DUE })
+    const b = makeTodo({ id: 'b', dueAt: OLD_DUE })
+    const { result, queryClient } = setup([a, b])
+    await act(async () => {
+      await result.current.move([a, b])
+    })
+    queryClient.removeQueries({ queryKey: ['todos'] })
+
+    await act(async () => {
+      getAction().onClick()
+    })
+
+    expect(vi.mocked(writeTodoDates).mock.calls[1][0].map((u) => u.id)).toEqual(['a', 'b'])
+  })
+
+  it('모두 삭제됐으면 되쓰지 않는다', async () => {
+    const { writeTodoDates } = await import('../../api')
+    vi.mocked(writeTodoDates).mockResolvedValue(undefined)
+    const a = makeTodo({ id: 'a', dueAt: OLD_DUE })
+    const { result, queryClient } = setup([a])
+    await act(async () => {
+      await result.current.move([a])
+    })
+    queryClient.setQueryData(['todos'], [])
+
+    await act(async () => {
+      getAction().onClick()
+    })
+
+    expect(writeTodoDates).toHaveBeenCalledTimes(1)
+  })
+
   it('실행 취소를 두 번 눌러도 한 번만 쓴다', async () => {
     const { writeTodoDates } = await import('../../api')
     vi.mocked(writeTodoDates).mockResolvedValue(undefined)
