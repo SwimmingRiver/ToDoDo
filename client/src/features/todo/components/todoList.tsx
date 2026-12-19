@@ -36,6 +36,8 @@ import { ListTabs } from "./listTabs";
 import { ViewSwitch } from "./viewSwitch";
 import { LIST_TAB_PANEL_ID, listTabId } from "./listTabIds";
 import CompletedList from "./completedList";
+import { RowMoveButton, SectionMoveAllButton } from "./moveToTodayButtons";
+import type { ListSection } from "../utils/listSections";
 import { ConfirmModal, useToast } from "@/shared";
 
 const EMPTY_IDS: ReadonlySet<string> = new Set();
@@ -197,6 +199,24 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectCards, todayKey]);
 
+  // 오늘로 옮기기 버튼은 기한 지남 구간에만 단다(행 동작은 구간을 모르므로 id 집합으로 판별).
+  const overdueIds = useMemo(
+    () =>
+      new Set(
+        listSections.find(({ section }) => section.id === "overdue")?.section.todos.map((t) => t.id) ?? [],
+      ),
+    [listSections],
+  );
+  const renderSectionAction = useCallback(
+    (section: ListSection) =>
+      section.id === "overdue" ? <SectionMoveAllButton todos={section.todos} /> : null,
+    [],
+  );
+  const renderRowAction = useCallback(
+    (todo: Todo) => (overdueIds.has(todo.id) ? <RowMoveButton todo={todo} /> : null),
+    [overdueIds],
+  );
+
   const deleteTargetTodo = deleteTargetId
     ? todos.find((t) => t.id === deleteTargetId)
     : null;
@@ -337,6 +357,8 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
               onEdit={handleEdit}
               onDelete={handleDeleteProject}
               onAddChild={handleAddChild}
+              sectionAction={renderSectionAction}
+              rowAction={renderRowAction}
             />
           </>
         )}
