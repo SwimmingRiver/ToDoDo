@@ -157,6 +157,20 @@ describe("parseQuickInput 통합", () => {
   });
 });
 
+describe("H:MM 시각", () => {
+  const now = makeNow({ weekday: WED });
+  it.each([
+    ["3:30 회의", 15, 30],
+    ["03:30 회의", 3, 30],
+    ["9:05 회의", 9, 5],
+  ] as const)("%s → 오늘 %i:%i, 제목 '회의'", (s, h, m) => {
+    const r = parseQuickInput(s, now);
+    expect(kinds(r)).toEqual(["time"]);
+    expect(r.startAt).toEqual(new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m));
+    expect(r.title).toBe("회의");
+  });
+});
+
 describe("최종 리뷰 수정", () => {
   const now = makeNow({ weekday: WED });
 

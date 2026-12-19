@@ -101,9 +101,11 @@ const clockRule: Rule = {
   kind: "time",
   find: (text) =>
     collect(text, /(\d{1,2}):(\d{2})(?!:?\d)/g, (m) => {
-      const hour = Number(m[1]);
+      const written = Number(m[1]);
       const minute = Number(m[2]);
-      if (hour > 23 || minute > 59 || (hour === 0 && minute === 0)) return [];
+      if (written > 23 || minute > 59 || (written === 0 && minute === 0)) return [];
+      // 0 없이 쓴 시(3:30)는 접두어 없는 N시처럼 1~6시를 오후로 본다. 03:30처럼 앞자리 0이면 24시간제 그대로.
+      const hour = m[1].length === 1 && written >= 1 ? (to24Hour(undefined, written) ?? written) : written;
       return [{ hour, minute }];
     }),
 };
