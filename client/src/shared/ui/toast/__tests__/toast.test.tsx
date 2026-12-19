@@ -254,3 +254,115 @@ const ShowButton = () => {
   const toast = useToast()
   return <button onClick={() => toast.success('저장 완료')}>띄우기</button>
 }
+
+describe('Toast action 버튼', () => {
+  const makeToast = (overrides: Partial<ToastData> = {}): ToastData => ({
+    id: 'toast-1',
+    type: 'success',
+    title: '옮겼어요',
+    duration: 6000,
+    ...overrides,
+  })
+
+  it('action 라벨이 버튼으로 보인다', () => {
+    render(
+      <Toast
+        toasts={[makeToast({ action: { label: '실행 취소', onClick: vi.fn() } })]}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: '실행 취소' })).toBeInTheDocument()
+  })
+
+  it('action 클릭 시 onClick 실행 뒤 onClose(id)가 호출된다', async () => {
+    const onClick = vi.fn()
+    const onClose = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <Toast
+        toasts={[makeToast({ id: 'toast-x', action: { label: '실행 취소', onClick } })]}
+        onClose={onClose}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: '실행 취소' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledWith('toast-x')
+  })
+
+  it('action이 없으면 닫기 버튼만 있다', () => {
+    render(<Toast toasts={[makeToast()]} onClose={vi.fn()} />)
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('Provider: success 옵션의 duration(6초)만큼 남아 있다가 사라진다', () => {
+    vi.useFakeTimers()
+    try {
+      const { result } = renderHook(() => useToast(), {
+        wrapper: ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider>,
+      })
+      act(() => {
+        result.current.success('제목', '내용', {
+          duration: 6000,
+          action: { label: '실행 취소', onClick: vi.fn() },
+        })
+      })
+      expect(screen.getByRole('button', { name: '실행 취소' })).toBeInTheDocument()
+      act(() => {
+        vi.advanceTimersByTime(5900)
+      })
+      expect(screen.getByText('제목')).toBeInTheDocument()
+      act(() => {
+        vi.advanceTimersByTime(100 + 300)
+      })
+      expect(screen.queryByText('제목')).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('Provider: action 클릭 시 토스트가 닫힌다', () => {
+    vi.useFakeTimers()
+    try {
+      const onClick = vi.fn()
+      const { result } = renderHook(() => useToast(), {
+        wrapper: ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider>,
+      })
+      act(() => {
+        result.current.success('제목', undefined, { action: { label: '실행 취소', onClick } })
+      })
+      act(() => {
+        screen.getByRole('button', { name: '실행 취소' }).click()
+      })
+      expect(onClick).toHaveBeenCalledTimes(1)
+      act(() => {
+        vi.advanceTimersByTime(300)
+      })
+      expect(screen.queryByText('제목')).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('기존 시그니처(showToast 4인자, success 2인자)는 그대로 동작한다', () => {
+    vi.useFakeTimers()
+    try {
+      const { result } = renderHook(() => useToast(), {
+        wrapper: ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider>,
+      })
+      act(() => {
+        result.current.showToast('info', '기존', '메시지', 1000)
+        result.current.success('기존2', '메시지2')
+      })
+      expect(screen.getByText('기존')).toBeInTheDocument()
+      expect(screen.getByText('기존2')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '실행 취소' })).not.toBeInTheDocument()
+      act(() => {
+        vi.advanceTimersByTime(1300)
+      })
+      expect(screen.queryByText('기존')).not.toBeInTheDocument()
+      expect(screen.getByText('기존2')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef, type ReactNode } from "react";
-import Toast, { type ToastData, type ToastType } from "./toast";
-import { ToastContext } from "./toastTypes";
+import Toast, { type ToastData, type ToastType, type ToastAction } from "./toast";
+import { ToastContext, type ToastOptions } from "./toastTypes";
 
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toasts, setToasts] = useState<ToastData[]>([]);
@@ -65,9 +65,9 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   }, [cancel, schedule]);
 
   const showToast = useCallback(
-    (type: ToastType, title: string, message?: string, duration = 3000) => {
+    (type: ToastType, title: string, message?: string, duration = 3000, action?: ToastAction) => {
       const id = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      const newToast: ToastData = { id, type, title, message, duration };
+      const newToast: ToastData = { id, type, title, message, duration, action };
 
       setToasts((prev) => [...prev, newToast]);
 
@@ -79,22 +79,26 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const success = useCallback(
-    (title: string, message?: string) => showToast("success", title, message),
+    (title: string, message?: string, options?: ToastOptions) =>
+      showToast("success", title, message, options?.duration, options?.action),
     [showToast]
   );
 
   const error = useCallback(
-    (title: string, message?: string) => showToast("error", title, message),
+    (title: string, message?: string, options?: ToastOptions) =>
+      showToast("error", title, message, options?.duration, options?.action),
     [showToast]
   );
 
   const warning = useCallback(
-    (title: string, message?: string) => showToast("warning", title, message),
+    (title: string, message?: string, options?: ToastOptions) =>
+      showToast("warning", title, message, options?.duration, options?.action),
     [showToast]
   );
 
   const info = useCallback(
-    (title: string, message?: string) => showToast("info", title, message),
+    (title: string, message?: string, options?: ToastOptions) =>
+      showToast("info", title, message, options?.duration, options?.action),
     [showToast]
   );
 
