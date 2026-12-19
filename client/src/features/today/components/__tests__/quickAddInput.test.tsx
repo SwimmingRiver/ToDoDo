@@ -348,6 +348,49 @@ describe("QuickAddInput 빠른 입력 인식", () => {
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 
+  describe("4주 안에 첫 회차가 없는 반복은 저장하지 않는다", () => {
+    const NO_OCCURRENCE = "4주 안에 첫 일정이 없어서 반복을 만들 수 없어요. 날짜나 반복을 바꿔 주세요";
+
+    const expectRejected = async (text: string) => {
+      const user = setupUser();
+      render(<QuickAddInput dateKey={TODAY_KEY()} />);
+      const input = screen.getByLabelText("빠른 할 일 추가");
+
+      await user.type(input, `${text}{Enter}`);
+
+      expect(mutateRecurring).not.toHaveBeenCalled();
+      expect(mutate).not.toHaveBeenCalled();
+      expect(toastError).toHaveBeenCalledWith("추가 실패", NO_OCCURRENCE);
+      expect(input).toHaveValue(text);
+      return { user, input };
+    };
+
+    it("이미 지난 날짜의 매달 반복('매월 N일')은 다음 달로 밀려 4주를 넘는다", async () => {
+      const passedDay = addDays(today(), -2).getDate();
+      await expectRejected(`매월 ${passedDay}일 정산`);
+    });
+
+    it("토요일에 '매주 월 회의 내일까지'는 끝나는 일요일까지 월요일이 없다", async () => {
+      expect(today().getDay()).toBe(6);
+      await expectRejected("매주 월 회의 내일까지");
+    });
+
+    it("4주보다 뒤에 시작하는 반복('M월 D일 매일 운동')", async () => {
+      const far = addDays(today(), 60);
+      await expectRejected(`${far.getMonth() + 1}월 ${far.getDate()}일 매일 운동`);
+    });
+
+    it("거절된 뒤 글을 고쳐 다시 Enter하면 저장한다(진행 중 표시가 풀린다)", async () => {
+      mutateRecurring.mockImplementation(succeed([{ startAt: today().toISOString() }]));
+      const { user, input } = await expectRejected("매주 월 회의 내일까지");
+
+      await user.clear(input);
+      await user.type(input, "매주 월 회의{Enter}");
+
+      expect(mutateRecurring).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("반복 저장 중에 새로 친 글은 성공해도 지우지 않고, 저장 중 Enter는 다시 등록하지 않는다", async () => {
     let options: MutateOptions | undefined;
     mutateRecurring.mockImplementation((_todo: unknown, o?: MutateOptions) => {

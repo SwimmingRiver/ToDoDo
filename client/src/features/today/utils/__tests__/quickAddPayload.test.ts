@@ -66,7 +66,27 @@ describe("toQuickAddRequest", () => {
     expect(req.todo.recurrence).toMatchObject({ type: "weekly", weekdays: [1] });
     expect(req.todo.startAt).toBe(parseLocalDateOnly(dateKey).toISOString());
     expect(req.todo.dueAt).toBeNull();
-    expect(req.landingDateKey).toBe(dateKey);
+  });
+
+  it("반복의 landingDateKey는 첫 회차 날짜다(수요일에 '매주 월' → 다음 월요일)", () => {
+    const firstMonday = addDays(NOW, (1 - NOW.getDay() + 7) % 7 || 7);
+    const req = run("매주 월 회의", toDateKey(NOW));
+    expect(req.kind === "recurring" && req.hasOccurrence).toBe(true);
+    expect(req.landingDateKey).toBe(toDateKey(firstMonday));
+  });
+
+  it("4주 안에 회차가 하나도 없으면 hasOccurrence=false, landingDateKey는 시작일", () => {
+    // 이미 지난 날짜(어제)의 매달 반복 → 다음 달로 밀려 4주를 넘는다
+    const yesterday = addDays(NOW, -1);
+    const monthly = run(`매월 ${yesterday.getDate()}일 정산`, toDateKey(NOW));
+    expect(monthly.kind === "recurring" && monthly.hasOccurrence).toBe(false);
+    expect(monthly.landingDateKey).toBe(toDateKey(new Date(monthly.todo.startAt!)));
+
+    // 4주 넘게 뒤에 시작하는 매일 반복
+    const far = addDays(NOW, 60);
+    const later = run(`${far.getMonth() + 1}월 ${far.getDate()}일 매일 운동`, toDateKey(NOW));
+    expect(later.kind === "recurring" && later.hasOccurrence).toBe(false);
+    expect(later.landingDateKey).toBe(toDateKey(far));
   });
 
   it("매일 + 날짜까지 → 종료일은 로컬 키, 시작은 선택한 날짜", () => {
@@ -82,6 +102,7 @@ describe("toQuickAddRequest", () => {
     expect(req.todo.startAt).toBe(parseLocalDateOnly(dateKey).toISOString());
     expect(req.todo.dueAt).toBeNull();
     expect(req.landingDateKey).toBe(dateKey);
+    expect(req.kind === "recurring" && req.hasOccurrence).toBe(true);
   });
 
   it("늦은 밤 시각도 로컬 날짜 키로 계산한다(UTC 날짜로 어긋나지 않음)", () => {

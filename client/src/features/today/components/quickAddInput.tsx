@@ -2,17 +2,14 @@ import { useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { parseQuickInput } from "@tododo/core/dist/quickInput/index.js";
 import type { QuickInputKind } from "@tododo/core/dist/quickInput/index.js";
-import { WEEKDAY_LABELS } from "@tododo/core/dist/recurring/index.js";
 import { useCreateRecurringTodo, useCreateTodo } from "@/features/todo/hooks";
+import { WEEKDAY_LABELS } from "@/features/todo/components/recurrence/weekdayConstants";
 import type { Todo } from "@/features/todo/types";
 import { useToast } from "@/shared";
 import { parseLocalDateOnly, toDateKeyFromISO } from "@/shared/utils/date";
-import { toQuickAddRequest } from "../utils/quickAddPayload";
+import { MAX_TITLE_LENGTH, toQuickAddRequest } from "../utils/quickAddPayload";
 import QuickInputChips from "./quickInputChips";
 import { Container, Form, Input, AddButton } from "./quickAddInput.styles";
-
-// 체험 입력칸(guestAddTodoInput)과 같은 제목 길이 제한
-const MAX_TITLE_LENGTH = 100;
 
 const NONE_DISABLED: ReadonlySet<QuickInputKind> = new Set();
 
@@ -22,7 +19,7 @@ const formatLandingDate = (dateKey: string): string => {
   return `${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAY_LABELS[date.getDay()]})`;
 };
 
-/** 반복 저장 결과의 첫 회차 날짜. 회차는 요일 규칙을 따라 선택한 날보다 늦게 시작할 수 있다. */
+/** 반복 저장 결과의 첫 회차 날짜(실제로 만들어진 회차가 기준이고, 없으면 미리 계산한 값을 쓴다). */
 const firstOccurrenceDateKey = (created: Todo[] | undefined): string | null => {
   const first = created?.[0];
   const iso = first?.startAt ?? first?.dueAt;
@@ -103,6 +100,11 @@ const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
     // 칩과 같은 결과로 저장한다. 조합 확정 직후처럼 아직 반영 전이면 원문으로 다시 파싱한다.
     const result = parsedText === text ? parsed : parseQuickInput(text, new Date(), parseOptions);
     const request = toQuickAddRequest(result, dateKey);
+    // 4주 안에 회차가 없는 반복은 저장이 항상 실패하므로 보내지 않고 글을 남긴 채 이유를 알린다.
+    if (request.kind === "recurring" && !request.hasOccurrence) {
+      toast.error("추가 실패", "4주 안에 첫 일정이 없어서 반복을 만들 수 없어요. 날짜나 반복을 바꿔 주세요");
+      return;
+    }
     const submitted = text;
     inFlightRef.current = true;
 
