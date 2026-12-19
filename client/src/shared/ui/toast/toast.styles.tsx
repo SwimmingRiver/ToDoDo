@@ -153,6 +153,30 @@ const CloseButton = styled.button`
   }
 `;
 
+const ActionButton = styled.button`
+  background: none;
+  border: none;
+  /* 토스트 안에서 커지지 않게 글자 크기는 유지하고, 눌리는 영역만 세로로 넓힌다 */
+  padding: 8px 10px;
+  margin: -4px 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: ${colors.brand.strong};
+  border-radius: 6px;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: ${colors.brand.tint};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${colors.brand.strong};
+    outline-offset: 1px;
+  }
+`;
+
 const ProgressBar = styled.div<{ $type: "success" | "error" | "warning" | "info"; $duration: number }>`
   position: absolute;
   bottom: 0;
@@ -181,5 +205,6 @@ export {
   Title,
   Message,
   CloseButton,
+  ActionButton,
   ProgressBar,
 };

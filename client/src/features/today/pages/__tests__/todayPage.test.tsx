@@ -20,6 +20,11 @@ vi.mock('../../hooks/useTodayTodos', () => ({
   useTodayTodos: vi.fn(),
 }))
 
+// 놓친 일 섹션의 옮기기 버튼이 쓰는 훅. 이 파일은 옮기기를 검증하지 않으므로 Firestore 쓰기 경로를 끊는다.
+vi.mock('@/features/todo/hooks/useMoveTodosToToday', () => ({
+  useMoveTodosToToday: () => ({ move: vi.fn(), isPending: false }),
+}))
+
 vi.mock('@/features/todo/hooks', () => ({
   useGetTodos: vi.fn(),
 }))

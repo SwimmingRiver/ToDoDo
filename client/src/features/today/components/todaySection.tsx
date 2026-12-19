@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Container, Title } from "./todaySection.styles";
+import { Container, Header, Title } from "./todaySection.styles";
 
 interface TodaySectionProps {
   /**
@@ -8,12 +8,21 @@ interface TodaySectionProps {
    */
   title: "놓친 일" | "남은 일" | "못 한 일" | "완료";
   children: ReactNode;
+  /** 제목 줄 오른쪽에 놓는 구간 단위 액션(놓친 일의 "모두 오늘로 옮기기"). */
+  action?: ReactNode;
 }
 
-const TodaySection = ({ title, children }: TodaySectionProps) => {
+const TodaySection = ({ title, children, action }: TodaySectionProps) => {
   return (
     <Container>
-      <Title>{title}</Title>
+      {action ? (
+        <Header>
+          <Title>{title}</Title>
+          {action}
+        </Header>
+      ) : (
+        <Title>{title}</Title>
+      )}
       {children}
     </Container>
   );

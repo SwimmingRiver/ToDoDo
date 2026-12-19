@@ -15,3 +15,4 @@ export { useRunStartupMaintenance } from "./useRunStartupMaintenance";
 export { useCreatePlanTodos } from "./useCreatePlanTodos";
 export { useTodoFilterParams } from "./useTodoFilterParams";
 export type { ListTab } from "./useTodoFilterParams";
+export { useMoveTodosToToday } from "./useMoveTodosToToday";

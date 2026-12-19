@@ -60,6 +60,11 @@ vi.mock('../todoForm/todoForm', () => ({
   default: () => null,
 }))
 
+const moveMock = vi.fn()
+vi.mock('../../hooks/useMoveTodosToToday', () => ({
+  useMoveTodosToToday: () => ({ move: moveMock, isPending: false }),
+}))
+
 const rowCalls: Array<Record<string, unknown>> = []
 vi.mock('../checklistRow', () => ({
   default: (props: Record<string, unknown>) => {
@@ -181,6 +186,61 @@ describe('TodoList', () => {
 
     expect(afterB.isExpanded).toBe(false)
     expect(afterB.data).toBe(beforeB.data)
+  })
+
+  describe('오늘로 옮기기 버튼', () => {
+    const setup = () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 0))
+      moveMock.mockReset()
+      rowCalls.length = 0
+      const late1 = makeTodo({ id: 'late1', title: '지난 일 1', dueAt: new Date(2026, 11, 1, 9, 0).toISOString() })
+      const late2 = makeTodo({ id: 'late2', title: '지난 일 2', dueAt: new Date(2026, 11, 2, 9, 0).toISOString() })
+      const now = makeTodo({ id: 'now', title: '오늘 일', dueAt: new Date(2026, 11, 3, 18, 0).toISOString() })
+      renderTodoList([late1, late2, now])
+      return { late1, late2, now }
+    }
+    const rowAction = (id: string) =>
+      (lastCallFor(id)!.rowAction as (t: Todo) => React.ReactNode)
+
+    it('기한 지남 행에만 rowAction 버튼이 있고 누르면 그 할 일만 넘긴다', async () => {
+      const { late1, now } = setup()
+      try {
+        expect(rowAction('now')(now)).toBeNull()
+        render(<>{rowAction('late1')(late1)}</>)
+        fireEvent.click(screen.getByRole('button', { name: '지난 일 1 오늘로 옮기기' }))
+        expect(moveMock).toHaveBeenCalledWith([late1])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('구간 머리 버튼은 기한 지남 구간 전체를 넘기고 다른 구간 머리에는 없다', () => {
+      const { late1, late2 } = setup()
+      try {
+        const buttons = screen.getAllByRole('button', { name: '모두 오늘로 옮기기' })
+        expect(buttons).toHaveLength(1)
+        // 버튼이 기한 지남 구간 머리에 붙어 있는지도 확인한다.
+        const heading = screen.getByRole('heading', { level: 2, name: /기한 지남/ })
+        expect(heading.parentElement).toContainElement(buttons[0])
+        fireEvent.click(buttons[0])
+        const passed = moveMock.mock.calls[0][0] as Todo[]
+        expect(passed.map((t) => t.id).sort()).toEqual([late1.id, late2.id])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('기한 지남이 없으면 버튼이 없다', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 0))
+      try {
+        renderTodoList([makeTodo({ id: 'now', dueAt: new Date(2026, 11, 3, 18, 0).toISOString() })])
+        expect(screen.queryByRole('button', { name: '모두 오늘로 옮기기' })).toBeNull()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   it('할 일을 시간 구간 머리 아래로 묶어 보여준다 (빈 구간은 없다)', () => {
