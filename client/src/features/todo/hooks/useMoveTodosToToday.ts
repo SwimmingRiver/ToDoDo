@@ -15,9 +15,12 @@ export const useMoveTodosToToday = () => {
   const [isPending, setIsPending] = useState(false);
   const pendingRef = useRef(false);
 
-  const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["todos"] });
-    queryClient.invalidateQueries({ queryKey: ["todoDetail"] });
+  // 낡은 캐시로 같은 항목을 다시 옮기지 않도록, 호출하는 쪽이 새로 받아오기가 끝날 때까지 기다린다.
+  const invalidate = useCallback(async (): Promise<void> => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["todos"] }),
+      queryClient.invalidateQueries({ queryKey: ["todoDetail"] }),
+    ]);
   }, [queryClient]);
 
   const move = useCallback(
@@ -29,21 +32,27 @@ export const useMoveTodosToToday = () => {
 
       pendingRef.current = true;
       setIsPending(true);
+      let written = false;
       try {
-        await writeTodoDates(
-          patches.map(({ id, dueAt, startAt }) => ({ id, dueAt, startAt })),
-        );
-      } catch {
-        // 일부 청크만 쓰였을 수 있어 실패해도 실제 상태를 다시 가져온다.
-        invalidate();
-        toast.error("옮기지 못했어요", "잠시 후 다시 시도해 주세요");
-        return;
+        try {
+          await writeTodoDates(
+            patches.map(({ id, dueAt, startAt }) => ({ id, dueAt, startAt })),
+          );
+          written = true;
+        } catch {
+          // 일부 청크만 쓰였을 수 있어 실패해도 실제 상태를 다시 가져온다.
+        }
+        // 성공·실패 모두 새 데이터가 캐시에 반영된 뒤에야 가드를 푼다.
+        await invalidate();
       } finally {
         pendingRef.current = false;
         setIsPending(false);
       }
 
-      invalidate();
+      if (!written) {
+        toast.error("옮기지 못했어요", "잠시 후 다시 시도해 주세요");
+        return;
+      }
 
       // 토스트가 퇴장하는 동안 버튼이 남아 두 번 눌릴 수 있어 한 번만 실행한다.
       let undone = false;
@@ -68,7 +77,7 @@ export const useMoveTodosToToday = () => {
         } catch {
           toast.error("되돌리지 못했어요", "잠시 후 다시 시도해 주세요");
         } finally {
-          invalidate();
+          await invalidate();
         }
       };
 

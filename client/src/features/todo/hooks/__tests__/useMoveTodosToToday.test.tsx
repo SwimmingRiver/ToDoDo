@@ -141,7 +141,7 @@ describe('useMoveTodosToToday', () => {
     expect(vi.mocked(writeTodoDates).mock.calls[1][0].map((u) => u.id)).toEqual(['b'])
   })
 
-  it('캐시가 비어 있지 않게 없으면(undefined) 전부 되쓰기를 시도한다', async () => {
+  it('캐시가 없으면(undefined) 전부 되쓴다', async () => {
     const { writeTodoDates } = await import('../../api')
     vi.mocked(writeTodoDates).mockResolvedValue(undefined)
     const a = makeTodo({ id: 'a', dueAt: OLD_DUE })
@@ -231,6 +231,56 @@ describe('useMoveTodosToToday', () => {
       await first
     })
     expect(toast.success).toHaveBeenCalledTimes(1)
+  })
+
+  it('무효화(새로 받아오기)가 끝나기 전에는 pending이 풀리지 않는다', async () => {
+    const { writeTodoDates } = await import('../../api')
+    vi.mocked(writeTodoDates).mockResolvedValue(undefined)
+    const todo = makeTodo({ dueAt: OLD_DUE })
+    const { result, invalidateSpy } = setup([todo])
+    const resolvers: Array<() => void> = []
+    invalidateSpy.mockImplementation(() => new Promise<void>((r) => { resolvers.push(r) }))
+
+    let first!: Promise<void>
+    act(() => {
+      first = result.current.move([todo])
+    })
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalled())
+    expect(result.current.isPending).toBe(true)
+    // 가드가 살아 있으므로 같은 항목을 다시 옮기려 해도 쓰지 않는다.
+    await act(async () => {
+      await result.current.move([todo])
+    })
+    expect(writeTodoDates).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolvers.forEach((r) => r())
+      await first
+    })
+    expect(result.current.isPending).toBe(false)
+  })
+
+  it('쓰기 실패여도 무효화가 끝난 뒤에 pending이 풀린다', async () => {
+    const { writeTodoDates } = await import('../../api')
+    vi.mocked(writeTodoDates).mockRejectedValue(new Error('boom'))
+    const todo = makeTodo({ dueAt: OLD_DUE })
+    const { result, invalidateSpy } = setup([todo])
+    const resolvers: Array<() => void> = []
+    invalidateSpy.mockImplementation(() => new Promise<void>((r) => { resolvers.push(r) }))
+
+    let first!: Promise<void>
+    act(() => {
+      first = result.current.move([todo])
+    })
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalled())
+    expect(result.current.isPending).toBe(true)
+
+    await act(async () => {
+      resolvers.forEach((r) => r())
+      await first
+    })
+    expect(result.current.isPending).toBe(false)
+    expect(toast.error).toHaveBeenCalledWith('옮기지 못했어요', '잠시 후 다시 시도해 주세요')
   })
 
   it('반복 회차만 넘기면 쓰기도 토스트도 없다', async () => {

@@ -4,6 +4,12 @@ import { MemoryRouter } from 'react-router-dom'
 import MissedSection from '../missedSection'
 import type { Todo } from '@/features/todo/types/todo.type'
 
+const navigateMock = vi.fn()
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => navigateMock,
+}))
+
 const moveMock = vi.fn()
 vi.mock('@/features/todo/hooks/useMoveTodosToToday', () => ({
   useMoveTodosToToday: () => ({ move: moveMock, isPending: false }),
@@ -41,6 +47,7 @@ const renderSection = (todos: Todo[]) =>
 describe('MissedSection 컴포넌트', () => {
   beforeEach(() => {
     moveMock.mockReset()
+    navigateMock.mockReset()
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 6, 31, 9, 0))
   })
@@ -112,6 +119,7 @@ describe('MissedSection 컴포넌트', () => {
     renderSection(missed(1))
     fireEvent.click(screen.getByRole('button', { name: '놓친 0 오늘로 옮기기' }))
     expect(moveMock).toHaveBeenCalledTimes(1)
+    expect(navigateMock).not.toHaveBeenCalled()
   })
 
   it('머리 버튼은 접힌 항목까지 전체 todos를 넘겨야 한다', () => {
