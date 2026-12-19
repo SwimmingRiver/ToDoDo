@@ -224,4 +224,49 @@ describe("ChecklistRow", () => {
     expect(hit).not.toHaveAttribute("data-dimmed");
     expect(miss).toHaveAttribute("data-dimmed", "true");
   });
+
+  describe("지남 표시", () => {
+    const past = (days: number) => new Date(2026, 11, 3 - days, 9, 0, 0).toISOString();
+
+    it("완료한 할 일은 날짜가 지나도 '지남' 문구를 보이지 않는다", () => {
+      setup(makeData({ todo: makeTodo({ status: "done", dueAt: past(3) }) }));
+      expect(screen.queryByText(/지남|어제/)).not.toBeInTheDocument();
+    });
+
+    it("하위만 지난 부모는 '하위 지남' 단서를 붉게 보인다", () => {
+      setup(
+        makeData({
+          todo: makeTodo({ dueAt: new Date(2026, 11, 20, 9, 0).toISOString() }),
+          childTodos: [makeTodo({ id: "c1", parentId: "todo-1", dueAt: past(2) })],
+          overdueInfo: { isOverdue: true, daysOver: 2 },
+        }),
+      );
+      const clue = screen.getByText("하위 지남");
+      expect(clue).toBeInTheDocument();
+      expect(getComputedStyle(clue).fontWeight).toBe("600");
+
+    });
+
+    it("부모 자신이 지났으면 날짜 문구가 있어 '하위 지남'은 중복해 붙지 않는다", () => {
+      setup(
+        makeData({
+          todo: makeTodo({ dueAt: past(3) }),
+          overdueInfo: { isOverdue: true, daysOver: 3 },
+        }),
+      );
+      expect(screen.getByText("3일 지남")).toBeInTheDocument();
+      expect(screen.queryByText("하위 지남")).not.toBeInTheDocument();
+    });
+
+    it("시작일만 있고 지난 할 일은 '지남' 문구와 붉은 색이 같은 기준을 따른다", () => {
+      setup(makeData({ todo: makeTodo({ startAt: past(2), dueAt: null }) }));
+      const text = screen.getByText("2일 지남");
+      expect(getComputedStyle(text).fontWeight).toBe("600");
+    });
+
+    it("지난 날짜가 없으면 붉은 강조가 없다", () => {
+      setup(makeData({ todo: makeTodo({ dueAt: new Date(2026, 11, 3, 18, 0).toISOString() }) }));
+      expect(getComputedStyle(screen.getByText("18:00")).fontWeight).not.toBe("600");
+    });
+  });
 });

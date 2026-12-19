@@ -28,7 +28,7 @@ export const RowLine = styled.div<{ $child?: boolean }>`
 const ringColor = (status: Status, overdue?: boolean) =>
   overdue ? colors.danger.main : statusColors[status].main;
 
-/** 표시 전용 상태 링. 눌러도 아무 일도 일어나지 않는다(원탭 완료는 이후 PR). */
+/** 상태를 나타내는 링. 누르는 동작은 RingButton이 맡는다. */
 export const StatusRing = styled.span<{
   $status: Status;
   $overdue?: boolean;

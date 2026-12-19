@@ -7,7 +7,7 @@ import BottomSheet from "@/shared/ui/bottomSheet/bottomSheet";
 import type { BottomSheetOption } from "@/shared/ui/bottomSheet/bottomSheet";
 import { statusColors, type Status } from "@/styles/statusColors";
 import { useUpdateTodo } from "../hooks";
-import { getDaysLeft, getMissedBaseDate } from "@/shared/utils/due";
+import { getDaysLeft, getMissedBaseDate, isPastDateTodo } from "@/shared/utils/due";
 import { formatDueTime } from "@/shared/utils/formatToday";
 import {
   RowItem,
@@ -32,18 +32,25 @@ const STATUS_LABELS: Record<Todo["status"], string> = {
   done: "완료",
 };
 
-/** 날짜·시각 메타. 지난 건 "어제/N일 지남", 오늘은 시각(없으면 "오늘"), 그 외 "M월 D일 시각". */
-function formatDateMeta(todo: Todo, now: Date): string | null {
+/**
+ * 날짜·시각 메타. 지난 건 "어제/N일 지남", 오늘은 시각(없으면 "오늘"), 그 외 "M월 D일 시각".
+ * 완료한 할 일은 날짜 문구를 숨긴다(옛 카드가 완료 시 마감 문구를 뺀 것과 같다).
+ * missed(빨간 표시)와 "지남" 문구는 같은 기준(dueAt ?? startAt)으로 정한다.
+ */
+function formatDateMeta(todo: Todo, now: Date): { text: string; missed: boolean } | null {
+  if (todo.status === "done") return null;
   const base = getMissedBaseDate(todo);
   if (!base) return null;
   const daysLeft = getDaysLeft(base, now);
-  if (daysLeft < 0) return daysLeft === -1 ? "어제" : `${-daysLeft}일 지남`;
+  if (daysLeft < 0) {
+    return { text: daysLeft === -1 ? "어제" : `${-daysLeft}일 지남`, missed: isPastDateTodo(todo, now) };
+  }
   const time = formatDueTime(base);
-  if (daysLeft === 0) return time ?? "오늘";
-  if (daysLeft === 1) return time ? `내일 ${time}` : "내일";
+  if (daysLeft === 0) return { text: time ?? "오늘", missed: false };
+  if (daysLeft === 1) return { text: time ? `내일 ${time}` : "내일", missed: false };
   const d = new Date(base);
   const date = `${d.getMonth() + 1}월 ${d.getDate()}일`;
-  return time ? `${date} ${time}` : date;
+  return { text: time ? `${date} ${time}` : date, missed: false };
 }
 
 const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
@@ -204,13 +211,17 @@ const ChecklistRow = memo(
   }: ChecklistRowProps) => {
     const { todo, childTodos, overdueInfo, recurringMissedCount } = data;
     const now = new Date();
-    const dateText = formatDateMeta(todo, now);
+    const dateMeta = formatDateMeta(todo, now);
+    // 부모 자신은 안 지났는데 하위가 지나서 링이 빨간 경우, 이유를 짧게 알려 준다.
+    const childOnlyOverdue =
+      overdueInfo.isOverdue && todo.status !== "done" && !dateMeta?.missed;
+    const ringOverdue = overdueInfo.isOverdue && todo.status !== "done";
     const doneChildren = childTodos.filter((c) => c.status === "done").length;
 
     return (
       <RowItem>
         <RowLine>
-          <StatusRingButton todo={todo} size={22} overdue={overdueInfo.isOverdue} />
+          <StatusRingButton todo={todo} size={22} overdue={ringOverdue} />
           <TitleButton type="button" $done={todo.status === "done"} onClick={() => onOpen(todo)}>
             {todo.title}
           </TitleButton>
@@ -222,7 +233,8 @@ const ChecklistRow = memo(
             )}
             {todo.recurrenceId != null && <RecurrenceBadge />}
             {todo.recurrenceId != null && <RecurrenceMissedBadge count={recurringMissedCount} />}
-            {dateText && <DateText $overdue={overdueInfo.isOverdue}>{dateText}</DateText>}
+            {childOnlyOverdue && <DateText $overdue>하위 지남</DateText>}
+            {dateMeta && <DateText $overdue={dateMeta.missed}>{dateMeta.text}</DateText>}
             {childTodos.length > 0 && (
               <ProgressToggle
                 type="button"
@@ -265,7 +277,7 @@ const ChecklistRow = memo(
                           !
                         </PriorityMark>
                       )}
-                      {childDate && <DateText>{childDate}</DateText>}
+                      {childDate && <DateText $overdue={childDate.missed}>{childDate.text}</DateText>}
                     </Meta>
                     <RowMenu todo={child} onEdit={onEdit} onDelete={onDelete} />
                   </RowLine>

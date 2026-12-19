@@ -138,4 +138,21 @@ describe("TodoChecklist", () => {
     );
     expect(screen.getAllByRole("button", { name: "모두 옮기기" })).toHaveLength(1);
   });
+
+  it("완료한 할 일은 지난 날짜여도 '지남' 문구가 없다", () => {
+    const done = makeTodo({
+      id: "d",
+      title: "끝낸 일",
+      status: "done",
+      dueAt: new Date(2000, 0, 1, 9, 0).toISOString(),
+    });
+    render(
+      <TodoChecklist
+        {...handlers()}
+        isProjectExpanded={() => false}
+        sections={[section("overdue", "기한 지남", [card(done)])]}
+      />,
+    );
+    expect(screen.queryByText(/지남|어제/, { selector: "span" })).not.toBeInTheDocument();
+  });
 });
