@@ -6,3 +6,9 @@ export const formatDateLabel = (date: Date, word?: string, until?: boolean): str
   const body = word ? `${word} · ${base}` : base;
   return until ? `마감 · ${body}` : body;
 };
+
+/** 시간 칩 라벨. 12시간제 "오후 3:00" 형식. */
+export const formatTimeLabel = (hour: number, minute: number): string => {
+  const h12 = hour % 12 || 12;
+  return `${hour < 12 ? "오전" : "오후"} ${h12}:${String(minute).padStart(2, "0")}`;
+};
