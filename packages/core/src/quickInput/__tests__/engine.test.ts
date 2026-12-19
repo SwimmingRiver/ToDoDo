@@ -58,6 +58,17 @@ describe("createParser", () => {
     expect(r.title).toBe("내일 보고서");
   });
 
+  it("겹치는 다른 종류가 disabled면 그 일치는 겹침 경쟁에서 빠진다", () => {
+    const rules = [wordRule("date", ["ab"]), wordRule("recurrence", ["abc"])];
+    const p = createParser(rules);
+    const all = p("abc 회의", now);
+    expect(all.tokens.map((t) => t.kind)).toEqual(["recurrence"]);
+    const off = p("abc 회의", now, { disabled: new Set(["recurrence"]) });
+    expect(off.tokens.map((t) => t.kind)).toEqual(["date"]);
+    expect(off.tokens[0].end).toBe(2);
+    expect(off.title).toBe("c 회의");
+  });
+
   it("제목이 비면 토큰을 버리고 원문을 제목으로 쓴다", () => {
     const r = parse("내일", now);
     expect(r.tokens).toEqual([]);

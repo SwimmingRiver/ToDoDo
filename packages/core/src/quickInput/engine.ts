@@ -20,7 +20,10 @@ export const createParser =
       recurrence: null,
     };
 
-    const all = rules.flatMap((rule) => rule.find(text, now));
+    // disabled 종류는 겹침 경쟁 전에 걸러낸다(다른 종류 일치를 밀어내지 않도록)
+    const all = rules
+      .flatMap((rule) => rule.find(text, now))
+      .filter((m) => !options?.disabled?.has(m.kind));
 
     // 겹침 제거: 긴 일치 우선, 같으면 앞선 일치 우선
     const byLength = [...all].sort(
@@ -32,13 +35,12 @@ export const createParser =
     }
     kept.sort((a, b) => a.start - b.start);
 
-    // 종류별 첫 일치, disabled 제외
+    // 종류별 첫 일치
     const seen = new Set<string>();
     const chosen: RuleMatch[] = [];
     for (const m of kept) {
       if (seen.has(m.kind)) continue;
       seen.add(m.kind);
-      if (options?.disabled?.has(m.kind)) continue;
       chosen.push(m);
     }
 
