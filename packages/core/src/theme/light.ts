@@ -1,6 +1,6 @@
 import type { ThemeTokens } from "./tokens";
 
-const danger = { main: "#E24B4A", subtle: "#F5C2C1", background: "#FBEAEA", text: "#C53A39" };
+const danger = { main: "#E24B4A", subtle: "#F5C2C1", background: "#FBEAEA", text: "#BE3433" };
 
 export const lightTokens: ThemeTokens = {
   brand: {
