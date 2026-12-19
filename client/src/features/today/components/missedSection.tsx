@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Todo } from "@/features/todo/types";
 import { getMissedLabel } from "@/shared/utils/due";
+import { RowMoveButton, SectionMoveAllButton } from "@/features/todo/components/moveToTodayButtons";
 import TodaySection from "./todaySection";
 import TodayTodoItem from "./todayTodoItem";
 import { List, MoreButton } from "./missedSection.styles";
@@ -24,7 +25,7 @@ const MissedSection = ({ todos, selectedDate, onToggleDone }: MissedSectionProps
   const now = new Date();
 
   return (
-    <TodaySection title="놓친 일">
+    <TodaySection title="놓친 일" action={<SectionMoveAllButton todos={todos} />}>
       <List>
         {visible.map((todo) => (
           <TodayTodoItem
@@ -33,6 +34,7 @@ const MissedSection = ({ todos, selectedDate, onToggleDone }: MissedSectionProps
             selectedDate={selectedDate}
             onToggleDone={onToggleDone}
             trailingLabel={getMissedLabel(todo, now)}
+            trailingAction={<RowMoveButton todo={todo} />}
           />
         ))}
       </List>
