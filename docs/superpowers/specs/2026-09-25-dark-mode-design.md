@@ -65,7 +65,7 @@ packages/core/src/theme/
 | `danger.main` | `#E24B4A` | `#FF7A78` | |
 | `danger.subtle` | `#F5C2C1` | `#5C2B2B` | |
 | `danger.background` | `#FBEAEA` | `#3A1C1C` | |
-| `danger.text` | `#C53A39` | `#FF8E8C` | |
+| `danger.text` | `#BE3433` | `#FF8E8C` | |
 | `status.todo.{main,light,border}` | `#4b5563` `#f3f4f6` `#9ca3af` | `#C4C9D0` `#2A2D31` `#5B6168` | |
 | `status.doing.{main,light,border}` | `#117453` `#e5faf3` `#5ae2b5` | `#4FD1A5` `#123A2E` `#2A8F6D` | |
 | `status.done.{main,light,border}` | `#6d28d9` `#ede9fe` `#a78bfa` | `#B79CFF` `#2A2145` `#7C5FD6` | |
