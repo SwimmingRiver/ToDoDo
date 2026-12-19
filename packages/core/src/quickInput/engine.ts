@@ -1,4 +1,4 @@
-import { resolveTokens } from "./resolve";
+import { findInvalidUntilDate, resolveTokens } from "./resolve";
 import type {
   QuickInputOptions,
   QuickInputResult,
@@ -46,21 +46,33 @@ export const createParser =
 
     if (chosen.length === 0) return fallback;
 
-    let title = "";
-    let cursor = 0;
-    for (const m of chosen) {
-      title += text.slice(cursor, m.start) + " ";
-      cursor = m.end;
-    }
-    title = cleanTitle(title + text.slice(cursor));
-    if (title === "") return fallback;
+    const titleOf = (ms: RuleMatch[]): string => {
+      let title = "";
+      let cursor = 0;
+      for (const m of ms) {
+        title += text.slice(cursor, m.start) + " ";
+        cursor = m.end;
+      }
+      return cleanTitle(title + text.slice(cursor));
+    };
 
-    const tokens: QuickInputToken[] = chosen.map((m) => ({
+    if (titleOf(chosen) === "") return fallback;
+
+    // 기준 날짜: baseDate(없으면 now)의 로컬 날짜
+    const baseSource = options?.baseDate ?? now;
+    const base = new Date(baseSource.getFullYear(), baseSource.getMonth(), baseSource.getDate());
+
+    // 반복 종료일이 시작일보다 앞서면 그 날짜 칩을 인식하지 않은 것으로 되돌리고 다시 해석한다.
+    // 칩을 빼면 제목에 글자가 돌아오기만 하므로 제목이 비지 않는다.
+    const invalid = findInvalidUntilDate(chosen, base);
+    const final = invalid ? chosen.filter((m) => m !== invalid) : chosen;
+
+    const tokens: QuickInputToken[] = final.map((m) => ({
       kind: m.kind,
       start: m.start,
       end: m.end,
       label: m.label,
     }));
 
-    return { title, tokens, ...resolveTokens(chosen, now, options) };
+    return { title: titleOf(final), tokens, ...resolveTokens(final, base) };
   };

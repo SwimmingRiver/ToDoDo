@@ -49,7 +49,7 @@ const build = (
     start,
     end: f.end,
     value: { kind: "time", hour, minute, until: f.until },
-    label: formatTimeLabel(hour, minute),
+    label: formatTimeLabel(hour, minute, f.until),
   };
 };
 

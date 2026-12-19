@@ -7,10 +7,11 @@ export const formatDateLabel = (date: Date, word?: string, until?: boolean): str
   return until ? `마감 · ${body}` : body;
 };
 
-/** 시간 칩 라벨. 12시간제 "오후 3:00" 형식. */
-export const formatTimeLabel = (hour: number, minute: number): string => {
+/** 시간 칩 라벨. 12시간제 "오후 3:00" 형식. until이면 날짜 칩처럼 "마감 · "을 붙인다. */
+export const formatTimeLabel = (hour: number, minute: number, until?: boolean): string => {
   const h12 = hour % 12 || 12;
-  return `${hour < 12 ? "오전" : "오후"} ${h12}:${String(minute).padStart(2, "0")}`;
+  const body = `${hour < 12 ? "오전" : "오후"} ${h12}:${String(minute).padStart(2, "0")}`;
+  return until ? `마감 · ${body}` : body;
 };
 
 /** 반복 칩 라벨. */

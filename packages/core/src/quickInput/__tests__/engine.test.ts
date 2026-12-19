@@ -89,8 +89,8 @@ describe("createParser", () => {
     expect(r.tokens.map((t) => t.start)).toEqual([0, "3시 회의 내일".indexOf("내일")]);
   });
 
-  it("resolve 자리표시는 null을 돌려준다", () => {
+  it("선택된 일치 값을 resolve에 넘긴다", () => {
     const r = parse("내일 보고서", now);
-    expect([r.startAt, r.dueAt, r.recurrence]).toEqual([null, null, null]);
+    expect([r.startAt, r.dueAt, r.recurrence]).toEqual([new Date(2000, 0, 1), null, null]);
   });
 });
