@@ -13,3 +13,8 @@ export declare const formatRecurrenceLabel: (r: {
     type: "monthly";
     monthDay?: number;
 }) => string;
+/**
+ * 반복 칩이 있을 때의 라벨. 반복 안의 "까지"는 마감이 아니다:
+ * 시간은 시각일 뿐이라 "마감 · "을 떼고, 날짜는 반복 종료일이라 "종료 · "으로 바꾼다.
+ */
+export declare const relabelForRecurrence: (kind: "recurrence" | "date" | "time", label: string) => string;

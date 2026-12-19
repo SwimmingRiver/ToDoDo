@@ -52,6 +52,9 @@ const relativeRule = {
 const afterDaysRule = {
     kind: "date",
     find: (text, now) => collect(text, /(\d+)\s*일\s*(?:뒤|후)/g, (m) => {
+        // "12월 3일 뒤"의 "3일 뒤"는 N일 뒤가 아니다(N월 N일 규칙도 이 형태는 잡지 않아 통째로 인식 안 함)
+        if (/\d+월\s*$/.test(text.slice(0, m.index)))
+            return null;
         const n = Number(m[1]);
         if (n < 1 || n > 365)
             return null;
@@ -61,8 +64,9 @@ const afterDaysRule = {
 const weekdayRule = {
     kind: "date",
     find: (text, now) => collect(text, new RegExp(`([${WD}])요일`, "g"), (m) => {
-        // "이번/다음 주 월요일"의 요일만 따로 잡지 않는다(지난 요일이면 통째로 일치 없음)
-        if (/(?:이번|다음)\s*주\s*$/.test(text.slice(0, m.index)))
+        // "이번/다음 주 월요일"의 요일만 따로 잡지 않는다(지난 요일이면 통째로 일치 없음).
+        // "지난주/저번 주 금요일"은 과거라 아무 날짜로도 잡지 않는다.
+        if (/(?:이번|다음|지난|저번)\s*주\s*$/.test(text.slice(0, m.index)))
             return null;
         const today = startOfDay(now);
         const diff = (WD.indexOf(m[1]) - today.getDay() + 7) % 7;
@@ -85,6 +89,11 @@ const weekRule = {
 const monthDayRule = {
     kind: "date",
     find: (text, now) => collect(text, /(\d{1,2})월\s*(\d{1,2})일/g, (m) => {
+        // 연도가 앞에 붙거나("2028년 1월 5일") 뒤에 뒤·후가 붙으면("12월 3일 뒤") 다른 날을 뜻하므로 잡지 않는다
+        if (/\d+년\s*$/.test(text.slice(0, m.index)))
+            return null;
+        if (/^\s*(?:뒤|후)/.test(text.slice(m.index + m[0].length)))
+            return null;
         const month = Number(m[1]);
         const day = Number(m[2]);
         const today = startOfDay(now);

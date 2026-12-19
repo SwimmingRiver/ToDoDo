@@ -1,3 +1,4 @@
+import { relabelForRecurrence } from "./labels";
 import { findInvalidUntilDate, resolveTokens } from "./resolve";
 const cleanTitle = (s) => s.replace(/\s+/g, " ").trim();
 export const createParser = (rules) => (text, now, options) => {
@@ -49,11 +50,12 @@ export const createParser = (rules) => (text, now, options) => {
     // 칩을 빼면 제목에 글자가 돌아오기만 하므로 제목이 비지 않는다.
     const invalid = findInvalidUntilDate(chosen, base);
     const final = invalid ? chosen.filter((m) => m !== invalid) : chosen;
+    const hasRecurrence = final.some((m) => m.kind === "recurrence");
     const tokens = final.map((m) => ({
         kind: m.kind,
         start: m.start,
         end: m.end,
-        label: m.label,
+        label: hasRecurrence ? relabelForRecurrence(m.kind, m.label) : m.label,
     }));
     return { title: titleOf(final), tokens, ...resolveTokens(final, base) };
 };

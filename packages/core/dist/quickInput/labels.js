@@ -26,3 +26,18 @@ export const formatRecurrenceLabel = (r) => {
         return `매주 ${WEEKDAY_LABELS[days[0]]}요일`;
     return `매주 ${days.map((d) => WEEKDAY_LABELS[d]).join("·")}`;
 };
+const UNTIL_PREFIX = "마감 · ";
+/**
+ * 반복 칩이 있을 때의 라벨. 반복 안의 "까지"는 마감이 아니다:
+ * 시간은 시각일 뿐이라 "마감 · "을 떼고, 날짜는 반복 종료일이라 "종료 · "으로 바꾼다.
+ */
+export const relabelForRecurrence = (kind, label) => {
+    if (!label.startsWith(UNTIL_PREFIX))
+        return label;
+    const body = label.slice(UNTIL_PREFIX.length);
+    if (kind === "time")
+        return body;
+    if (kind === "date")
+        return `종료 · ${body}`;
+    return label;
+};
