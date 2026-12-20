@@ -69,7 +69,7 @@ describe("NotificationsScreen", () => {
 
   it("granted shows on status", async () => {
     await renderScreen();
-    expect(screen.getByText("알림 켜짐")).toBeTruthy();
+    expect(screen.getByText("이 기기에서 알림을 받고 있어요.")).toBeTruthy();
   });
 
   it("denied shows open settings", async () => {
@@ -86,11 +86,11 @@ describe("NotificationsScreen", () => {
     expect(mockSetDefault).toHaveBeenCalledWith("off");
   });
 
-  it("renders history with body text '30분 후 마감이에요'", async () => {
+  it("renders history with label '30분 전 알림'", async () => {
     mockHistory = { items: [item("a", NOW - 5 * 60_000)], lastSeenAt: NOW };
     await renderScreen();
     expect(screen.getByText("제목-a")).toBeTruthy();
-    expect(screen.getByText("30분 후 마감이에요")).toBeTruthy();
+    expect(screen.getByText("30분 전 알림")).toBeTruthy();
     expect(screen.getByText("5분 전")).toBeTruthy();
   });
 
@@ -136,7 +136,7 @@ describe("NotificationsScreen", () => {
       const spy = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
       await renderScreen();
       expect(mockGetPermission).toHaveBeenCalled();
-      expect(screen.getByText("푸시 알림")).toBeTruthy();
+      expect(screen.getByText("알림")).toBeTruthy();
       expect(screen.queryByText("iOS 설정 열기")).toBeNull();
       await fireEvent.press(screen.getByText("설정 열기"));
       expect(spy).toHaveBeenCalled();

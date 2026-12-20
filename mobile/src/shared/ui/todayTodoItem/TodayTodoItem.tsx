@@ -6,6 +6,7 @@ import { DueBadge } from "../dueBadge/DueBadge";
 import { RecurrenceBadge } from "../recurrenceBadge/RecurrenceBadge";
 import { getDaysLeft, getDueBadgeLabel, getDueLabel, getUrgency } from "../../utils/due";
 import { useMinuteNow } from "../../../hooks/useMinuteNow";
+import { useIsLargeText } from "../../../hooks/useIsLargeText";
 import { getPeriodProgress } from "../../utils/dateRange";
 import { formatDueTime } from "../../utils/formatToday";
 import { colors } from "../../../theme/colors";
@@ -30,6 +31,9 @@ interface TodayTodoItemProps {
 export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLast = false, trailingLabel }: TodayTodoItemProps) => {
   const isDone = todo.status === "done";
   const now = useMinuteNow();
+  // 큰 글자에서는 오른쪽 라벨이 제목 폭을 다 먹어 제목이 "herereserv…"처럼 잘렸다.
+  // 제목을 여러 줄로 풀고, 라벨·배지는 제목 아래 줄로 내린다.
+  const isLargeText = useIsLargeText();
   const daysLeft = todo.dueAt ? getDaysLeft(todo.dueAt, now) : null;
   const urgency = daysLeft !== null ? getUrgency(daysLeft) : "normal";
   const periodProgress = !isDone ? getPeriodProgress(selectedDate, todo) : null;
@@ -44,30 +48,8 @@ export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLas
         ? urgencyColors.soon.main
         : colors.border.secondary;
 
-  return (
-    <View testID={`today-item-${todo.id}`} style={[styles.row, isLast && styles.rowLast]}>
-      <Checkbox
-        checked={isDone}
-        onPress={() => onToggleDone(todo)}
-        accessibilityLabel={`${todo.title} 완료 처리`}
-        ringColor={ringColor}
-      />
-      <Pressable style={styles.content} onPress={() => onPress(todo)}>
-        <View style={styles.titleRow}>
-          {periodProgress && (
-            <PeriodBadge dayIndex={periodProgress.dayIndex} totalDays={periodProgress.totalDays} />
-          )}
-          <Text style={[styles.title, isDone && styles.titleDone]} numberOfLines={1}>
-            {todo.title}
-          </Text>
-          {todo.recurrenceId != null && <RecurrenceBadge compact />}
-        </View>
-        {!!todo.description && (
-          <Text style={styles.description} numberOfLines={2}>
-            {todo.description}
-          </Text>
-        )}
-      </Pressable>
+  const trailing = (
+    <>
       {!isDone && trailingLabel ? (
         <Text style={styles.timeLabel}>{trailingLabel}</Text>
       ) : null}
@@ -81,6 +63,39 @@ export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLas
             : daysLeft !== null && <Text style={styles.timeLabel}>{getDueBadgeLabel(daysLeft)}</Text>}
         </>
       )}
+    </>
+  );
+
+  return (
+    <View testID={`today-item-${todo.id}`} style={[styles.row, isLast && styles.rowLast]}>
+      <Checkbox
+        checked={isDone}
+        onPress={() => onToggleDone(todo)}
+        accessibilityLabel={`${todo.title} 완료 처리`}
+        ringColor={ringColor}
+      />
+      <Pressable style={styles.content} onPress={() => onPress(todo)}>
+        <View style={styles.titleRow}>
+          {periodProgress && (
+            <PeriodBadge dayIndex={periodProgress.dayIndex} totalDays={periodProgress.totalDays} />
+          )}
+          <Text style={[styles.title, isDone && styles.titleDone]} numberOfLines={isLargeText ? 3 : 1}>
+            {todo.title}
+          </Text>
+          {todo.recurrenceId != null && <RecurrenceBadge compact />}
+        </View>
+        {!!todo.description && (
+          <Text style={styles.description} numberOfLines={2}>
+            {todo.description}
+          </Text>
+        )}
+        {isLargeText && (
+          <View testID={`today-item-${todo.id}-stacked-meta`} style={styles.stackedMeta}>
+            {trailing}
+          </View>
+        )}
+      </Pressable>
+      {!isLargeText && trailing}
     </View>
   );
 };
@@ -121,6 +136,11 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 12,
     color: colors.text.secondary,
+  },
+  stackedMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
   },
   timeLabel: {
     flexShrink: 0,

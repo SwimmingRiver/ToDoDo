@@ -197,7 +197,7 @@ export const TodoFormScreen = () => {
               <Text style={styles.label}>우선순위</Text>
               <PriorityChips value={priority} onChange={setPriority} />
 
-              <Text style={styles.label}>마감 알림</Text>
+              <Text style={styles.label}>알림</Text>
               <ReminderField
                 value={reminderChoice}
                 onChange={setReminderChoice}
@@ -206,6 +206,7 @@ export const TodoFormScreen = () => {
                 dueAt={isRecurring ? null : dueAt}
                 defaultSetting={reminderDefault}
                 disabled={!showReminder}
+                recurring={isRecurring}
               />
               {!parentId && (
                 <RecurrenceSection

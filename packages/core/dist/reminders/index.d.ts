@@ -20,7 +20,13 @@ export declare const isReminderSetting: (value: unknown) => value is ReminderSet
  */
 export declare const resolveReminderOffset: (todoValue: unknown, userDefault: unknown) => ReminderOffsetMinutes | null;
 export declare const computeFireAt: (dueAtIso: string, offset: ReminderOffsetMinutes) => number;
-export declare const reminderBody: (offset: ReminderOffsetMinutes) => string;
+/** 비프리셋 오프셋의 길이 표현: 1440 배수면 일, 60 배수면 시간, 아니면 분. */
+export declare const formatOffsetAmount: (offset: number) => string;
+/**
+ * 알림 기록(벨 메뉴)의 한 줄. 받은 순간이 아니라 "어떤 시점 알림이었는지"를 말한다.
+ * 마감형·루틴형 모두 쓰므로 "마감"이라고 쓰지 않는다(기록에는 종류가 없다).
+ */
+export declare const reminderHistoryLabel: (offset: ReminderOffsetMinutes) => string;
 export declare const reminderSettingLabel: (setting: ReminderSetting) => string;
 /** 설정 select 옵션(기본값 선택지 없음). 할 일 폼은 앞에 "default"를 따로 붙인다. */
 export declare const REMINDER_SETTING_OPTIONS: {
@@ -56,7 +62,10 @@ export declare const resolveReminderChoice: (choice: string, custom: CustomRemin
     ok: false;
     error: string;
 };
+export declare const REMINDER_DISABLED_HINT = "\uB9C8\uAC10\uC77C\uC2DC\uB97C \uC815\uD558\uBA74 \uC54C\uB9BC\uC744 \uACE0\uB97C \uC218 \uC788\uC5B4\uC694";
 export declare const REMINDER_PASSED_HINT = "\uB9C8\uAC10\uAE4C\uC9C0 \uB0A8\uC740 \uC2DC\uAC04\uBCF4\uB2E4 \uAE38\uC5B4\uC11C \uC774 \uC54C\uB9BC\uC740 \uAC00\uC9C0 \uC54A\uC544\uC694";
+/** 반복은 마감일시 칸이 사라지고 시작일시의 시:분이 매 회차 마감이 된다. 알림 기준을 알려 준다. */
+export declare const REMINDER_RECURRING_HINT = "\uB9E4 \uD68C\uCC28 \uC2DC\uC791 \uC2DC\uAC01\uC744 \uAE30\uC900\uC73C\uB85C \uC54C\uB824\uC694";
 /**
  * 마감은 아직인데 고른 시점이 이미 지나 알림이 가지 않는 경우(reminder-proxy가 지난 fireAt을 건너뛴다).
  * 폼이 저장을 막지 않고 안내만 하는 데 쓴다. 기본값(null)·off·마감 없음·이미 지난 마감은 false.

@@ -1,9 +1,14 @@
-import { render, screen, fireEvent, act } from "@testing-library/react-native";
+import { render, screen, fireEvent, act, within } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 import type { Todo } from "@tododo/core";
 import { TodayTodoItem } from "../TodayTodoItem";
 import { colors } from "../../../../theme/colors";
 import { urgencyColors } from "../../../../theme/urgencyColors";
+
+let mockIsLargeText = false;
+jest.mock("../../../../hooks/useIsLargeText", () => ({
+  useIsLargeText: () => mockIsLargeText,
+}));
 
 const baseTodo: Todo = {
   id: "t1",
@@ -173,5 +178,40 @@ describe("TodayTodoItem", () => {
     );
     expect(screen.getByText("2일 전")).toBeTruthy();
     expect(screen.queryByTestId("due-badge-t1")).toBeNull();
+  });
+
+  describe("큰 글자(Dynamic Type)", () => {
+    afterEach(() => {
+      mockIsLargeText = false;
+    });
+
+    const longTodo = { ...baseTodo, title: "아주 긴 제목이 들어간 할 일", dueAt: new Date(2026, 5, 13, 9).toISOString() };
+
+    it("기본 글자 크기에서는 제목을 한 줄로 자르고 오른쪽 라벨을 같은 줄에 둔다", async () => {
+      await render(
+        <TodayTodoItem todo={longTodo} selectedDate="2026-06-15" onToggleDone={jest.fn()} onPress={jest.fn()} trailingLabel="2일 전" />,
+      );
+      expect(screen.getByText("아주 긴 제목이 들어간 할 일").props.numberOfLines).toBe(1);
+      expect(screen.queryByTestId("today-item-t1-stacked-meta")).toBeNull();
+    });
+
+    it("큰 글자에서는 제목을 여러 줄로 보여 주고 오른쪽 라벨을 제목 아래로 내린다", async () => {
+      mockIsLargeText = true;
+      await render(
+        <TodayTodoItem todo={longTodo} selectedDate="2026-06-15" onToggleDone={jest.fn()} onPress={jest.fn()} trailingLabel="2일 전" />,
+      );
+      expect(screen.getByText("아주 긴 제목이 들어간 할 일").props.numberOfLines).toBe(3);
+      const meta = screen.getByTestId("today-item-t1-stacked-meta");
+      expect(within(meta).getByText("2일 전")).toBeTruthy();
+    });
+
+    it("큰 글자에서도 마감 배지는 그대로 보인다", async () => {
+      mockIsLargeText = true;
+      await render(
+        <TodayTodoItem todo={longTodo} selectedDate="2026-06-15" onToggleDone={jest.fn()} onPress={jest.fn()} />,
+      );
+      const meta = screen.getByTestId("today-item-t1-stacked-meta");
+      expect(within(meta).getByTestId("due-badge-t1")).toBeTruthy();
+    });
   });
 });

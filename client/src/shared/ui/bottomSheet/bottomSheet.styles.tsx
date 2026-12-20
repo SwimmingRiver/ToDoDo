@@ -55,6 +55,10 @@ const Container = styled.div<{ $isClosing: boolean }>`
   display: flex;
   flex-direction: column;
   animation: ${({ $isClosing }) => ($isClosing ? slideDown : slideUp)} 0.3s ease forwards;
+  /* 동작 줄이기: 밀려 들어오는 이동 대신 제자리에서 나타나고 사라지기만 한다 */
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: ${({ $isClosing }) => ($isClosing ? fadeOut : fadeIn)};
+  }
   /* 닫힘 애니메이션 중 옵션을 연타해서 onSelect가 중복 호출되지 않도록 방지 */
   pointer-events: ${({ $isClosing }) => ($isClosing ? "none" : "auto")};
 

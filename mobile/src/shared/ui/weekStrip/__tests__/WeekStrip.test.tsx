@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 import { StyleSheet } from "react-native";
-import { WeekStrip } from "../WeekStrip";
+import { WeekStrip, WEEK_STRIP_MAX_FONT_SCALE } from "../WeekStrip";
 import { MIN_TOUCH_TARGET } from "../../../../theme/spacing";
 import { colors } from "../../../../theme/colors";
 
@@ -81,5 +81,13 @@ describe("WeekStrip", () => {
     expect(style.width).toBeUndefined();
     expect(style.maxWidth).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   });
-});
 
+  it("날짜 칸은 폭이 정해져 있어서 큰 글자에서도 글자 확대 상한을 둔다(숫자끼리 붙지 않게)", async () => {
+    await render(<WeekStrip {...defaultProps} />);
+    const dateNumber = screen.getByText("16");
+    const weekday = screen.getByText("월");
+    expect(dateNumber.props.maxFontSizeMultiplier).toBe(WEEK_STRIP_MAX_FONT_SCALE);
+    expect(weekday.props.maxFontSizeMultiplier).toBe(WEEK_STRIP_MAX_FONT_SCALE);
+    expect(WEEK_STRIP_MAX_FONT_SCALE).toBeLessThanOrEqual(1.6);
+  });
+});

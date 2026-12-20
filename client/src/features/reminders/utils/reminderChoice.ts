@@ -9,5 +9,7 @@ export {
   resolveReminderChoice,
   customToOffset,
   isReminderAlreadyPassed,
+  REMINDER_DISABLED_HINT,
   REMINDER_PASSED_HINT,
+  REMINDER_RECURRING_HINT,
 } from "@tododo/core/dist/reminders/index.js";

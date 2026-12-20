@@ -201,7 +201,7 @@
 | 반복 요일 선택 chip (선택됨) | `colors.brand.primary` `#0F6E56` | `weekStrip.styles.tsx`의 `DayCell $isSelected` 배경과 동일 패턴 재사용 |
 | 반복 요일 선택 chip (미선택) | `transparent` + 텍스트 `colors.text.tertiary` | `weekStrip.styles.tsx`의 `DayLabel` 비선택 스타일과 동일 |
 | 반복 주기 탭 (활성) | `colors.brand.secondary` `#1D9E75` (하단 보더 2px) | `kanbanBoard.styles.tsx`의 `MobileTabButton $active` 패턴 재사용 |
-| 검증 에러 텍스트 | `colors.danger.text` `#C53A39` | 요일 미선택, 종료일 유효성 에러 |
+| 검증 에러 텍스트 | `colors.danger.text` `#BE3433` | 요일 미선택, 종료일 유효성 에러 |
 | 비활성(disabled) 텍스트/보더 | `colors.text.tertiary` `#9AA0A6` | 반복 토글 비활성 시 |
 | 비활성 안내 문구 아이콘 | `colors.text.tertiary` | `lucide-react`의 `Info` 아이콘, 14px |
 | 확인 모달 | `shared/ui/confirmModal` 기존 스타일 그대로 | 별도 색상 변경 없음 |

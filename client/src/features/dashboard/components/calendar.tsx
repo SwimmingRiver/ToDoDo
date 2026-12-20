@@ -1,6 +1,7 @@
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
+import koLocale from "@fullcalendar/core/locales/ko";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useGetTodos, useUpdateTodoDueAt, TodoForm } from "@/features/todo";
@@ -69,6 +70,7 @@ const statusLabels: Record<Status, string> = {
  *   시작일로 대신한다. FC event.start는 로컬 게터로 읽어야 하므로 toDateKey를 쓴다.
  */
 const DAY_CELL = ".fc-daygrid-day[data-date]";
+const WEEKDAY_SHORT = ["일", "월", "화", "수", "목", "금", "토"] as const;
 const getTappedDateKey = (info: EventClickArg): string => {
   const { clientX, clientY, detail } = info.jsEvent;
   const isPointerTap = detail > 0;
@@ -436,6 +438,16 @@ const Calendar = () => {
           <FullCalendar
             ref={calendarRef}
             plugins={[dayGridPlugin, interactionPlugin]}
+            /* 기본(en)이면 제목·요일·"today"·화면낭독 이름이 영어로 나온다(<html lang="ko">) */
+            locale={koLocale}
+            /* ko 로캘은 칸마다 "15일"을 붙인다 — 격자에선 숫자만으로 충분하고 모바일 칸이 좁다 */
+            dayCellContent={(arg) => arg.dayNumberText.replace("일", "")}
+            /* ko 로캘은 주간 보기에서도 "이전달/다음달"이라 읽힌다 — 보는 단위에 맞춘다 */
+            buttonHints={{
+              prev: (_text: string, unit: string) => (unit === "week" ? "이전 주" : "이전 달"),
+              next: (_text: string, unit: string) => (unit === "week" ? "다음 주" : "다음 달"),
+              today: (_text: string, unit: string) => (unit === "week" ? "이번 주" : "이번 달"),
+            }}
             initialView={calendarView}
             /* 보던 기간이 기본값(null)이면 FC 기본(오늘)이 곧 그 기간이다 */
             initialDate={initialUrlState.anchorDate ?? undefined}
@@ -450,7 +462,13 @@ const Calendar = () => {
                디자인 스펙(최대 3개 + +N)대로 고정 상한을 사용한다.
                주간 뷰는 세로 공간이 충분하므로 높이 기반 자동을 유지한다. */
             dayMaxEvents={3}
-            views={{ dayGridWeek: { dayMaxEvents: true } }}
+            views={{
+              dayGridWeek: {
+                dayMaxEvents: true,
+                /* ko 기본("12. 13. (일)")은 모바일 칸(약 54px)에서 세 줄로 꺾인다 — 요일과 날짜만 */
+                dayHeaderContent: (arg) => `${WEEKDAY_SHORT[arg.date.getDay()]} ${arg.date.getDate()}`,
+              },
+            }}
             /* 기본 정렬(긴 이벤트 우선)은 기간 바가 상단 3개 슬롯을 독점해
                마감일만 있는 단일일 할 일이 전부 +N개 뒤로 숨는다.
                짧은 이벤트 우선으로 마감일 항목이 항상 해당 날짜에 노출되게 한다. */
@@ -569,6 +587,9 @@ const Spinner = styled.div`
   border-top-color: ${colors.brand.fill};
   border-radius: 50%;
   animation: ${spin} 0.8s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 export default Calendar;

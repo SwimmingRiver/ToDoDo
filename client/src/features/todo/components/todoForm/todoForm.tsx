@@ -11,7 +11,9 @@ import {
   customToOffset,
   parseReminderSetting,
   isReminderAlreadyPassed,
+  REMINDER_DISABLED_HINT,
   REMINDER_PASSED_HINT,
+  REMINDER_RECURRING_HINT,
   toReminderChoice,
   useReminderDefault,
   useReminderPrompt,
@@ -65,7 +67,6 @@ import {
   CustomReminderSuffix,
 } from "./todoForm.styles";
 
-const REMINDER_DISABLED_HINT = "마감일시를 정하면 알림을 고를 수 있어요";
 
 interface TodoFormData {
   title: string;
@@ -547,11 +548,17 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
               <option value="high">높음</option>
             </Select>
 
-            <InputLabel htmlFor="todo-reminder">마감 알림</InputLabel>
+            <InputLabel htmlFor="todo-reminder">알림</InputLabel>
             <Select
               id="todo-reminder"
-              aria-label="마감 알림"
-              aria-describedby={reminderDisabled ? "todo-reminder-hint" : undefined}
+              aria-label="알림"
+              aria-describedby={
+                reminderDisabled
+                  ? "todo-reminder-hint"
+                  : showRecurrenceSection && recurrenceValue
+                    ? "todo-reminder-recurring-hint"
+                    : undefined
+              }
               {...register("reminder")}
               disabled={reminderDisabled}
             >
@@ -588,6 +595,9 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
             )}
             {reminderDisabled && <ReminderHint id="todo-reminder-hint">{REMINDER_DISABLED_HINT}</ReminderHint>}
             {reminderPassed && <ReminderHint role="status">{REMINDER_PASSED_HINT}</ReminderHint>}
+            {!reminderDisabled && showRecurrenceSection && recurrenceValue && (
+              <ReminderHint id="todo-reminder-recurring-hint">{REMINDER_RECURRING_HINT}</ReminderHint>
+            )}
 
             {showRecurrenceSection && (
               <RecurrenceFields

@@ -322,6 +322,34 @@ export const reorderTodos = async (
   await batch.commit();
 };
 
+export interface TodoDateUpdate {
+  id: string;
+  dueAt: string | null;
+  startAt: string | null;
+}
+
+const BATCH_LIMIT = 500;
+
+/**
+ * 여러 문서의 dueAt/startAt을 500개 단위 batch로 쓴다("오늘로 옮기기"와 실행 취소 공용).
+ * 청크마다 따로 commit하므로 중간에 실패하면 앞 청크만 쓰인 상태로 남을 수 있다 —
+ * 호출자는 실패 시에도 캐시를 무효화해 실제 상태를 보여야 한다.
+ * 반복 회차는 호출자가 미리 거른다.
+ */
+export const writeTodoDates = async (updates: TodoDateUpdate[]): Promise<void> => {
+  getUserId();
+  if (updates.length === 0) return;
+
+  const now = new Date().toISOString();
+  for (let i = 0; i < updates.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    updates.slice(i, i + BATCH_LIMIT).forEach(({ id, dueAt, startAt }) => {
+      batch.update(doc(db, "todos", id), { dueAt, startAt, updatedAt: now });
+    });
+    await batch.commit();
+  }
+};
+
 export const createChildTodo = async (
   parentId: string,
   todo: Partial<Todo>,

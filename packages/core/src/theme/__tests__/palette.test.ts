@@ -66,6 +66,11 @@ describe.each([
   it("urgency.soon.text는 자기 배경 위에서 AA", () => {
     expect(contrast(t.urgency.soon.text, t.urgency.soon.background)).toBeGreaterThanOrEqual(AA_TEXT);
   });
+  it("danger.text는 danger.background와 카드·바탕 위에서 AA(3회 밀림 배지 등)", () => {
+    expect(contrast(t.danger.text, t.danger.background)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrast(t.danger.text, t.surface.raised)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrast(t.danger.text, t.background.primary)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
   it("danger.main은 카드 위 비텍스트 3:1", () => {
     expect(contrast(t.danger.main, t.surface.raised)).toBeGreaterThanOrEqual(AA_NON_TEXT);
   });

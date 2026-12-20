@@ -70,7 +70,7 @@ export const colors = {
   danger: {
     main: "#E24B4A",      // 레드 — 마감 초과/위험 dot, 배지 보더
     background: "#FBEAEA", // 레드 배경(배지) — 신규 산정값, 디자이너 검토 필요(시안에 실값 없음)
-    text: "#C53A39",        // 레드 텍스트(배지) — 신규 산정값, 디자이너 검토 필요(시안에 실값 없음)
+    text: "#BE3433",        // 레드 텍스트(배지) — 신규 산정값, 디자이너 검토 필요(시안에 실값 없음)
   },
   background: {
     primary: "#FFFFFF",

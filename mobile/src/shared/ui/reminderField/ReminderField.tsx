@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   CUSTOM_REMINDER_CHOICE,
+  REMINDER_DISABLED_HINT,
   REMINDER_PASSED_HINT,
+  REMINDER_RECURRING_HINT,
   REMINDER_SETTING_OPTIONS,
   REMINDER_UNIT_OPTIONS,
   customToOffset,
@@ -22,7 +24,7 @@ interface ReminderChipsProps {
   /** 선택된 option.value. 아직 모르면 null(아무것도 선택 표시하지 않음). */
   value: string | null;
   onChange: (value: string) => void;
-  /** 접근성 라벨 앞에 붙는 말. 예: "마감 알림" → "마감 알림 10분 전". */
+  /** 접근성 라벨 앞에 붙는 말. 예: "알림" → "알림 10분 전". */
   accessibilityPrefix: string;
   /** true면 칩을 누를 수 없고 흐리게 보인다. */
   disabled?: boolean;
@@ -71,12 +73,13 @@ interface ReminderFieldProps {
   dueAt?: string | null;
   /** 마감이 없어(반복도 아니어서) 알림을 걸 수 없을 때 true. 칸은 보이되 비활성으로 두고 이유를 알린다(웹과 동일). */
   disabled?: boolean;
+  /** 반복일 때 true. 알림이 매 회차 시작 시각 기준이라는 안내를 보여 준다(웹과 동일). */
+  recurring?: boolean;
 }
 
-export const REMINDER_DISABLED_HINT = "마감일시를 정하면 알림을 고를 수 있어요";
 
 /**
- * 할 일별 마감 알림 선택. 첫 선택지는 사용자 기본값을 따르는 "default"다.
+ * 할 일별 알림 선택. 첫 선택지는 사용자 기본값을 따르는 "default"다.
  * 마지막 "직접 입력"을 고르면 [숫자] [분/시간/일] 전 줄이 나타난다.
  */
 export const ReminderField = ({
@@ -87,6 +90,7 @@ export const ReminderField = ({
   defaultSetting,
   dueAt = null,
   disabled = false,
+  recurring = false,
 }: ReminderFieldProps) => {
   const passed =
     !disabled &&
@@ -105,7 +109,7 @@ export const ReminderField = ({
         ]}
         value={value}
         onChange={onChange}
-        accessibilityPrefix="마감 알림"
+        accessibilityPrefix="알림"
         disabled={disabled}
       />
       {!disabled && value === CUSTOM_REMINDER_CHOICE && (
@@ -128,6 +132,7 @@ export const ReminderField = ({
         </View>
       )}
       {disabled && <Text style={styles.hint}>{REMINDER_DISABLED_HINT}</Text>}
+      {!disabled && recurring && <Text style={styles.hint}>{REMINDER_RECURRING_HINT}</Text>}
       {passed && (
         <Text style={styles.hint} accessibilityLiveRegion="polite">
           {REMINDER_PASSED_HINT}

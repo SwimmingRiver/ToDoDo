@@ -74,7 +74,7 @@ const TodayTabStack = () => (
 
 const TodoListTabStack = () => (
   <TodoListStack.Navigator screenOptions={accountHeaderOptions}>
-    <TodoListStack.Screen name="TodoList" component={TodoListScreen} options={{ title: "할 일" }} />
+    <TodoListStack.Screen name="TodoList" component={TodoListScreen} options={{ title: "목록" }} />
     <TodoListStack.Screen name="TodoForm" component={TodoFormScreen} options={{ title: "할 일 추가" }} />
     <TodoListStack.Screen name="TodoDetail" component={TodoDetailScreen} options={{ title: "할 일 상세" }} />
     <TodoListStack.Screen name="AiPlan" component={AiPlanScreen} options={{ title: "AI로 계획" }} />

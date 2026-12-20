@@ -142,6 +142,7 @@ describe("TodayScreen", () => {
       await render(<TodayScreen />);
       expect(screen.getByText("남은 일")).toBeTruthy();
       expect(screen.getByLabelText("빠른 할 일 추가")).toBeTruthy();
+      expect(screen.getByPlaceholderText("빠르게 할 일 추가")).toBeTruthy();
     });
   });
 

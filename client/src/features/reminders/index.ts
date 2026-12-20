@@ -10,7 +10,9 @@ export {
   resolveReminderChoice,
   customToOffset,
   isReminderAlreadyPassed,
+  REMINDER_DISABLED_HINT,
   REMINDER_PASSED_HINT,
+  REMINDER_RECURRING_HINT,
 } from "./utils/reminderChoice";
 export { formatTimeAgo } from "./utils/timeAgo";
 export { getPushPermission, isPushSupported } from "./push/pushSupport";

@@ -4,7 +4,7 @@ import {
   isReminderSetting,
   resolveReminderOffset,
   computeFireAt,
-  reminderBody,
+  reminderHistoryLabel,
   reminderSettingLabel,
   REMINDER_SETTING_OPTIONS,
   toReminderChoice,
@@ -73,12 +73,12 @@ describe("computeFireAt", () => {
 });
 
 describe("문구", () => {
-  it("reminderBody", () => {
-    expect(reminderBody(0)).toBe("지금 마감이에요");
-    expect(reminderBody(10)).toBe("10분 후 마감이에요");
-    expect(reminderBody(30)).toBe("30분 후 마감이에요");
-    expect(reminderBody(60)).toBe("1시간 후 마감이에요");
-    expect(reminderBody(1440)).toBe("내일 이 시간에 마감이에요");
+  it("reminderHistoryLabel", () => {
+    expect(reminderHistoryLabel(0)).toBe("정각 알림");
+    expect(reminderHistoryLabel(10)).toBe("10분 전 알림");
+    expect(reminderHistoryLabel(30)).toBe("30분 전 알림");
+    expect(reminderHistoryLabel(60)).toBe("1시간 전 알림");
+    expect(reminderHistoryLabel(1440)).toBe("하루 전 알림");
   });
 
   it("reminderSettingLabel", () => {
@@ -206,10 +206,10 @@ describe("직접 입력 범위", () => {
   });
   it("라벨·본문: 프리셋은 기존 그대로, 비프리셋은 단위 문구", () => {
     expect(reminderSettingLabel(1440)).toBe("하루 전");
-    expect(reminderBody(1440)).toBe("내일 이 시간에 마감이에요");
+    expect(reminderHistoryLabel(1440)).toBe("하루 전 알림");
     expect(reminderSettingLabel(120)).toBe("2시간 전");
-    expect(reminderBody(2880)).toBe("2일 후 마감이에요");
-    expect(reminderBody(90)).toBe("90분 후 마감이에요");
+    expect(reminderHistoryLabel(2880)).toBe("2일 전 알림");
+    expect(reminderHistoryLabel(90)).toBe("90분 전 알림");
   });
   it("resolveReminderChoice", () => {
     expect(resolveReminderChoice("custom", { amount: "2", unit: "hour" })).toEqual({ ok: true, value: 120 });

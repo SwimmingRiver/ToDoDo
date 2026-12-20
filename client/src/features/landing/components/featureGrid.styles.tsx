@@ -2,6 +2,7 @@ import { styled } from "styled-components";
 import { media } from "@/styles/breakpoints";
 
 const Grid = styled.div`
+  position: relative; /* 숨긴 h2(absolute)의 기준점 */
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 48px;

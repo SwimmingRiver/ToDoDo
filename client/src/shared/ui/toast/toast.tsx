@@ -7,10 +7,16 @@ import {
   Title,
   Message,
   CloseButton,
+  ActionButton,
   ProgressBar,
 } from "./toast.styles";
 
 export type ToastType = "success" | "error" | "warning" | "info";
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
 
 export interface ToastData {
   id: string;
@@ -18,6 +24,7 @@ export interface ToastData {
   title: string;
   message?: string;
   duration?: number;
+  action?: ToastAction;
   isExiting?: boolean;
 }
 
@@ -57,6 +64,17 @@ const Toast = ({ toasts, onClose }: ToastProps) => {
               <Title>{toast.title}</Title>
               {toast.message && <Message>{toast.message}</Message>}
             </Content>
+            {toast.action && (
+              <ActionButton
+                type="button"
+                onClick={() => {
+                  toast.action?.onClick();
+                  onClose(toast.id);
+                }}
+              >
+                {toast.action.label}
+              </ActionButton>
+            )}
             <CloseButton onClick={() => onClose(toast.id)} aria-label="알림 닫기">
               <X size={16} />
             </CloseButton>

@@ -25,6 +25,9 @@ const slideOut = keyframes`
   }
 `;
 
+const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
+const fadeOut = keyframes`from { opacity: 1; } to { opacity: 0; }`;
+
 const progressShrink = keyframes`
   from {
     width: 100%;
@@ -64,6 +67,10 @@ const ToastItem = styled.div<{ $type: "success" | "error" | "warning" | "info"; 
   background: ${colors.surface.overlay};
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   animation: ${({ $isExiting }) => ($isExiting ? slideOut : slideIn)} 0.3s ease forwards;
+  /* 동작 줄이기: 밀려 들어오는 이동 대신 제자리에서 나타나고 사라지기만 한다 */
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: ${({ $isExiting }) => ($isExiting ? fadeOut : fadeIn)};
+  }
   position: relative;
   overflow: hidden;
 
@@ -146,6 +153,30 @@ const CloseButton = styled.button`
   }
 `;
 
+const ActionButton = styled.button`
+  background: none;
+  border: none;
+  /* 토스트 안에서 커지지 않게 글자 크기는 유지하고, 눌리는 영역만 세로로 넓힌다 */
+  padding: 8px 10px;
+  margin: -4px 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: ${colors.brand.strong};
+  border-radius: 6px;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: ${colors.brand.tint};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${colors.brand.strong};
+    outline-offset: 1px;
+  }
+`;
+
 const ProgressBar = styled.div<{ $type: "success" | "error" | "warning" | "info"; $duration: number }>`
   position: absolute;
   bottom: 0;
@@ -174,5 +205,6 @@ export {
   Title,
   Message,
   CloseButton,
+  ActionButton,
   ProgressBar,
 };

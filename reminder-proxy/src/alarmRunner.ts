@@ -99,6 +99,11 @@ export const refreshSchedule = async (
  * seed가 todoId:fireAt이라 같은 알림을 재시도해도 같은 문구가 간다.
  */
 const composeBody = async (deps: AlarmDeps, entry: ScheduleEntry, todo: ReminderTodo): Promise<string> => {
+  const seed = `${entry.todoId}:${entry.fireAt}`;
+  // 반복 회차는 루틴이라 마감·진행도 말을 쓰지 않는다. 하위 할 일도 달 수 없어 조회하지 않는다(읽기 절약).
+  if (todo.recurring) {
+    return buildReminderMessage({ situation: "none", days: null, offset: entry.offsetMinutes, seed, kind: "routine" });
+  }
   let children: ChildProgress | null = null;
   if (todo.parentId === null) {
     try {
@@ -115,7 +120,7 @@ const composeBody = async (deps: AlarmDeps, entry: ScheduleEntry, todo: Reminder
     createdAt: todo.createdAt,
     children,
   });
-  return buildReminderMessage({ situation, days, offset: entry.offsetMinutes, seed: `${entry.todoId}:${entry.fireAt}` });
+  return buildReminderMessage({ situation, days, offset: entry.offsetMinutes, seed });
 };
 
 const deliver = async (deps: AlarmDeps, entry: ScheduleEntry, title: string, body: string): Promise<void> => {

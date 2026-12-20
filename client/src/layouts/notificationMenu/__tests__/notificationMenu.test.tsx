@@ -87,12 +87,12 @@ describe("NotificationMenu", () => {
     const user = setupUser();
     renderMenu();
     await user.click(screen.getByRole("button", { name: "알림" }));
-    expect(screen.getByRole("dialog", { name: "알림" })).not.toHaveTextContent("이 기기에서 마감 알림을 받고 있어요.");
+    expect(screen.getByRole("dialog", { name: "알림" })).not.toHaveTextContent("이 기기에서 알림을 받고 있어요.");
     expect(screen.queryByLabelText("기본 알림")).not.toBeInTheDocument();
   });
 
   it.each([
-    ["default", "알림을 켜면 탭을 닫아도 마감 전에 알려드려요."],
+    ["default", "알림을 켜면 탭을 닫아도 마감 전에 알려 드려요."],
     ["denied", "브라우저에서 알림이 차단돼 있어요. 주소창 왼쪽의 사이트 설정에서 알림을 허용해 주세요."],
     ["unsupported", "이 브라우저에서는 알림을 받을 수 없어요."],
   ])("조치가 필요한 %s 상태는 목록 위에 안내한다", async (permission, text) => {
@@ -110,7 +110,7 @@ describe("NotificationMenu", () => {
     await user.click(screen.getByRole("button", { name: "알림 켜기" }));
     expect(s.enable).toHaveBeenCalledTimes(1);
     await waitFor(() =>
-      expect(screen.queryByText("알림을 켜면 탭을 닫아도 마감 전에 알려드려요.")).not.toBeInTheDocument(),
+      expect(screen.queryByText("알림을 켜면 탭을 닫아도 마감 전에 알려 드려요.")).not.toBeInTheDocument(),
     );
     expect(screen.queryByRole("button", { name: "알림 켜기" })).not.toBeInTheDocument();
   });
@@ -121,7 +121,7 @@ describe("NotificationMenu", () => {
     const user = setupUser();
     renderMenu();
     await openSettings(user);
-    expect(screen.getByRole("dialog", { name: "알림" })).toHaveTextContent("이 기기에서 마감 알림을 받고 있어요.");
+    expect(screen.getByRole("dialog", { name: "알림" })).toHaveTextContent("이 기기에서 알림을 받고 있어요.");
     expect(screen.getByLabelText("기본 알림")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /할 일 a/ })).not.toBeInTheDocument();
     const back = screen.getByRole("button", { name: "뒤로" });

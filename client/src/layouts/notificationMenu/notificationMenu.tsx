@@ -33,8 +33,8 @@ import {
 import NotificationHistoryList from "./notificationHistoryList";
 
 const STATUS_TEXT: Record<PushPermission, string> = {
-  granted: "이 기기에서 마감 알림을 받고 있어요.",
-  default: "알림을 켜면 탭을 닫아도 마감 전에 알려드려요.",
+  granted: "이 기기에서 알림을 받고 있어요.",
+  default: "알림을 켜면 탭을 닫아도 마감 전에 알려 드려요.",
   denied: "브라우저에서 알림이 차단돼 있어요. 주소창 왼쪽의 사이트 설정에서 알림을 허용해 주세요.",
   unsupported: "이 브라우저에서는 알림을 받을 수 없어요.",
 };

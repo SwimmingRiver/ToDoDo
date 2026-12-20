@@ -30,6 +30,10 @@ export const DrawerContainer = styled.div<{ $isClosing: boolean }>`
   /* 하단 사업자정보까지 들어가면 작은 화면에서 높이를 넘는다 */
   overflow-y: auto;
   animation: ${({ $isClosing }) => ($isClosing ? slideOut : slideIn)} 0.25s ease forwards;
+  /* 동작 줄이기: 밀려 들어오는 이동 대신 제자리에서 나타나고 사라지기만 한다 */
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: ${({ $isClosing }) => ($isClosing ? fadeOut : fadeIn)};
+  }
 `;
 
 export const UserSection = styled.div`

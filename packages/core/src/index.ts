@@ -6,3 +6,4 @@ export * from "./theme";
 export * from "./reminders";
 export * from "./recurring";
 export * from "./todoFilter";
+export * from "./quickInput";

@@ -2,11 +2,16 @@ import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
 import { radius } from "@/styles/radius";
 
+// 입력 줄 + 바로 아래 칩 줄(칩은 줄바꿈 허용)
+const Container = styled.div`
+  flex-shrink: 0;
+  min-width: 0;
+`;
+
 const Form = styled.form`
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
   padding: 8px 16px;
 `;
 
@@ -54,4 +59,4 @@ const AddButton = styled.button`
   }
 `;
 
-export { Form, Input, AddButton };
+export { Container, Form, Input, AddButton };

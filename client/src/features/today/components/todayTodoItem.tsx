@@ -1,5 +1,5 @@
 import { Check, Link2, Trash2 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { colors } from "@/styles/colors";
 import type { Todo } from "@/features/todo/types";
@@ -36,6 +36,8 @@ interface TodayTodoItemProps {
   onDelete?: (todo: Todo) => void;
   /** 전달되면 우측 마감 배지/시각 대신 이 문구를 조용한 톤으로 표시한다(놓친 일의 "어제" 등). */
   trailingLabel?: string;
+  /** 행 오른쪽(시각 라벨 뒤)에 붙는 보조 액션. Content 바깥 형제라 행 클릭(상세 이동)과 겹치지 않는다. */
+  trailingAction?: ReactNode;
 }
 
 const TodayTodoItem = ({
@@ -45,6 +47,7 @@ const TodayTodoItem = ({
   onItemClick,
   onDelete,
   trailingLabel,
+  trailingAction,
 }: TodayTodoItemProps) => {
   const navigate = useNavigate();
   const isDone = todo.status === "done";
@@ -124,6 +127,7 @@ const TodayTodoItem = ({
             : daysLeft !== null && <TimeLabel>{getDueBadgeLabel(daysLeft)}</TimeLabel>}
         </>
       )}
+      {trailingAction}
       {onDelete && (
         <DeleteButton
           type="button"

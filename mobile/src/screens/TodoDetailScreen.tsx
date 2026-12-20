@@ -28,6 +28,7 @@ import { useDeleteTodo } from "../hooks/useDeleteTodo";
 import { useCreateRecurringTodo } from "../hooks/useCreateRecurringTodo";
 import { useEditRecurringSeries } from "../hooks/useEditRecurringSeries";
 import { useDeleteRecurringSeries } from "../hooks/useDeleteRecurringSeries";
+import { DetailSkeleton } from "../shared/ui/skeleton/DetailSkeleton";
 import { Button } from "../shared/ui/button/Button";
 import { PriorityChips, type Priority } from "../shared/ui/priorityChips/PriorityChips";
 import { DateTimeField } from "../shared/ui/dateTimeField/DateTimeField";
@@ -78,7 +79,7 @@ export const TodoDetailScreen = () => {
   const route = useRoute<RouteProp<TodoListStackParamList, "TodoDetail">>();
   const { id } = route.params;
   const navigation = useNavigation<NativeStackNavigationProp<TodoListStackParamList>>();
-  const { data: todos } = useTodos();
+  const { data: todos, isError: isTodosError } = useTodos();
   const {
     mutateAsync: updateTodo,
     mutate: updateTodoStatus,
@@ -145,10 +146,20 @@ export const TodoDetailScreen = () => {
   }, [todo?.id]);
 
   if (!todo) {
+    // 목록이 아직 없으면(로딩 중) "찾을 수 없어요"는 거짓말이다. 다 불러왔는데 없을 때만 그렇게 말한다.
+    if (todos === undefined && !isTodosError) {
+      return (
+        <SafeAreaView style={styles.screen} edges={[]}>
+          <DetailSkeleton />
+        </SafeAreaView>
+      );
+    }
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
         <View style={styles.notFound}>
-          <Text style={styles.notFoundText}>할 일을 찾을 수 없어요</Text>
+          <Text style={styles.notFoundText}>
+            {isTodosError ? "할 일을 불러오지 못했어요" : "할 일을 찾을 수 없어요"}
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -432,7 +443,7 @@ export const TodoDetailScreen = () => {
 
           <DateTimeField label="시작일시" value={startAt} onChange={setStartAt} />
           {!hideDueAt && <DateTimeField label="마감일시" value={dueAt} onChange={setDueAt} />}
-          <Text style={styles.label}>마감 알림</Text>
+          <Text style={styles.label}>알림</Text>
           <ReminderField
             value={reminderChoice}
             onChange={setReminderChoice}
@@ -441,6 +452,7 @@ export const TodoDetailScreen = () => {
             dueAt={isRecurring ? null : dueAt}
             defaultSetting={reminderDefault}
             disabled={!showReminder}
+            recurring={isRecurring}
           />
           {isRoot && (
             <RecurrenceSection

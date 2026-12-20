@@ -409,7 +409,7 @@ describe("마감 알림 선택", () => {
   it("마감이 없으면 비활성, 기본 라벨에 현재 기본값을 보여준다", async () => {
     renderForm();
     fireEvent.click(screen.getByRole("button", { name: "더보기" }));
-    const select = screen.getByLabelText("마감 알림") as HTMLSelectElement;
+    const select = screen.getByLabelText("알림") as HTMLSelectElement;
     expect(select).toBeDisabled();
     expect(select).toHaveAccessibleDescription("마감일시를 정하면 알림을 고를 수 있어요");
     expect(screen.getByRole("option", { name: "기본값 (30분 전)" })).toBeInTheDocument();
@@ -422,7 +422,7 @@ describe("마감 알림 선택", () => {
     await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "보고서");
     await user.click(screen.getByRole("button", { name: "더보기" }));
     fireEvent.change(document.querySelector('input[name="dueAt"]')!, { target: { value: "2026-10-01T18:00" } });
-    await user.selectOptions(screen.getByLabelText("마감 알림"), "60");
+    await user.selectOptions(screen.getByLabelText("알림"), "60");
     fireEvent.submit(document.getElementById("todo-form")!);
 
     await vi.waitFor(() => expect(mockTodo.useCreateTodo.mutate).toHaveBeenCalled());
@@ -435,8 +435,8 @@ describe("마감 알림 선택", () => {
     asSuccess(mockTodo.useUpdateTodo.mutate);
     renderForm({ todo: makeTodo({ dueAt: "2026-10-01T09:00:00.000Z", reminderOffsetMinutes: 10 }) });
     fireEvent.click(screen.getByRole("button", { name: "더보기" }));
-    expect((screen.getByLabelText("마감 알림") as HTMLSelectElement).value).toBe("10");
-    fireEvent.change(screen.getByLabelText("마감 알림"), { target: { value: "default" } });
+    expect((screen.getByLabelText("알림") as HTMLSelectElement).value).toBe("10");
+    fireEvent.change(screen.getByLabelText("알림"), { target: { value: "default" } });
     fireEvent.submit(document.getElementById("todo-form")!);
 
     await vi.waitFor(() => expect(mockTodo.useUpdateTodo.mutate).toHaveBeenCalled());
@@ -467,7 +467,7 @@ describe("마감 알림 선택", () => {
     await user.type(screen.getByPlaceholderText("무엇을 해야 하나요?"), "하위");
     await user.click(screen.getByRole("button", { name: "더보기" }));
     fireEvent.change(document.querySelector('input[name="dueAt"]')!, { target: { value: "2026-10-01T18:00" } });
-    await user.selectOptions(screen.getByLabelText("마감 알림"), "off");
+    await user.selectOptions(screen.getByLabelText("알림"), "off");
     fireEvent.submit(document.getElementById("todo-form")!);
 
     await vi.waitFor(() => expect(mockTodo.useCreateChildTodo.mutate).toHaveBeenCalled());
@@ -488,7 +488,7 @@ describe("마감 알림 직접 입력", () => {
   it("직접 입력에 2시간을 넣으면 reminderOffsetMinutes: 120으로 생성한다", async () => {
     asSuccess(mockTodo.useCreateTodo.mutate);
     const user = await openWithDue();
-    await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");
+    await user.selectOptions(screen.getByLabelText("알림"), "custom");
     await user.type(screen.getByLabelText("알림 시점 숫자"), "2");
     await user.selectOptions(screen.getByLabelText("알림 시점 단위"), "hour");
     fireEvent.submit(document.getElementById("todo-form")!);
@@ -502,7 +502,7 @@ describe("마감 알림 직접 입력", () => {
 
   it("직접 입력 칸은 숫자 외 글자를 받지 않고 플레이스홀더가 없다", async () => {
     const user = await openWithDue();
-    await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");
+    await user.selectOptions(screen.getByLabelText("알림"), "custom");
     const input = screen.getByLabelText("알림 시점 숫자") as HTMLInputElement;
     expect(input).not.toHaveAttribute("placeholder");
     await user.type(input, "1a.2-e");
@@ -520,7 +520,7 @@ describe("마감 알림 직접 입력", () => {
 
   it("직접 입력을 비운 채 저장하면 오류를 띄우고 저장하지 않는다", async () => {
     const user = await openWithDue();
-    await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");
+    await user.selectOptions(screen.getByLabelText("알림"), "custom");
     fireEvent.submit(document.getElementById("todo-form")!);
 
     expect(await screen.findByText("알림 시점은 1분 전부터 7일 전 사이로 입력해 주세요")).toBeInTheDocument();
@@ -530,7 +530,7 @@ describe("마감 알림 직접 입력", () => {
   it("저장된 2880은 직접 입력 2 / 일로 열린다", () => {
     renderForm({ todo: makeTodo({ dueAt: "2026-10-01T09:00:00.000Z", reminderOffsetMinutes: 2880 }) });
     fireEvent.click(screen.getByRole("button", { name: "더보기" }));
-    expect((screen.getByLabelText("마감 알림") as HTMLSelectElement).value).toBe("custom");
+    expect((screen.getByLabelText("알림") as HTMLSelectElement).value).toBe("custom");
     expect((screen.getByLabelText("알림 시점 숫자") as HTMLInputElement).value).toBe("2");
     expect((screen.getByLabelText("알림 시점 단위") as HTMLSelectElement).value).toBe("day");
   });
@@ -559,9 +559,9 @@ describe("마감 알림 직접 입력", () => {
   it("직접 입력 후 프리셋으로 바꾸면 그 프리셋으로 저장한다", async () => {
     asSuccess(mockTodo.useCreateTodo.mutate);
     const user = await openWithDue();
-    await user.selectOptions(screen.getByLabelText("마감 알림"), "custom");
+    await user.selectOptions(screen.getByLabelText("알림"), "custom");
     await user.type(screen.getByLabelText("알림 시점 숫자"), "5");
-    await user.selectOptions(screen.getByLabelText("마감 알림"), "60");
+    await user.selectOptions(screen.getByLabelText("알림"), "60");
     fireEvent.submit(document.getElementById("todo-form")!);
 
     await vi.waitFor(() => expect(mockTodo.useCreateTodo.mutate).toHaveBeenCalled());
@@ -747,12 +747,15 @@ describe("반복 종료 컨트롤과 만료일시 숨김", () => {
   it("반복이 켜져 있으면 마감일시 없이도 마감 알림이 활성화되고 고른 값이 저장된다", async () => {
     const user = setupUser();
     await openNewWithDates(user, "");
-    const select = screen.getByLabelText("마감 알림");
+    const select = screen.getByLabelText("알림");
     expect(select).toBeDisabled();
+    expect(screen.queryByText("매 회차 시작 시각을 기준으로 알려요")).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText("이 할 일을 반복해요"));
     expect(select).not.toBeDisabled();
     expect(screen.queryByText("마감일시를 정하면 알림을 고를 수 있어요")).not.toBeInTheDocument();
+    // 마감일시 칸이 사라지므로 알림 기준을 알린다.
+    expect(select).toHaveAccessibleDescription("매 회차 시작 시각을 기준으로 알려요");
     await user.selectOptions(select, "60");
     fireEvent.submit(document.getElementById("todo-form")!);
 
