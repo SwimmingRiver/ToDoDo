@@ -8,6 +8,7 @@ vi.mock("../googleOAuth", () => ({
 vi.mock("../tokenStore", () => ({
   setTokenRecord: vi.fn(),
   consumeOAuthState: vi.fn(),
+  createPendingConnection: vi.fn(),
 }));
 
 const makeEnv = (): Env => ({
@@ -190,6 +191,59 @@ describe("handleOAuthCallback", () => {
         makeEnv(),
       );
       expect(response.headers.get("Location")).toBe(`${APP}?calendarError=1`);
+    });
+  });
+
+  describe("확인 단계(requireConfirm) — 동의한 사람이 시작한 사람인지 로그인 상태로 다시 확인", () => {
+    it("web: 토큰을 바로 저장하지 않고 대기 연결을 만들어 calendarConfirm 코드와 함께 돌려보낸다", async () => {
+      const { exchangeCodeForTokens } = await import("../googleOAuth");
+      const { setTokenRecord, consumeOAuthState, createPendingConnection } = await import("../tokenStore");
+      vi.mocked(consumeOAuthState).mockResolvedValue({
+        uid: "user-123",
+        returnOrigin: "http://localhost:5173",
+        requireConfirm: true,
+      });
+      vi.mocked(exchangeCodeForTokens).mockResolvedValue({ access_token: "at", refresh_token: "rt", expires_in: 3600 });
+      vi.mocked(createPendingConnection).mockResolvedValue("pending-code");
+
+      const response = await handleOAuthCallback(
+        new Request("https://proxy.example.com/oauth/callback?code=c&state=s"),
+        makeEnv(),
+      );
+
+      expect(vi.mocked(setTokenRecord)).not.toHaveBeenCalled();
+      expect(vi.mocked(createPendingConnection)).toHaveBeenCalledWith(expect.anything(), "user-123", "rt");
+      expect(response.headers.get("Location")).toBe("http://localhost:5173/calendar?calendarConfirm=pending-code");
+    });
+
+    it("app: 대기 연결 코드를 딥링크로 돌려보낸다", async () => {
+      const { exchangeCodeForTokens } = await import("../googleOAuth");
+      const { setTokenRecord, consumeOAuthState, createPendingConnection } = await import("../tokenStore");
+      vi.mocked(consumeOAuthState).mockResolvedValue({ uid: "user-123", target: "app", requireConfirm: true });
+      vi.mocked(exchangeCodeForTokens).mockResolvedValue({ access_token: "at", refresh_token: "rt", expires_in: 3600 });
+      vi.mocked(createPendingConnection).mockResolvedValue("pending-code");
+
+      const response = await handleOAuthCallback(
+        new Request("https://proxy.example.com/oauth/callback?code=c&state=app.xxx"),
+        makeEnv(),
+      );
+
+      expect(vi.mocked(setTokenRecord)).not.toHaveBeenCalled();
+      expect(response.headers.get("Location")).toBe("tododo://calendar?calendarConfirm=pending-code");
+    });
+
+    it("대기 연결 저장(KV)이 실패하면 에러로 돌려보낸다", async () => {
+      const { exchangeCodeForTokens } = await import("../googleOAuth");
+      const { consumeOAuthState, createPendingConnection } = await import("../tokenStore");
+      vi.mocked(consumeOAuthState).mockResolvedValue({ uid: "user-123", target: "app", requireConfirm: true });
+      vi.mocked(exchangeCodeForTokens).mockResolvedValue({ access_token: "at", refresh_token: "rt", expires_in: 3600 });
+      vi.mocked(createPendingConnection).mockRejectedValue(new Error("KV down"));
+
+      const response = await handleOAuthCallback(
+        new Request("https://proxy.example.com/oauth/callback?code=c&state=app.xxx"),
+        makeEnv(),
+      );
+      expect(response.headers.get("Location")).toBe("tododo://calendar?calendarError=1");
     });
   });
 });

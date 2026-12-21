@@ -42,9 +42,17 @@ export interface OAuthStateRecord {
   /** 앱에서 시작한 플로우면 "app" — 이때는 returnOrigin 없이 고정 딥링크로 돌아간다.
    *  이 필드가 없는 옛 레코드(returnOrigin만 있음)는 web으로 취급한다. */
   target?: "app";
+  /** 확인 단계를 쓰는 클라이언트(`/oauth/start?confirm=1`)가 시작한 플로우면 true.
+   *  콜백은 토큰을 바로 저장하지 않고 대기 연결로 두고, 로그인한 클라이언트가
+   *  `/oauth/confirm`으로 같은 uid임을 증명해야 저장한다(F-1, 2026-12-21).
+   *  없으면 옛 클라이언트(앱 1.0.0)용 즉시 저장 — 그 클라이언트가 사라지면 제거한다. */
+  requireConfirm?: true;
 }
 
-export type OAuthStateTarget = { kind: "web"; returnOrigin: string } | { kind: "app" };
+export type OAuthStateTarget = (
+  | { kind: "web"; returnOrigin: string }
+  | { kind: "app" }
+) & { confirm?: boolean };
 
 /**
  * OAuth 플로우 시작 시점에 실제로 인증된 uid와 되돌아갈 origin을 서버 쪽에 짧게
@@ -62,6 +70,7 @@ export const createOAuthState = async (
   const state = target.kind === "app" ? `${APP_STATE_PREFIX}${uuid}` : uuid;
   const record: OAuthStateRecord =
     target.kind === "app" ? { uid, target: "app" } : { uid, returnOrigin: target.returnOrigin };
+  if (target.confirm) record.requireConfirm = true;
   await kv.put(oauthStateKey(state), JSON.stringify(record), { expirationTtl: OAUTH_STATE_TTL_SECONDS });
   return state;
 };
@@ -76,4 +85,44 @@ export const consumeOAuthState = async (
   if (!raw) return null;
   await kv.delete(oauthStateKey(state));
   return JSON.parse(raw) as OAuthStateRecord;
+};
+
+const pendingConnectionKey = (code: string): string => `oauthPending:${code}`;
+
+// 콜백에서 확인까지의 유효 기간. 콜백 직후 클라이언트가 곧바로 확인하므로 state와 같은 10분이면 넉넉하다.
+const PENDING_CONNECTION_TTL_SECONDS = 600;
+
+export interface PendingConnectionRecord {
+  uid: string;
+  refreshToken: string;
+}
+
+/**
+ * 구글 동의까지 끝났지만 아직 "누가 동의했는지" 확인되지 않은 연결. 동의 링크는 만든
+ * 사람이 아닌 다른 사람이 승인할 수 있어(F-1) 콜백에서 바로 token:uid에 쓰지 않는다.
+ * 무작위 1회용 코드는 동의한 브라우저(또는 앱)로만 돌아가므로, 링크를 만든 공격자는
+ * 이 코드를 알 수 없다. 코드를 받은 클라이언트가 로그인 토큰과 함께 확인해야 저장된다.
+ */
+export const createPendingConnection = async (
+  kv: KVNamespace,
+  uid: string,
+  refreshToken: string,
+): Promise<string> => {
+  const code = crypto.randomUUID();
+  const record: PendingConnectionRecord = { uid, refreshToken };
+  await kv.put(pendingConnectionKey(code), JSON.stringify(record), {
+    expirationTtl: PENDING_CONNECTION_TTL_SECONDS,
+  });
+  return code;
+};
+
+/** 확인 코드로 대기 연결을 꺼내고 즉시 삭제한다(재사용·재시도 방지). 없거나 만료됐으면 null. */
+export const consumePendingConnection = async (
+  kv: KVNamespace,
+  code: string,
+): Promise<PendingConnectionRecord | null> => {
+  const raw = await kv.get(pendingConnectionKey(code));
+  if (!raw) return null;
+  await kv.delete(pendingConnectionKey(code));
+  return JSON.parse(raw) as PendingConnectionRecord;
 };

@@ -87,6 +87,31 @@ describe("handleOAuthStart", () => {
     expect(new URL(body.authUrl).searchParams.get("state")).toMatch(/^app\./);
   });
 
+  it("?confirm=1이면 web state에 confirm:true를 담는다", async () => {
+    const { createOAuthState } = await import("../tokenStore");
+    const request = new Request("https://proxy.example.com/oauth/start?confirm=1", {
+      headers: { Authorization: "Bearer valid-token" },
+    });
+    await handleOAuthStart(request, makeEnv());
+    expect(vi.mocked(createOAuthState)).toHaveBeenLastCalledWith(expect.anything(), "user-123", {
+      kind: "web",
+      returnOrigin: "https://app.example.com",
+      confirm: true,
+    });
+  });
+
+  it("?client=app&confirm=1이면 app state에 confirm:true를 담는다", async () => {
+    const { createOAuthState } = await import("../tokenStore");
+    const request = new Request("https://proxy.example.com/oauth/start?client=app&confirm=1", {
+      headers: { Authorization: "Bearer valid-token" },
+    });
+    await handleOAuthStart(request, makeEnv());
+    expect(vi.mocked(createOAuthState)).toHaveBeenLastCalledWith(expect.anything(), "user-123", {
+      kind: "app",
+      confirm: true,
+    });
+  });
+
   it("client=app이어도 프리미엄이 아니면 403", async () => {
     const { verifyFirebaseIdToken } = await import("@tododo/worker-auth");
     vi.mocked(verifyFirebaseIdToken).mockResolvedValueOnce({ uid: "user-123", premium: false, premiumUntil: null, identities: {} });
