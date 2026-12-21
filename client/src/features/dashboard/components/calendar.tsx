@@ -195,7 +195,9 @@ const Calendar = () => {
       }
       try {
         await markConnected();
-        toast.success("연동 완료", "구글 캘린더 연동이 완료됐어요");
+        // 연동된 일정에는 구글 기본 알림을 끈다(calendar-proxy toGoogleEventBody) — 알림이
+        // 두 번 오지 않게. 구글 알림에 기대던 사용자가 놓치지 않도록 여기서 알린다.
+        toast.success("연동 완료", "할 일이 구글 캘린더에도 보여요. 알림은 ToDoDo에서 한 번만 보내요");
       } catch (error) {
         console.error("캘린더 연동 상태 저장 실패:", error);
         Sentry.captureException(error);
