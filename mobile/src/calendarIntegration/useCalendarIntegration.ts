@@ -5,7 +5,7 @@ import type { CalendarIntegrationStatus } from "@tododo/core/dist/calendarSync/i
 import { db } from "../firebase";
 import { useAuthState } from "../auth/useAuthState";
 import { useIsPremium } from "../premium";
-import { disconnectCalendar, getOAuthStartUrl } from "./calendarProxyApi";
+import { confirmCalendarConnection, disconnectCalendar, getOAuthStartUrl } from "./calendarProxyApi";
 import { reportError } from "../shared/lib/sentry";
 
 /** Worker 콜백이 302로 돌려보내는 앱 딥링크(app.json scheme "tododo"). */
@@ -35,14 +35,17 @@ export type ConnectCalendarResult = "connected" | "cancelled" | "error" | "saveF
 /** 딥링크 쿼리를 직접 읽는다 — RN의 URL 폴리필은 searchParams가 미구현이다.
  *  찾는 키가 고정된 ASCII라 디코딩하지 않는다(깨진 % 시퀀스로 throw할 여지를 없앤다).
  *  어떤 입력에도 throw하지 않고, 알아볼 수 없으면 빈 집합 → 호출부에서 "error". */
-const readCallbackParams = (url: string): Set<string> => {
+const readCallbackParams = (url: string): { flags: Set<string>; confirmCode: string | null } => {
   const query = url.split("?")[1]?.split("#")[0] ?? "";
   const flags = new Set<string>();
+  let confirmCode: string | null = null;
   for (const pair of query.split("&")) {
     const [key, value] = pair.split("=");
     if (key && value === "1") flags.add(key);
+    // 확인 코드는 Worker가 만든 UUID라 디코딩 없이 그대로 쓴다. 다른 문자가 섞이면 무시(→ error).
+    if (key === "calendarConfirm" && value && /^[0-9a-f-]{1,64}$/i.test(value)) confirmCode = value;
   }
-  return flags;
+  return { flags, confirmCode };
 };
 
 export const useConnectCalendar = () => {
@@ -64,9 +67,22 @@ export const useConnectCalendar = () => {
       // 실패를 숨기지 않도록 error로 돌린다.
       if (result.type === "cancel" || result.type === "dismiss") return "cancelled";
       if (result.type !== "success") return "error";
-      const flags = readCallbackParams(result.url);
+      const { flags, confirmCode } = readCallbackParams(result.url);
       if (flags.has("calendarCancelled")) return "cancelled";
-      if (!flags.has("calendarConnected")) return "error";
+      if (confirmCode) {
+        // 토큰은 Worker가 이 확인을 받아야 저장한다(F-1). 확인 전에 연동 문서를 쓰면 토큰 없이
+        // "연동됨"으로 보인다. 앱이 직접 연 인증 세션으로 돌아온 경우라 mismatch는 정상
+        // 흐름에서 나오지 않는다 — 나오면 다른 오류와 같이 다시 시도를 안내한다.
+        try {
+          const confirmed = await confirmCalendarConnection(confirmCode);
+          if (confirmed !== "confirmed") return "error";
+        } catch (error) {
+          reportError(error, "calendar");
+          return "error";
+        }
+      } else if (!flags.has("calendarConnected")) {
+        return "error";
+      }
 
       // 토큰은 Worker가 이미 저장했다. 연동 문서 쓰기가 실패하면 상태가 미연동으로 보이므로
       // 호출부가 "다시 시도"를 안내할 수 있게 별도 결과로 구분한다.
