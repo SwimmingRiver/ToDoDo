@@ -49,7 +49,11 @@ import { formatRecurrenceSummary } from "@/features/todo/utils/recurrenceSummary
 import { parseLocalDateOnly, toDateKey, toDateKeyFromISO } from "@/shared/utils/date";
 import { isDateInTodoRange } from "@/shared/utils/dateRange";
 import CalendarConnectionButton from "@/features/calendarIntegration/components/calendarConnectionButton";
-import { useMarkCalendarConnected, useGoogleCalendarEvents } from "@/features/calendarIntegration/hooks";
+import {
+  useMarkCalendarConnected,
+  useConfirmCalendarConnection,
+  useGoogleCalendarEvents,
+} from "@/features/calendarIntegration/hooks";
 import type { CalendarVisibleRange } from "@/features/calendarIntegration/hooks";
 
 const statusLabels: Record<Status, string> = {
@@ -134,6 +138,7 @@ const Calendar = () => {
     [setSearchParams],
   );
   const { markConnected } = useMarkCalendarConnected();
+  const { confirm: confirmConnection } = useConfirmCalendarConnection();
   // setSearchParams로 파라미터를 지워도 라우터 내비게이션이라 비동기다 —
   // StrictMode 이중 실행이나 리마운트 시 같은 클로저의 searchParams를 다시
   // 읽어 토스트가 두 번 뜨므로, ref로 1회 처리를 보장한다(ref는 StrictMode
@@ -142,14 +147,18 @@ const Calendar = () => {
 
   useEffect(() => {
     if (oauthCallbackHandledRef.current) return;
+    // calendarConfirm: 확인 단계 흐름(F-1). calendarConnected는 옛 즉시 저장 흐름으로 시작한
+    // 연동(배포 전후에 걸친 경우)을 위해 남겨 둔다.
+    const confirmCode = searchParams.get("calendarConfirm");
     const connected = searchParams.get("calendarConnected") === "1";
     const failed = searchParams.get("calendarError") === "1";
-    if (!connected && !failed) return;
+    if (!confirmCode && !connected && !failed) return;
     oauthCallbackHandledRef.current = true;
 
     // replace가 아니면 히스토리에 ?calendarConnected=1 항목이 남아, 뒤로가기 후
     // 새로고침하면 콜백 처리가 다시 실행된다.
     updateSearchParams((params) => {
+      params.delete("calendarConfirm");
       params.delete("calendarConnected");
       params.delete("calendarError");
     });
@@ -163,6 +172,27 @@ const Calendar = () => {
     // 않는다 — 그 상태에서 성공 토스트를 띄우면 사용자는 "됐다"고 믿게 되므로
     // 쓰기 성공을 확인한 뒤에만 띄운다.
     (async () => {
+      if (confirmCode) {
+        // 토큰은 Worker가 이 확인을 받아야 저장한다 — 확인 전에 연동 상태를 쓰면 토큰 없이
+        // "연동됨"으로 보인다.
+        let result: Awaited<ReturnType<typeof confirmConnection>>;
+        try {
+          result = await confirmConnection(confirmCode);
+        } catch (error) {
+          console.error("캘린더 연동 확인 실패:", error);
+          Sentry.captureException(error);
+          toast.error("연동 실패", "구글 캘린더 연동 중 오류가 생겼어요");
+          return;
+        }
+        if (result === "mismatch") {
+          toast.error("연동하지 않았어요", "다른 계정에서 시작한 연동 요청이에요. 이 계정에서 다시 연결해 주세요");
+          return;
+        }
+        if (result === "expired") {
+          toast.error("연동 실패", "연동 시간이 지났어요. 다시 연결해 주세요");
+          return;
+        }
+      }
       try {
         await markConnected();
         toast.success("연동 완료", "구글 캘린더 연동이 완료됐어요");

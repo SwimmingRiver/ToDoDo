@@ -24,6 +24,13 @@ export const appRedirect = (result: keyof typeof RESULT_PARAM): Response =>
     headers: { Location: `${APP_RETURN_URL}?${RESULT_PARAM[result]}=1` },
   });
 
+// 확인 단계 플로우: 연결 결과 대신 1회용 확인 코드를 딥링크로 넘긴다. 코드는 UUID라 인코딩이 필요 없다.
+export const appConfirmRedirect = (code: string): Response =>
+  new Response(null, {
+    status: 302,
+    headers: { Location: `${APP_RETURN_URL}?calendarConfirm=${encodeURIComponent(code)}` },
+  });
+
 // 안드로이드 Apple 로그인(설계 2026-12-12)이 돌아갈 고정 딥링크. 캘린더와 무관하지만 같은
 // "인앱 브라우저 → Worker → 앱 딥링크" 구조라 여기 둔다. 대상이 이 주소 하나라 오픈 리다이렉트가 아니다.
 export const APPLE_RETURN_URL = "tododo://apple";
