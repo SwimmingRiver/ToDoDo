@@ -40,6 +40,10 @@ jest.mock("../snapshotStorage", () => ({
   clearSnapshot: jest.fn(),
 }));
 jest.mock("../markCalendarRevoked", () => ({ markCalendarRevoked: jest.fn() }));
+let mockReminderDefault: { data: unknown; isPending: boolean } = { data: 30, isPending: false };
+jest.mock("../../reminders/hooks/useReminderSettings", () => ({
+  useReminderDefault: () => mockReminderDefault,
+}));
 
 import { getDoc, setDoc } from "firebase/firestore";
 import { CalendarNotConnectedError, CalendarRevokedError } from "@tododo/core/dist/calendarSync/index.js";
@@ -94,6 +98,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockAuth.currentUser = { uid: "uid-1" };
   mockIsPremium = true;
+  mockReminderDefault = { data: 30, isPending: false };
   mockTodos = [makeTodo()];
   mockGetDoc.mockResolvedValue(integrationDoc({ connected: true, status: "active" }));
   mockSetDoc.mockResolvedValue(undefined);
@@ -122,6 +127,24 @@ describe("useSyncTodosToCalendar", () => {
     expect(mockSync).not.toHaveBeenCalled();
   });
 
+  it("알림 기본값이 off면 keepGoogleReminders: true로 보낸다(구글 기본 알림 유지)", async () => {
+    mockReminderDefault = { data: "off", isPending: false };
+    mockLoad.mockResolvedValue(new Map());
+    await renderHook(() => useSyncTodosToCalendar(), { wrapper: wrap(makeClient()) });
+    await waitFor(() => expect(mockSync).toHaveBeenCalledTimes(1));
+    expect(mockSync.mock.calls[0][0][0].keepGoogleReminders).toBe(true);
+  });
+
+  it("알림 기본값을 읽는 중에는 동기화하지 않는다", async () => {
+    mockReminderDefault = { data: undefined, isPending: true };
+    mockLoad.mockResolvedValue(new Map());
+    await renderHook(() => useSyncTodosToCalendar(), { wrapper: wrap(makeClient()) });
+    await waitFor(() => expect(mockLoad).toHaveBeenCalled());
+    await flush();
+    await flush();
+    expect(mockSync).not.toHaveBeenCalled();
+  });
+
   it("스냅샷 로드가 끝나기 전에는 동기화하지 않고, 끝나면 한 번 동기화한다", async () => {
     let resolveLoad: (s: SyncSnapshot) => void = () => {};
     mockLoad.mockReturnValue(new Promise<SyncSnapshot>((r) => (resolveLoad = r)));
@@ -134,7 +157,14 @@ describe("useSyncTodosToCalendar", () => {
     await waitFor(() => expect(mockSync).toHaveBeenCalledTimes(1));
     expect(mockLoad).toHaveBeenCalledWith("uid-1");
     expect(mockSync.mock.calls[0][0]).toEqual([
-      { id: "t1", title: "할 일", dueAt: "2026-11-21", googleEventId: null, action: "upsert" },
+      {
+        id: "t1",
+        title: "할 일",
+        dueAt: "2026-11-21",
+        googleEventId: null,
+        action: "upsert",
+        keepGoogleReminders: false,
+      },
     ]);
   });
 
@@ -148,6 +178,7 @@ describe("useSyncTodosToCalendar", () => {
     expect((saved as SyncSnapshot).get("t1")).toEqual({
       updatedAt: "2026-11-20T00:00:00.000Z",
       googleEventId: "evt-1",
+      keepGoogleReminders: false,
     });
   });
 

@@ -1,13 +1,31 @@
 import { toDateKeyFromISO } from "../insights/date.js";
+import { resolveReminderOffset } from "../reminders/index.js";
 export const isSyncEligible = (todo) => !!todo.dueAt && !todo.archived;
-export const planCalendarSync = (todos, snapshot) => {
+/**
+ * 구글 기본 알림을 남길지. 알림은 ToDoDo가 보내므로, ToDoDo가 이 할 일 알림을 보내지 않을
+ * 때(할 일 또는 사용자 기본값이 "off")만 남긴다 — 일정마다 알림이 정확히 하나가 되게.
+ * 완료한 할 일은 ToDoDo도 안 보내지만 완료한 일로 울릴 이유가 없어 구글 알림도 끈다.
+ * 알림 권한 거부는 여기서 알 수 없다(연동 안내 문구로 대응).
+ */
+export const shouldKeepGoogleReminders = (todo, reminderDefault) => todo.status !== "done" && resolveReminderOffset(todo.reminderOffsetMinutes, reminderDefault) === null;
+/** reminderDefault: 사용자 알림 기본값(userSettings). 없으면 core 기본값으로 판단한다. */
+export const planCalendarSync = (todos, snapshot, reminderDefault) => {
     const eligible = todos.filter(isSyncEligible);
     const eligibleById = new Map(eligible.map((t) => [t.id, t]));
     // Firestore에 googleEventId가 없으면 스냅샷이 뭐라 하든 미동기화 상태다 —
     // 다른 기기에서 연동을 해제했거나 저장소가 어긋난 경우에도 앱 진입 시 스스로
     // 복구되게 한다.
+    const keepById = new Map(eligible.map((t) => [t.id, shouldKeepGoogleReminders(t, reminderDefault)]));
     const upserts = eligible
-        .filter((t) => !t.googleEventId || snapshot.get(t.id)?.updatedAt !== t.updatedAt)
+        .filter((t) => {
+        if (!t.googleEventId)
+            return true;
+        const entry = snapshot.get(t.id);
+        if (entry?.updatedAt !== t.updatedAt)
+            return true;
+        // 알림 기본값만 바뀐 경우. 기록이 없는 옛 항목은 비교하지 않는다.
+        return entry.keepGoogleReminders !== undefined && entry.keepGoogleReminders !== keepById.get(t.id);
+    })
         .map((t) => ({
         id: t.id,
         title: t.title,
@@ -21,6 +39,7 @@ export const planCalendarSync = (todos, snapshot) => {
         // 경로를 타 같은 이벤트로 수렴한다.
         googleEventId: t.googleEventId ?? null,
         action: "upsert",
+        keepGoogleReminders: keepById.get(t.id) ?? false,
     }));
     const deletes = Array.from(snapshot.entries())
         .filter(([id, entry]) => !eligibleById.has(id) && !!entry.googleEventId)
@@ -34,8 +53,11 @@ export const planCalendarSync = (todos, snapshot) => {
     return { upserts, deletes, eligibleById };
 };
 /** 동기화 결과를 스냅샷(제자리 갱신)과 Firestore 업데이트 목록에 반영한다. */
-export const applySyncResults = (results, eligibleById, existingTodoIds, snapshot) => {
+export const applySyncResults = (results, eligibleById, existingTodoIds, snapshot, 
+/** 이번에 보낸 payload. 주면 keepGoogleReminders를 스냅샷에 기록한다. */
+sent) => {
     const firestoreUpdates = [];
+    const sentKeepById = new Map((sent ?? []).flatMap((p) => (p.keepGoogleReminders === undefined ? [] : [[p.id, p.keepGoogleReminders]])));
     for (const { id, googleEventId, error } of results) {
         if (error) {
             // 스냅샷을 갱신하지 않는다 — 다음 실행에서 updatedAt이 그대로 다르게 남아
@@ -44,7 +66,10 @@ export const applySyncResults = (results, eligibleById, existingTodoIds, snapsho
         }
         const todo = eligibleById.get(id);
         if (todo) {
-            snapshot.set(id, { updatedAt: todo.updatedAt, googleEventId });
+            const keepGoogleReminders = sentKeepById.get(id);
+            snapshot.set(id, keepGoogleReminders === undefined
+                ? { updatedAt: todo.updatedAt, googleEventId }
+                : { updatedAt: todo.updatedAt, googleEventId, keepGoogleReminders });
             if (todo.googleEventId !== googleEventId)
                 firestoreUpdates.push({ todoId: id, googleEventId });
         }

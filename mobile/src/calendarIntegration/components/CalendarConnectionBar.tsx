@@ -23,7 +23,7 @@ interface CalendarConnectionBarProps {
 }
 
 const CONNECT_ALERTS: Partial<Record<ConnectCalendarResult, [string, string]>> = {
-  connected: ["연동 완료", "구글 캘린더 연동을 마쳤어요"],
+  connected: ["연동 완료", "할 일이 구글 캘린더에도 보여요. 알림은 ToDoDo 알림 설정대로 받아요"],
   error: ["연동 실패", "구글 캘린더를 연동하지 못했어요. 다시 시도해주세요"],
   saveFailed: ["연동 상태 저장 실패", "구글 캘린더를 다시 연결해주세요"],
 };
