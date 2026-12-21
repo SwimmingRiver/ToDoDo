@@ -106,6 +106,19 @@ uid를 복원한다(uid 자체는 왕복시키지 않음). Authorization 헤더�
 콜백 엔드포인트에서 uid를 신뢰 없이 그대로 받으면 임의로 다른 사용자의
 uid를 지어내 위조할 수 있었던 문제를 막기 위함이다.
 
+**확인 단계(2026-12-21, 보안 점검 run-4 F-1).** state는 "누가 시작했는지"만 증명하고
+"누가 동의했는지"는 증명하지 못한다. 프리미엄 사용자가 `/oauth/start`로 받은 동의 링크를
+다른 사람에게 보내 승인받으면, 승인한 사람의 refresh token이 링크를 만든 사람의 uid에
+저장됐다(남의 캘린더 읽기·쓰기). 그래서 `?confirm=1`로 시작한 플로우는 콜백에서 토큰을
+바로 저장하지 않고 `createPendingConnection`으로 1회용 확인 코드(KV `oauthPending:`,
+10분)를 만들어 동의한 쪽에만 돌려준다(웹 `/calendar?calendarConfirm=<코드>`, 앱
+`tododo://calendar?calendarConfirm=<코드>`). 로그인한 클라이언트가 `POST /oauth/confirm`
+(Authorization + `{ code }`)을 보내면 시작한 uid와 같을 때만 저장한다(다르면 403
+`CONFIRM_MISMATCH`, 만료·재사용이면 410 `CONFIRM_EXPIRED`). 링크를 만든 사람은 이 코드를
+받지 못하므로 남의 토큰을 자기 계정에 붙일 수 없다. `confirm=1` 없이 시작한 플로우(앱
+1.0.0)는 옛 즉시 저장으로 남아 있다 — 이 경로가 열려 있는 한 F-1은 완전히 닫히지 않으므로,
+옛 앱 사용자가 충분히 줄면 콜백의 즉시 저장 분기를 지운다.
+
 ## 데이터 모델
 
 ### Cloudflare Workers KV
@@ -222,7 +235,8 @@ scope)"로 분류한다. 테스트 사용자 범위를 벗어나 일반 사용�
 | 엔드포인트 | 인증 | 역할 |
 | --- | --- | --- |
 | `GET /oauth/start` | Firebase ID Token | OAuth 동의 URL 생성, `createOAuthState`로 발급한 1회용 무작위 토큰을 `state`로 내보냄(uid는 KV에만 보관, state에는 담지 않음) |
-| `GET /oauth/callback` | OAuth `state` 토큰을 `consumeOAuthState`로 소비해 uid 복원 | 인가 코드 → 토큰 교환, refresh token을 KV에 저장, 클라이언트로 리다이렉트 |
+| `GET /oauth/callback` | OAuth `state` 토큰을 `consumeOAuthState`로 소비해 uid 복원 | 인가 코드 → 토큰 교환. `confirm=1`로 시작했으면 대기 연결 + 확인 코드로 리다이렉트, 아니면(옛 앱) refresh token을 KV에 바로 저장 |
+| `POST /oauth/confirm` | Firebase ID Token | 확인 코드의 대기 연결을 소비해, 시작한 uid와 같을 때만 refresh token 저장 |
 | `POST /sync-todos` | Firebase ID Token | Todo 배열(각각 `action: "upsert" \| "delete"`)을 받아 이벤트 생성/수정/삭제. 동시 요청 수를 제한(예: 최대 10개씩)하며 병렬 처리. 소급 동기화와 평소 변경 동기화가 이 엔드포인트 하나를 공유한다 |
 | `GET /events` | Firebase ID Token | 온디맨드 구글 이벤트 조회 (저장 안 함) |
 | `POST /disconnect` | Firebase ID Token | 매핑된 이벤트 일괄 삭제(동시 요청 수 제한), KV에서 토큰 삭제 |

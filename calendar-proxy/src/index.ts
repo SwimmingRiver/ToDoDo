@@ -1,6 +1,7 @@
 import type { Env } from "./env";
 import { handleOAuthStart } from "./handlers/oauthStart";
 import { handleOAuthCallback } from "./handlers/oauthCallback";
+import { handleOAuthConfirm } from "./handlers/oauthConfirm";
 import { handleAppleCallback } from "./handlers/appleCallback";
 import { handleAppleRevoke } from "./handlers/appleRevoke";
 import { handleSyncTodos } from "./handlers/syncTodos";
@@ -34,6 +35,9 @@ export default {
       if (url.pathname === "/oauth/callback" && request.method === "GET") {
         // 구글 리다이렉트가 직접 호출하는 풀 페이지 네비게이션이라 CORS 불필요
         return handleOAuthCallback(request, env);
+      }
+      if (url.pathname === "/oauth/confirm" && request.method === "POST") {
+        return withCors(await handleOAuthConfirm(request, env), origin, env);
       }
       if (url.pathname === "/apple/callback" && request.method === "POST") {
         // Apple form_post가 직접 호출하는 풀 페이지 네비게이션이라 CORS 불필요(안드로이드 Apple 로그인)

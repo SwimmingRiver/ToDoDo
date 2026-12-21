@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import type { Firestore } from "firebase/firestore";
 import type { Todo } from "../../types/todo";
 
@@ -6,6 +6,7 @@ vi.mock("firebase/firestore", () => ({
   collection: vi.fn(() => ({})),
   addDoc: vi.fn(),
   getDocs: vi.fn(),
+  getDoc: vi.fn(async () => ({ exists: () => true, data: () => ({ userId: "u1", parentId: null }) })),
   doc: vi.fn(() => ({})),
   updateDoc: vi.fn(),
   deleteDoc: vi.fn(),
@@ -343,5 +344,99 @@ describe("calcParentStatus", () => {
       status: "todo",
       doneAt: null,
     });
+  });
+});
+
+describe("deleteTodo 하위 삭제 시 상위 재계산", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const snap = (todos: Todo[]) =>
+    ({
+      docs: todos.map((t) => ({ id: t.id, ref: { id: t.id }, data: () => t })),
+    }) as unknown;
+
+  /** child-1을 지운다. siblings는 삭제 대상까지 포함한 parent-1의 하위 목록이다. */
+  const deleteChild = async (siblings: Todo[], parent: Todo | { error: string }) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-10T12:00:00.000Z"));
+    const { getDoc, getDocs, writeBatch, doc } = await import("firebase/firestore");
+    const { deleteTodo } = await import("../todoApi");
+
+    vi.mocked(doc).mockImplementation(((...args: unknown[]) => ({ id: args[2] })) as never);
+    vi.mocked(getDoc).mockReset();
+    vi.mocked(getDoc).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ userId: "u1", parentId: "parent-1" }),
+    } as never);
+    if ("error" in parent) {
+      vi.mocked(getDoc).mockRejectedValueOnce(Object.assign(new Error(), { code: parent.error }));
+    } else {
+      vi.mocked(getDoc).mockResolvedValueOnce({ exists: () => true, data: () => parent } as never);
+    }
+    vi.mocked(getDocs).mockReset();
+    vi.mocked(getDocs).mockResolvedValueOnce(snap(siblings) as never);
+    const batch = { delete: vi.fn(), update: vi.fn(), commit: vi.fn().mockResolvedValue(undefined) };
+    vi.mocked(writeBatch).mockReturnValue(batch as never);
+
+    await deleteTodo(fakeDb, "u1", "child-1");
+    return batch;
+  };
+
+  const child = (id: string, status: Todo["status"]) =>
+    makeTodo({ id, parentId: "parent-1", status });
+
+  it("남은 형제가 전부 완료면 상위를 지금 시각으로 완료한다", async () => {
+    const batch = await deleteChild(
+      [child("child-1", "todo"), child("child-2", "done")],
+      makeTodo({ id: "parent-1", status: "doing" }),
+    );
+
+    expect(batch.delete).toHaveBeenCalledTimes(1);
+    expect(batch.update).toHaveBeenCalledWith(
+      { id: "parent-1" },
+      { status: "done", doneAt: "2026-03-10T12:00:00.000Z", updatedAt: "2026-03-10T12:00:00.000Z" },
+    );
+    expect(batch.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("이미 완료된 상위는 처음 완료 시각을 유지한다", async () => {
+    const batch = await deleteChild(
+      [child("child-1", "done"), child("child-2", "done")],
+      makeTodo({ id: "parent-1", status: "done", doneAt: "2026-03-01T00:00:00.000Z" }),
+    );
+
+    expect(batch.update).toHaveBeenCalledWith(
+      { id: "parent-1" },
+      expect.objectContaining({ status: "done", doneAt: "2026-03-01T00:00:00.000Z" }),
+    );
+  });
+
+  it("마지막 하위를 지우면 상위를 건드리지 않는다", async () => {
+    const batch = await deleteChild(
+      [child("child-1", "todo")],
+      makeTodo({ id: "parent-1", status: "doing" }),
+    );
+
+    expect(batch.update).not.toHaveBeenCalled();
+    expect(batch.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("상위 문서가 없는 고아 하위도 지울 수 있다", async () => {
+    // rules는 없는 문서의 읽기를 permission-denied로 거부한다.
+    const batch = await deleteChild([child("child-1", "todo"), child("child-2", "done")], {
+      error: "permission-denied",
+    });
+
+    expect(batch.update).not.toHaveBeenCalled();
+    expect(batch.delete).toHaveBeenCalledTimes(1);
+    expect(batch.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("상위를 읽다 난 다른 오류는 삼키지 않고 삭제하지 않는다", async () => {
+    await expect(
+      deleteChild([child("child-1", "todo"), child("child-2", "done")], { error: "unavailable" }),
+    ).rejects.toMatchObject({ code: "unavailable" });
   });
 });

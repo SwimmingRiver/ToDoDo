@@ -58,6 +58,8 @@ export const handleOAuthStart = async (request: Request, env: Env): Promise<Resp
       returnOrigin: isAllowedOrigin(requestOrigin, env) ? requestOrigin : env.CLIENT_APP_URL,
     };
   }
+  // confirm=1: 콜백 뒤 /oauth/confirm으로 본인 확인을 하는 클라이언트. 없으면 옛 즉시 저장 흐름.
+  if (url.searchParams.get("confirm") === "1") target.confirm = true;
 
   const state = await createOAuthState(env.CALENDAR_TOKENS, uid, target);
   const redirectUri = `${url.origin}/oauth/callback`;

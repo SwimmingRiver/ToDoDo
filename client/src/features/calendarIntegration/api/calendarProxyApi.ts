@@ -21,8 +21,29 @@ const authorizedFetch = (path: string, init: RequestInit = {}): Promise<Response
 export { CalendarRevokedError, CalendarNotConnectedError };
 export type { SyncTodoPayload, SyncTodoResult, GoogleCalendarEvent, DisconnectResult };
 
+/** confirm=1: Worker가 콜백에서 토큰을 바로 저장하지 않고 /calendar?calendarConfirm=<코드>로
+ *  돌려보낸다. 로그인한 이 화면이 confirmCalendarConnection으로 본인임을 확인해야 저장된다
+ *  — 다른 사람이 만든 동의 링크를 승인해 내 캘린더가 남의 계정에 붙는 것을 막는다(F-1). */
 export const getOAuthStartUrl = async (): Promise<string> =>
-  parseOAuthStartResponse(await authorizedFetch("/oauth/start"));
+  parseOAuthStartResponse(await authorizedFetch("/oauth/start?confirm=1"));
+
+/** confirmed: 저장됨 / mismatch: 다른 계정이 시작한 연동이라 저장 안 함 / expired: 코드 만료·재사용. */
+export type CalendarConfirmResult = "confirmed" | "mismatch" | "expired";
+
+export const confirmCalendarConnection = async (code: string): Promise<CalendarConfirmResult> => {
+  const res = await authorizedFetch("/oauth/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+  if (res.ok) return "confirmed";
+  if (res.status === 410) return "expired";
+  if (res.status === 403) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    if (body?.error === "CONFIRM_MISMATCH") return "mismatch";
+  }
+  throw new Error(`연동 확인 실패: ${res.status}`);
+};
 
 export const syncTodosToCalendar = async (
   todos: SyncTodoPayload[],

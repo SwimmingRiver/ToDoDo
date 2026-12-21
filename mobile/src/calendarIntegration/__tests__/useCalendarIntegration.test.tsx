@@ -22,12 +22,13 @@ jest.mock("firebase/firestore", () => ({
 jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));
 jest.mock("../calendarProxyApi", () => ({
   getOAuthStartUrl: jest.fn(),
+  confirmCalendarConnection: jest.fn(),
   disconnectCalendar: jest.fn(),
 }));
 
 import { getDoc, setDoc } from "firebase/firestore";
 import * as WebBrowser from "expo-web-browser";
-import { disconnectCalendar, getOAuthStartUrl } from "../calendarProxyApi";
+import { confirmCalendarConnection, disconnectCalendar, getOAuthStartUrl } from "../calendarProxyApi";
 import {
   useCalendarIntegrationStatus,
   useConnectCalendar,
@@ -41,6 +42,7 @@ const mockSetDoc = jest.mocked(setDoc);
 const mockOpen = jest.mocked(WebBrowser.openAuthSessionAsync);
 const mockStart = jest.mocked(getOAuthStartUrl);
 const mockDisconnect = jest.mocked(disconnectCalendar);
+const mockConfirm = jest.mocked(confirmCalendarConnection);
 
 const makeClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
@@ -103,6 +105,28 @@ describe("useConnectCalendar", () => {
     expect(new Date(data.connectedAt as string).toISOString()).toBe(data.connectedAt);
     expect(options).toEqual({ merge: true });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["calendarIntegration", "uid-1"] });
+  });
+
+  // F-1: Worker는 토큰을 바로 저장하지 않고 확인 코드를 돌려준다. 로그인한 앱이 그 코드로
+  // 본인 확인을 마쳐야 토큰이 저장되므로, 확인이 성공한 뒤에만 연동 문서를 쓴다.
+  it("success + calendarConfirm=<코드>면 확인을 거친 뒤 연동 문서를 쓰고 connected", async () => {
+    mockConfirm.mockResolvedValue("confirmed");
+    mockOpen.mockResolvedValue({ type: "success", url: "tododo://calendar?calendarConfirm=3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b" });
+    await expect(connectWith()).resolves.toBe("connected");
+    expect(mockConfirm).toHaveBeenCalledWith("3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b");
+    expect(mockSetDoc).toHaveBeenCalledTimes(1);
+    expect(mockConfirm.mock.invocationCallOrder[0]).toBeLessThan(mockSetDoc.mock.invocationCallOrder[0]);
+  });
+
+  it("확인 결과가 mismatch·expired이거나 확인 요청이 실패하면 error이고 쓰지 않는다", async () => {
+    mockOpen.mockResolvedValue({ type: "success", url: "tododo://calendar?calendarConfirm=3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b" });
+    for (const outcome of ["mismatch", "expired"] as const) {
+      mockConfirm.mockResolvedValueOnce(outcome);
+      await expect(connectWith()).resolves.toBe("error");
+    }
+    mockConfirm.mockRejectedValueOnce(new Error("network"));
+    await expect(connectWith()).resolves.toBe("error");
+    expect(mockSetDoc).not.toHaveBeenCalled();
   });
 
   it("success + calendarError=1이면 error이고 쓰지 않는다", async () => {

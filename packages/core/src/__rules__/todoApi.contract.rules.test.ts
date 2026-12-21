@@ -104,6 +104,23 @@ describe("deleteTodo", () => {
     expect(await exists("todos/bobChild")).toBe(true);
   });
 
+  it("하위를 지우면 남은 형제 기준으로 상위를 다시 계산한다", async () => {
+    await seed(env, "todos/p", todoDoc({ status: "doing" }));
+    await seed(env, "todos/c1", todoDoc({ parentId: "p", status: "done" }));
+    await seed(env, "todos/c2", todoDoc({ parentId: "p", order: 1 }));
+    await deleteTodo(db, "alice", "c2");
+    const parent = (await fetchAllUserTodos(db, "alice")).find((t) => t.id === "p");
+    expect(await exists("todos/c2")).toBe(false);
+    expect(parent?.status).toBe("done");
+  });
+
+  it("상위 문서가 없는 고아 하위도 형제가 남은 채로 지울 수 있다", async () => {
+    await seed(env, "todos/o1", todoDoc({ parentId: "gone" }));
+    await seed(env, "todos/o2", todoDoc({ parentId: "gone", order: 1 }));
+    await deleteTodo(db, "alice", "o1");
+    expect(await exists("todos/o1")).toBe(false);
+  });
+
   it("남의 할 일 id로는 지울 수 없다", async () => {
     // 아무 오류나 통과하지 않게 permission-denied(rules 거부)인지까지 본다.
     await assertFails(deleteTodo(db, "alice", "bobParent"));

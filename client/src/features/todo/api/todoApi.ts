@@ -17,6 +17,7 @@ import {
   calcParentStatus,
   createRecurringTodo as coreCreateRecurringTodo,
   deleteRecurringSeries as coreDeleteRecurringSeries,
+  deleteTodo as coreDeleteTodo,
   editRecurringSeries as coreEditRecurringSeries,
   runStartupMaintenance as coreRunStartupMaintenance,
 } from "@tododo/core";
@@ -214,49 +215,9 @@ export const editTodo = async (todo: Todo, allTodos: Todo[]) => {
   return todo;
 };
 
+/** 하위 연쇄 삭제·상위 상태 재계산은 packages/core(deleteTodo)에 있고, 웹은 db와 현재 uid만 주입한다. */
 export const deleteTodo = async (id: string) => {
-  const userId = getUserId();
-  const docRef = doc(db, "todos", id);
-  const existing = await getDoc(docRef);
-  if (!existing.exists()) throw new Error("Todo not found");
-  const existingData = existing.data();
-  if (existingData.userId !== userId) throw new Error("Forbidden");
-
-  const batch = writeBatch(db);
-  batch.delete(docRef);
-
-  const parentId = (existingData.parentId as string | null) ?? null;
-
-  if (parentId === null) {
-    // 루트(부모) 삭제: 하위 할 일을 함께 삭제해 고아 문서를 남기지 않는다.
-    const childrenSnapshot = await getDocs(
-      query(todosRef, where("userId", "==", userId), where("parentId", "==", id)),
-    );
-    childrenSnapshot.docs.forEach((d) => {
-      batch.delete(d.ref);
-    });
-  } else {
-    // 하위 할 일 삭제: 남은 형제들 기준으로 상위 상태를 재계산한다.
-    // 단, 남은 형제가 0명이면 calcParentStatus([])가 every()의 빈 배열 특성상
-    // 무조건 "done"을 반환하는 부작용이 있으므로 상위 상태를 건드리지 않는다.
-    const siblingsSnapshot = await getDocs(
-      query(todosRef, where("userId", "==", userId), where("parentId", "==", parentId)),
-    );
-    const remainingSiblings = siblingsSnapshot.docs
-      .filter((d) => d.id !== id)
-      .map((d) => mapDocToTodo(d.id, d.data()));
-
-    if (remainingSiblings.length > 0) {
-      const { status, doneAt } = calcParentStatus(remainingSiblings);
-      batch.update(doc(db, "todos", parentId), {
-        status,
-        doneAt,
-        updatedAt: new Date().toISOString(),
-      });
-    }
-  }
-
-  await batch.commit();
+  await coreDeleteTodo(db, getUserId(), id);
 };
 
 export const updateToDone = async (id: string) => {
