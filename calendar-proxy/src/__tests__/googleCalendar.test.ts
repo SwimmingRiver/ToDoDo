@@ -240,6 +240,31 @@ describe("syncTodosToGoogleCalendar", () => {
     expect(JSON.parse(init.body).reminders).toEqual({ useDefault: false, overrides: [] });
   });
 
+  it("keepGoogleReminders가 true면 구글 기본 알림을 그대로 둔다(ToDoDo가 알림을 안 보낼 때)", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "existing-event-id" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await syncTodosToGoogleCalendar(
+      [
+        {
+          id: "todo-1",
+          title: "제목",
+          dueAt: "2026-09-01",
+          googleEventId: "existing-event-id",
+          action: "upsert",
+          keepGoogleReminders: true,
+        },
+      ],
+      "access-token",
+    );
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(init.body).reminders).toEqual({ useDefault: true });
+  });
+
   it("action이 delete면 DELETE 요청을 보내고 googleEventId null을 반환한다", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", fetchMock);

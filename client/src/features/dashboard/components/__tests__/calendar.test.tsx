@@ -435,10 +435,10 @@ describe('Calendar OAuth 콜백 파라미터 처리', () => {
     expect(mockMarkConnected).toHaveBeenCalledTimes(1)
   })
 
-  it('연동 완료 토스트가 구글 캘린더 알림 대신 ToDoDo 알림을 쓴다고 안내한다', async () => {
+  it('연동 완료 토스트가 알림은 ToDoDo 알림 설정을 따른다고 안내한다', async () => {
     renderWithParams('?calendarConnected=1', true)
     await waitFor(() => expect(mockToast.success).toHaveBeenCalledTimes(1))
-    expect(mockToast.success.mock.calls[0][1]).toContain('알림은 ToDoDo에서')
+    expect(mockToast.success.mock.calls[0][1]).toContain('알림은 ToDoDo 알림 설정대로')
   })
 
   it('markConnected가 실패하면 성공 토스트 대신 에러 토스트를 띄운다', async () => {
