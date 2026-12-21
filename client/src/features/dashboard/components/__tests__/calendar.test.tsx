@@ -480,9 +480,11 @@ describe('Calendar OAuth 콜백 파라미터 처리', () => {
 
   it('확인 코드가 만료됐거나 확인 요청이 실패하면 연동 실패 토스트', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-    for (const outcome of [Promise.resolve('expired' as const), Promise.reject(new Error('network'))]) {
+    // 거부 Promise를 미리 만들어 두면 처리기가 붙기 전에 unhandled rejection이 된다 — 호출 때 만든다.
+    const outcomes = [async () => 'expired' as const, async (): Promise<never> => { throw new Error('network') }]
+    for (const outcome of outcomes) {
       mockConfirm.mockReset()
-      mockConfirm.mockReturnValue(outcome)
+      mockConfirm.mockImplementation(outcome)
       mockToast.error.mockReset()
       const { unmount } = renderWithParams('?calendarConfirm=pending-code')
       await waitFor(() => expect(mockToast.error).toHaveBeenCalledTimes(1))
