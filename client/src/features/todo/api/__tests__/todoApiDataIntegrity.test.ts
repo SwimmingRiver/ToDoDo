@@ -252,6 +252,10 @@ describe("deleteTodo 연쇄 삭제 (고아 문서/부모 상태 정합성)", () 
       makeTodo({ id: "child-2", parentId: "parent-1", status: "done" }),
     ];
     vi.mocked(getDocs).mockResolvedValueOnce(toDocSnapshot(siblings) as GetDocsResult);
+    vi.mocked(getDoc).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => makeTodo({ id: "parent-1", status: "doing" }),
+    } as unknown as Awaited<ReturnType<typeof getDoc>>);
 
     const batch = makeBatch();
     vi.mocked(writeBatch).mockReturnValue(batch as unknown as ReturnType<typeof writeBatch>);
@@ -267,6 +271,39 @@ describe("deleteTodo 연쇄 삭제 (고아 문서/부모 상태 정합성)", () 
       expect.objectContaining({ status: "done" }),
     );
     expect(batch.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("이미 완료된 부모는 하위를 삭제해도 처음 완료 시각을 유지한다", async () => {
+    const { getDoc, getDocs, writeBatch } = await import("firebase/firestore");
+
+    vi.mocked(getDoc).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ userId: "test-user-id", parentId: "parent-1" }),
+    } as unknown as Awaited<ReturnType<typeof getDoc>>);
+
+    const doneAt = "2026-06-01T00:00:00.000Z";
+    vi.mocked(getDocs).mockResolvedValueOnce(
+      toDocSnapshot([
+        makeTodo({ id: "child-1", parentId: "parent-1", status: "done" }),
+        makeTodo({ id: "child-2", parentId: "parent-1", status: "done" }),
+      ]) as GetDocsResult,
+    );
+    vi.mocked(getDoc).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => makeTodo({ id: "parent-1", status: "done", doneAt }),
+    } as unknown as Awaited<ReturnType<typeof getDoc>>);
+
+    const batch = makeBatch();
+    vi.mocked(writeBatch).mockReturnValue(batch as unknown as ReturnType<typeof writeBatch>);
+
+    const { deleteTodo } = await import("../todoApi");
+
+    await deleteTodo("child-1");
+
+    expect(batch.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "parent-1" }),
+      expect.objectContaining({ status: "done", doneAt }),
+    );
   });
 
   it("마지막 하위를 삭제해 남은 형제가 0명이면 부모 상태를 건드리지 않는다 (빈 배열 every()의 무조건 done 부작용 방지)", async () => {

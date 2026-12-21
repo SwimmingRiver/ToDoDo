@@ -1,5 +1,6 @@
-import { collection, addDoc, getDocs, doc, query, where, writeBatch, } from "firebase/firestore";
+import { collection, addDoc, getDoc, getDocs, doc, query, where, writeBatch, } from "firebase/firestore";
 import { mapDocToTodo } from "./todoDocs";
+import { resolveDoneAt } from "../utils/doneAt";
 const normalizeOrder = (order) => typeof order === "number" && !Number.isNaN(order) ? order : Infinity;
 export const getTodos = async (db, userId) => {
     const q = query(collection(db, "todos"), where("userId", "==", userId), where("archived", "==", false));
@@ -87,16 +88,63 @@ export const updateTodo = async (db, id, fields, allTodos) => {
     });
     await batch.commit();
 };
-export const deleteTodo = async (db, userId, id) => {
-    // 대상이 루트 할 일이면 하위 할 일도 함께 지워야 parentId가 존재하지 않는
-    // 문서를 가리키는 고아 문서가 남지 않는다.
-    // userId 조건은 필수다: firestore.rules의 read가 resource.data.userId == auth.uid라
-    // 이 조건이 없는 쿼리는 결과와 무관하게 permission-denied로 거부된다.
-    const childrenSnapshot = await getDocs(query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", id)));
-    const batch = writeBatch(db);
-    batch.delete(doc(db, "todos", id));
-    childrenSnapshot.docs.forEach((childDoc) => {
-        batch.delete(childDoc.ref);
+/**
+ * rules는 없는 문서의 읽기를 permission-denied로 거부한다. 그 경우만 "상위 없음"으로 봐야
+ * 고아 하위(상위가 이미 없는 문서)를 지울 수 있다. 다른 오류는 그대로 던진다.
+ */
+const readParent = async (db, parentId) => {
+    try {
+        return await getDoc(doc(db, "todos", parentId));
+    }
+    catch (error) {
+        if (error.code === "permission-denied")
+            return null;
+        throw error;
+    }
+};
+/**
+ * 하위 삭제 뒤 남은 형제 기준으로 상위 상태를 다시 계산해 batch에 담는다.
+ * 남은 형제가 0명이면 calcParentStatus([])가 every()의 빈 배열 특성상 "done"을
+ * 반환하므로 상위를 건드리지 않는다.
+ */
+const stageParentRecalc = async (db, batch, userId, parentId, deletedId) => {
+    const todos = collection(db, "todos");
+    const siblingsSnapshot = await getDocs(query(todos, where("userId", "==", userId), where("parentId", "==", parentId)));
+    const remaining = siblingsSnapshot.docs
+        .filter((d) => d.id !== deletedId)
+        .map((d) => mapDocToTodo(d.id, d.data()));
+    if (remaining.length === 0)
+        return;
+    const parent = await readParent(db, parentId);
+    if (!parent?.exists())
+        return;
+    const now = new Date().toISOString();
+    const { status } = calcParentStatus(remaining);
+    batch.update(doc(db, "todos", parentId), {
+        status,
+        // 이미 완료된 상위는 처음 완료 시각을 유지한다.
+        doneAt: resolveDoneAt(parent.data(), status, now),
+        updatedAt: now,
     });
+};
+export const deleteTodo = async (db, userId, id) => {
+    const docRef = doc(db, "todos", id);
+    const existing = await getDoc(docRef);
+    const parentId = existing.exists() ? (existing.data().parentId ?? null) : null;
+    const batch = writeBatch(db);
+    batch.delete(docRef);
+    if (parentId) {
+        await stageParentRecalc(db, batch, userId, parentId, id);
+    }
+    else {
+        // 대상이 루트 할 일이면 하위 할 일도 함께 지워야 parentId가 존재하지 않는
+        // 문서를 가리키는 고아 문서가 남지 않는다.
+        // userId 조건은 필수다: firestore.rules의 read가 resource.data.userId == auth.uid라
+        // 이 조건이 없는 쿼리는 결과와 무관하게 permission-denied로 거부된다.
+        const childrenSnapshot = await getDocs(query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", id)));
+        childrenSnapshot.docs.forEach((childDoc) => {
+            batch.delete(childDoc.ref);
+        });
+    }
     await batch.commit();
 };
