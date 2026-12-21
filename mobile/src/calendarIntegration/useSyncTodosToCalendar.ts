@@ -17,6 +17,7 @@ import { useTodos } from "../hooks/useTodos";
 import { syncTodosToCalendar, CalendarRevokedError, CalendarNotConnectedError } from "./calendarProxyApi";
 import { useCalendarIntegrationStatus } from "./useCalendarIntegration";
 import { useIsPremium } from "../premium";
+import { useReminderDefault } from "../reminders/hooks/useReminderSettings";
 import { markCalendarRevoked } from "./markCalendarRevoked";
 import { loadSnapshot, saveSnapshot, clearSnapshot, type SyncSnapshot } from "./snapshotStorage";
 import { reportError } from "../shared/lib/sentry";
@@ -51,6 +52,9 @@ export const useSyncTodosToCalendar = (): void => {
   const { data: todos } = useTodos();
   const { data: integration } = useCalendarIntegrationStatus();
   const { isPremium } = useIsPremium();
+  // 구글 기본 알림을 남길지(keepGoogleReminders) 판단에 쓴다(웹과 같음). 로드 전에 돌면
+  // core 기본값으로 보냈다가 로드 뒤 "off" 사용자 일정을 전부 다시 보내므로 기다린다.
+  const { data: reminderDefault, isPending: isReminderDefaultPending } = useReminderDefault();
   const queryClient = useQueryClient();
   const snapshotRef = useRef<SyncSnapshot>(new Map());
   // 최근 실패 항목의 쿨다운 기록(메모리 전용, 저장 안 함). 11-21 레이트 리밋 폭주 —
@@ -113,6 +117,7 @@ export const useSyncTodosToCalendar = (): void => {
     if (!isPremium) return;
     if (!integration?.connected || integration.status === "revoked") return;
     if (!todos) return;
+    if (isReminderDefaultPending) return;
     if (isRunningRef.current) {
       pendingRerunRef.current = true;
       return;
@@ -126,7 +131,7 @@ export const useSyncTodosToCalendar = (): void => {
     // 돌려줌)이라 옛 id로 PATCH하면 성공처럼 보이면서 캘린더엔 안 나타난다.
     // id가 null이면 Worker가 결정론적 id로 POST→409→status:"confirmed"로 되살려
     // 같은 이벤트로 수렴한다.
-    const { upserts, deletes, eligibleById } = planCalendarSync(todos, snapshot);
+    const { upserts, deletes, eligibleById } = planCalendarSync(todos, snapshot, reminderDefault);
 
     // 최근 실패했고 그 뒤로 수정되지 않은 항목은 쿨다운 동안 뺀다(수정되면 즉시 재시도).
     const failures = failuresRef.current;
@@ -200,7 +205,13 @@ export const useSyncTodosToCalendar = (): void => {
           // 빼서 없는 문서의 update가 batch 전체를 실패시키지 않게 한다(스냅샷에는 남으므로
           // 다음 실행이 그 이벤트를 지운다).
           const existingTodoIds = new Set(readLatestTodos().map((t) => t.id));
-          const { firestoreUpdates: allUpdates } = applySyncResults(results, eligibleById, existingTodoIds, snapshot);
+          const { firestoreUpdates: allUpdates } = applySyncResults(
+            results,
+            eligibleById,
+            existingTodoIds,
+            snapshot,
+            sendable,
+          );
           const firestoreUpdates = allUpdates.filter(({ todoId }) => existingTodoIds.has(todoId));
           firestoreUpdates.forEach(({ todoId, googleEventId }) => {
             firestoreBatch.update(doc(db, "todos", todoId), { googleEventId });
@@ -246,5 +257,15 @@ export const useSyncTodosToCalendar = (): void => {
         }
       }
     })();
-  }, [uid, snapshotReady, todos, integration, isPremium, queryClient, runToken]);
+  }, [
+    uid,
+    snapshotReady,
+    todos,
+    integration,
+    isPremium,
+    queryClient,
+    runToken,
+    reminderDefault,
+    isReminderDefaultPending,
+  ]);
 };

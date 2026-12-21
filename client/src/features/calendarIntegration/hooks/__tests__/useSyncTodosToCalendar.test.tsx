@@ -22,6 +22,9 @@ vi.mock("firebase/firestore", () => ({
 vi.mock("@/features/todo", () => ({
   useGetTodos: vi.fn(),
 }));
+vi.mock("@/features/reminders", () => ({
+  useReminderDefault: vi.fn(() => ({ data: 30, isPending: false })),
+}));
 vi.mock("../useCalendarIntegration", () => ({
   useCalendarIntegrationStatus: vi.fn(),
 }));
@@ -77,11 +80,50 @@ describe("useSyncTodosToCalendar", () => {
     // clearAllMocks는 mockResolvedValueOnce 큐를 안 비운다 — 앞 테스트의 남은 값이 새지 않게 한다.
     const { syncTodosToCalendar } = await import("../../api");
     vi.mocked(syncTodosToCalendar).mockReset();
+    const { useReminderDefault } = await import("@/features/reminders");
+    vi.mocked(useReminderDefault).mockReturnValue({ data: 30, isPending: false } as never);
     const { writeBatch } = await import("firebase/firestore");
     vi.mocked(writeBatch).mockReturnValue({
       update: vi.fn(),
       commit: vi.fn().mockResolvedValue(undefined),
     } as never);
+  });
+
+  it("알림 기본값이 off면 keepGoogleReminders: true로 보낸다(구글 기본 알림 유지)", async () => {
+    const { useGetTodos } = await import("@/features/todo");
+    const { useReminderDefault } = await import("@/features/reminders");
+    const { useCalendarIntegrationStatus } = await import("../useCalendarIntegration");
+    const { syncTodosToCalendar } = await import("../../api");
+
+    vi.mocked(useGetTodos).mockReturnValue({ data: [baseTodo({})] } as never);
+    vi.mocked(useReminderDefault).mockReturnValue({ data: "off", isPending: false } as never);
+    vi.mocked(useCalendarIntegrationStatus).mockReturnValue({
+      data: { connected: true, status: "active" },
+    } as never);
+    vi.mocked(syncTodosToCalendar).mockResolvedValue([{ id: "todo-1", googleEventId: "g1" }]);
+
+    renderHook(() => useSyncTodosToCalendar(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(vi.mocked(syncTodosToCalendar)).toHaveBeenCalled());
+    expect(vi.mocked(syncTodosToCalendar).mock.calls[0][0][0].keepGoogleReminders).toBe(true);
+  });
+
+  it("알림 기본값을 읽는 중에는 동기화하지 않는다", async () => {
+    const { useGetTodos } = await import("@/features/todo");
+    const { useReminderDefault } = await import("@/features/reminders");
+    const { useCalendarIntegrationStatus } = await import("../useCalendarIntegration");
+    const { syncTodosToCalendar } = await import("../../api");
+
+    vi.mocked(useGetTodos).mockReturnValue({ data: [baseTodo({})] } as never);
+    vi.mocked(useReminderDefault).mockReturnValue({ data: undefined, isPending: true } as never);
+    vi.mocked(useCalendarIntegrationStatus).mockReturnValue({
+      data: { connected: true, status: "active" },
+    } as never);
+
+    renderHook(() => useSyncTodosToCalendar(), { wrapper: createWrapper() });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(vi.mocked(syncTodosToCalendar)).not.toHaveBeenCalled();
   });
 
   it("연동 안 됐으면 아무것도 호출하지 않는다", async () => {
@@ -130,6 +172,7 @@ describe("useSyncTodosToCalendar", () => {
           dueAt: toLocalDateKey(inputIso),
           googleEventId: null,
           action: "upsert",
+          keepGoogleReminders: false,
         },
       ]);
     });
@@ -196,6 +239,7 @@ describe("useSyncTodosToCalendar", () => {
           dueAt: toLocalDateKey(todo.dueAt as string),
           googleEventId: null,
           action: "upsert",
+          keepGoogleReminders: false,
         },
       ]);
     });

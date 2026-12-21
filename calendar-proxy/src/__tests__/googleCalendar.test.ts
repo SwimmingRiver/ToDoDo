@@ -38,6 +38,7 @@ describe("syncTodosToGoogleCalendar", () => {
       start: { date: "2026-09-01" },
       end: { date: "2026-09-02" },
       status: "confirmed",
+      reminders: { useDefault: false, overrides: [] },
     });
   });
 
@@ -218,6 +219,50 @@ describe("syncTodosToGoogleCalendar", () => {
 
     const [, init] = fetchMock.mock.calls[0];
     expect(JSON.parse(init.body).status).toBe("confirmed");
+  });
+
+  // 알림은 ToDoDo가 보낸다. 구글 캘린더 기본 알림이 이벤트에 붙으면 같은 할 일 알림이
+  // 두 번 온다. 기존 이벤트도 다음 수정 때 꺼지도록 PATCH에도 싣는다.
+  it("PATCH 본문에도 구글 기본 알림을 끄는 reminders를 싣는다", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "existing-event-id" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await syncTodosToGoogleCalendar(
+      [{ id: "todo-1", title: "제목", dueAt: "2026-09-01", googleEventId: "existing-event-id", action: "upsert" }],
+      "access-token",
+    );
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body).reminders).toEqual({ useDefault: false, overrides: [] });
+  });
+
+  it("keepGoogleReminders가 true면 구글 기본 알림을 그대로 둔다(ToDoDo가 알림을 안 보낼 때)", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "existing-event-id" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await syncTodosToGoogleCalendar(
+      [
+        {
+          id: "todo-1",
+          title: "제목",
+          dueAt: "2026-09-01",
+          googleEventId: "existing-event-id",
+          action: "upsert",
+          keepGoogleReminders: true,
+        },
+      ],
+      "access-token",
+    );
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(init.body).reminders).toEqual({ useDefault: true });
   });
 
   it("action이 delete면 DELETE 요청을 보내고 googleEventId null을 반환한다", async () => {
