@@ -18,6 +18,13 @@ const TodoListContainer = styled.div`
   }
 `;
 
+// 불러오는 동안의 골격도 같은 단 폭에 맞춘다. 전체 폭으로 그렸다가 목록이 뜨며 720px로 줄면 화면이 튄다.
+const TodoListLoadingColumn = styled.div`
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+`;
+
 // 데스크톱: 단 안 오른쪽의 보통 크기 버튼. 모바일은 아래에 고정된 한 줄에서 폭을 나눠 쓴다.
 const AddButton = styled.button`
   height: 40px;
@@ -95,6 +102,7 @@ const ListWrapper = styled.div`
 
 export {
   TodoListContainer,
+  TodoListLoadingColumn,
   AddButton,
   AddButtonRow,
   AiPlanButton,
