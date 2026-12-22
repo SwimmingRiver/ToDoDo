@@ -1,6 +1,27 @@
 import CtaButtons from "./ctaButtons";
 import { APP_STORE_URL, isAppStoreLinkOpen } from "../config";
-import { Section, TextGroup, Title, Subtitle, AppStoreLink } from "./heroSection.styles";
+import {
+  Section,
+  TextGroup,
+  Title,
+  Subtitle,
+  AppStoreLink,
+  Screens,
+  Screen,
+} from "./heroSection.styles";
+
+// 커뮤니티 글을 보고 온 방문자가 "어떻게 생긴 앱인지"를 바로 보게 한다.
+// 크기는 CSS 표시 폭의 2배(440px) WebP라 한 장 20KB 안팎이다.
+const SCREENS = [
+  {
+    src: "/landing/ai-plan.webp",
+    alt: "AI 플랜 화면: 목표 '토익 800점 달성' 아래에 AI가 만든 하위 할 일 7개가 펼쳐져 있다",
+  },
+  {
+    src: "/landing/today.webp",
+    alt: "오늘 화면: 오늘 할 일 5개 중 2개 완료, 남은 일마다 마감까지 남은 시간이 보인다",
+  },
+] as const;
 
 interface HeroSectionProps {
   onPrimaryClick: () => void;
@@ -12,7 +33,7 @@ const HeroSection = ({ onPrimaryClick, onSecondaryClick }: HeroSectionProps) => 
     <Section>
       <TextGroup>
         <Title>해야 할 일, 오늘 안에 끝내기</Title>
-        <Subtitle>오늘·목록·캘린더에 마감 알림까지, 할 일을 한눈에</Subtitle>
+        <Subtitle>목표 한 줄이면 AI가 할 일과 마감일까지 쪼개 줘요</Subtitle>
       </TextGroup>
       <CtaButtons
         onPrimaryClick={onPrimaryClick}
@@ -24,6 +45,11 @@ const HeroSection = ({ onPrimaryClick, onSecondaryClick }: HeroSectionProps) => 
           iPhone 앱도 있어요 · App Store에서 받기 →
         </AppStoreLink>
       )}
+      <Screens>
+        {SCREENS.map((screen) => (
+          <Screen key={screen.src} src={screen.src} alt={screen.alt} width={440} height={954} />
+        ))}
+      </Screens>
     </Section>
   );
 };

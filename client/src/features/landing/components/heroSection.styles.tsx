@@ -39,6 +39,7 @@ const Subtitle = styled.p`
   font-size: 16px;
   font-weight: 400;
   color: ${colors.text.secondary};
+  word-break: keep-all;
 `;
 
 const AppStoreLink = styled.a`
@@ -57,4 +58,28 @@ const AppStoreLink = styled.a`
   }
 `;
 
-export { Section, TextGroup, Title, Subtitle, AppStoreLink };
+const Screens = styled.div`
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+
+  ${media.tablet} {
+    gap: 12px;
+  }
+`;
+
+const Screen = styled.img`
+  width: 220px;
+  height: auto;
+  border: 1px solid ${colors.border.tertiary};
+  border-radius: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+
+  ${media.tablet} {
+    width: calc((100vw - 52px) / 2);
+    max-width: 180px;
+    border-radius: 16px;
+  }
+`;
+
+export { Section, TextGroup, Title, Subtitle, AppStoreLink, Screens, Screen };
