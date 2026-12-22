@@ -43,4 +43,14 @@ describe("HeroSection", () => {
     renderHero();
     expect(screen.getByRole("button", { name: "시작하기" })).toBeInTheDocument();
   });
+
+  it("앱 화면 스크린샷 2장을 설명(alt)과 함께 보여준다", () => {
+    renderHero();
+    const images = screen.getAllByRole("img");
+    expect(images).toHaveLength(2);
+    expect(images[0]).toHaveAttribute("src", "/landing/ai-plan.webp");
+    expect(images[0]).toHaveAccessibleName(/AI 플랜/);
+    expect(images[1]).toHaveAttribute("src", "/landing/today.webp");
+    expect(images[1]).toHaveAccessibleName(/오늘 화면/);
+  });
 });

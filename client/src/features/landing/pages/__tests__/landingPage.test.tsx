@@ -24,7 +24,7 @@ describe("LandingPage", () => {
 
   it("부제가 최신 기능을 소개한다", () => {
     renderLanding();
-    expect(screen.getByText("오늘·목록·캘린더에 마감 알림까지, 할 일을 한눈에")).toBeInTheDocument();
+    expect(screen.getByText("목표 한 줄이면 AI가 할 일과 마감일까지 쪼개 줘요")).toBeInTheDocument();
   });
 
   it("푸터에 법적 링크가 있다", () => {
