@@ -50,6 +50,18 @@ const toGoogleEventBody = (todo: SyncTodoItem) => {
   };
 };
 
+/**
+ * 기존 이벤트(tombstone 포함)를 고칠 때 쓰는 본문. PATCH는 중첩 객체를 기존 값에 병합하므로
+ * useDefault: true만 보내면 전에 실어 둔 overrides가 남아 구글이 400
+ * (cannotUseDefaultRemindersAndSpecifyOverride)으로 거절한다. null은 PATCH에서 필드 삭제를 뜻한다.
+ */
+const toGoogleEventPatchBody = (todo: SyncTodoItem) => {
+  const body = toGoogleEventBody(todo);
+  return todo.keepGoogleReminders
+    ? { ...body, reminders: { useDefault: true, overrides: null } }
+    : body;
+};
+
 export const runWithConcurrencyLimit = async <T, R>(
   items: T[],
   limit: number,
@@ -238,7 +250,7 @@ const createGoogleEventIdempotently = async (
       const reviveRes = await googleFetch(`${CALENDAR_API_BASE}/${candidateId}`, {
         method: "PATCH",
         headers: authHeaders,
-        body: JSON.stringify({ ...eventBody, status: "confirmed" }),
+        body: JSON.stringify(toGoogleEventPatchBody(todo)),
       });
       if (reviveRes.ok) return (await reviveRes.json()) as { id: string };
       const errText = await reviveRes.text().catch(() => "");
@@ -307,7 +319,7 @@ const syncOneOrThrow = async (
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(toGoogleEventBody(todo)),
+    body: JSON.stringify(toGoogleEventPatchBody(todo)),
   });
 
   // PATCH 대상 이벤트가 구글 쪽에서 이미 사라졌다면(사용자가 직접 삭제했거나,
