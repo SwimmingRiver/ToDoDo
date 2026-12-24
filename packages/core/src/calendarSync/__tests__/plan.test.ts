@@ -21,9 +21,10 @@ const todo = (over: Partial<Todo> = {}): Todo => ({
 });
 
 describe("isSyncEligible", () => {
-  it("dueAt 없거나 archived면 대상이 아니다", () => {
+  it("시작일·마감일이 둘 다 없거나 archived면 대상이 아니다", () => {
     expect(isSyncEligible(todo())).toBe(true);
     expect(isSyncEligible(todo({ dueAt: null }))).toBe(false);
+    expect(isSyncEligible(todo({ dueAt: null, startAt: "2026-03-01T15:00:00.000Z" }))).toBe(true);
     expect(isSyncEligible(todo({ archived: true }))).toBe(false);
   });
 });
@@ -54,7 +55,7 @@ describe("planCalendarSync", () => {
     expect(planCalendarSync([todo()], snap).upserts[0].googleEventId).toBeNull();
   });
 
-  it("archived·dueAt 없음은 upsert 대상이 아니고 eligibleById에도 없다", () => {
+  it("archived·날짜 없음은 upsert 대상이 아니고 eligibleById에도 없다", () => {
     const plan = planCalendarSync([todo({ archived: true }), todo({ id: "t2", dueAt: null })], new Map());
     expect(plan.upserts).toEqual([]);
     expect(plan.eligibleById.size).toBe(0);
@@ -78,6 +79,23 @@ describe("planCalendarSync", () => {
     expect(upserts[0].dueAt).toBe(toDateKey(new Date(iso)));
     expect(upserts[0].dueAt).toMatch(/^2026-03-0[12]$/);
   });
+
+  it("마감이 없으면 시작일의 로컬 날짜로, 둘 다 있으면 마감일로 보낸다", () => {
+    const startAt = "2026-02-10T15:00:00.000Z";
+    const startOnly = planCalendarSync([todo({ dueAt: null, startAt })], new Map());
+    expect(startOnly.upserts[0].dueAt).toBe(toDateKey(new Date(startAt)));
+    const dueAt = "2026-03-01T15:30:00.000Z";
+    const both = planCalendarSync([todo({ dueAt, startAt })], new Map());
+    expect(both.upserts[0].dueAt).toBe(toDateKey(new Date(dueAt)));
+  });
+
+  it("마감을 지워도 시작일이 남아 있으면 삭제하지 않고 시작일로 옮긴다", () => {
+    const t = todo({ dueAt: null, startAt: "2026-02-10T15:00:00.000Z", googleEventId: "g1", updatedAt: "2026-02-01T00:00:00.000Z" });
+    const snap: SyncSnapshot = new Map([["t1", { updatedAt: "2026-01-01T00:00:00.000Z", googleEventId: "g1" }]]);
+    const plan = planCalendarSync([t], snap);
+    expect(plan.deletes).toEqual([]);
+    expect(plan.upserts[0]).toMatchObject({ googleEventId: "g1", action: "upsert" });
+  });
 });
 
 // 알림은 ToDoDo가 보낸다. ToDoDo가 이 할 일 알림을 보내지 않을 때(사용자가 끔)만 구글 기본
@@ -96,6 +114,12 @@ describe("planCalendarSync keepGoogleReminders", () => {
   it("사용자 기본값이 off면 할 일 값과 무관하게 true", () => {
     const { upserts } = planCalendarSync([todo({ reminderOffsetMinutes: 30 })], new Map(), "off");
     expect(upserts[0].keepGoogleReminders).toBe(true);
+  });
+
+  it("마감이 없으면 알림 설정과 무관하게 false — 설정할 수 없는 알림이 구글에서 울리지 않게", () => {
+    const startOnly = { dueAt: null, startAt: "2026-02-10T15:00:00.000Z" };
+    expect(planCalendarSync([todo(startOnly)], new Map()).upserts[0].keepGoogleReminders).toBe(false);
+    expect(planCalendarSync([todo(startOnly)], new Map(), "off").upserts[0].keepGoogleReminders).toBe(false);
   });
 
   it("완료한 할 일은 알림 설정이 off여도 false — 완료한 일로 어디서도 울리지 않게", () => {

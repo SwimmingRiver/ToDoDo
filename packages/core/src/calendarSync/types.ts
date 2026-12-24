@@ -1,7 +1,7 @@
 export interface SyncTodoPayload {
   id: string;
   title: string;
-  /** "YYYY-MM-DD" 로컬 캘린더 날짜 키. ISO 타임스탬프가 아니다 — 호출부가
+  /** "YYYY-MM-DD" 로컬 캘린더 날짜 키. 마감일이고, 마감이 없으면 시작일이다. ISO 타임스탬프가 아니다 — 호출부가
    *  planCalendarSync(toDateKeyFromISO)로 변환해서 채운다. */
   dueAt: string;
   googleEventId: string | null;
