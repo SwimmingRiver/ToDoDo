@@ -262,7 +262,31 @@ describe("syncTodosToGoogleCalendar", () => {
     );
 
     const [, init] = fetchMock.mock.calls[0];
-    expect(JSON.parse(init.body).reminders).toEqual({ useDefault: true });
+    // PATCH는 기존 reminders에 병합된다. overrides를 지우지 않으면 전에 끈 설정과 충돌해 400이 난다.
+    expect(JSON.parse(init.body).reminders).toEqual({ useDefault: true, overrides: null });
+  });
+
+  it("tombstone을 되살릴 때도 keepGoogleReminders면 남아 있던 overrides를 지운다", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 409 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "x", status: "cancelled" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "x" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const results = await syncTodosToGoogleCalendar(
+      [
+        { id: "todo-1", title: "제목", dueAt: "2026-09-01", googleEventId: null, action: "upsert", keepGoogleReminders: true },
+      ],
+      "access-token",
+    );
+
+    expect(results[0]).toEqual({ id: "todo-1", googleEventId: "x" });
+    const bodyOf = (i: number) => JSON.parse(fetchMock.mock.calls[i][1].body);
+    // 새로 만들 때는 지울 값이 없으므로 null을 싣지 않는다
+    expect(bodyOf(0).reminders).toEqual({ useDefault: true });
+    expect(fetchMock.mock.calls[2][1].method).toBe("PATCH");
+    expect(bodyOf(2).reminders).toEqual({ useDefault: true, overrides: null });
   });
 
   it("action이 delete면 DELETE 요청을 보내고 googleEventId null을 반환한다", async () => {
