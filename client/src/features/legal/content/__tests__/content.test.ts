@@ -149,6 +149,9 @@ describe("법적 문서 본문", () => {
       expect(text).toContain("일정 내용은 서버에 저장하지 않습니다");
       expect(text).toContain("https://myaccount.google.com/permissions");
       expect(text).toContain("including the Limited Use requirements");
+      // AI 활용은 "지금 안 한다 + 바꿀 땐 고지·동의"로 적는다. 모델 학습 금지는 구글 정책이라 풀 수 없다.
+      expect(text).toContain("AI 모델 학습에 쓰지 않습니다. 현재 AI 플랜 기능에는");
+      expect(text).toContain("먼저 이 방침을 고쳐 알리고 이용자의 동의를 받습니다");
       const fourth = LEGAL_EDITIONS.privacy.find((e) => e.effectiveOn === "2026-12-28")!;
       expect(allText(fourth.document)).not.toContain("구글 캘린더 일정");
     });
