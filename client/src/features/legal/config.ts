@@ -72,6 +72,18 @@ export const LEGAL_REVISIONS: LegalRevision[] = [
       privacyOfficer: "강수영",
     },
   },
+  {
+    // 방침 본문만 바뀌는 판 — 본문은 content/index.ts LEGAL_EDITIONS의 같은 시행일 항목이다.
+    // 방침 13번의 7일 전 공지를 지키려면 main 배포가 2026-12-30 전이어야 한다. 늦어지면 시행일을 미룬다.
+    effectiveOn: "2027-01-06",
+    change:
+      "개인정보처리방침에 구글 캘린더 연동이 구글 일정을 읽어 화면에 보여 준다는 점과 그 사용 범위, 저장하지 않는다는 점, 연동 해제 방법, Google API 서비스 사용자 데이터 정책 준수를 추가합니다. 실제 처리 방식은 그대로입니다. 이용약관과 환불 정책의 내용은 바뀌지 않습니다.",
+    config: {
+      sellerName: "TODODO",
+      contactEmail: "dodonriver@gmail.com",
+      privacyOfficer: "강수영",
+    },
+  },
 ];
 
 /**

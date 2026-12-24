@@ -229,6 +229,8 @@ const EmptyMessage = styled.p`
 
 const ViewToggleRow = styled.div`
   display: flex;
+  /* 연동 안내 문구가 아래 줄로 내려간다 */
+  flex-wrap: wrap;
   align-items: center;
   flex-shrink: 0;
   margin-bottom: 8px;

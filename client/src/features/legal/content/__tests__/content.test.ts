@@ -127,20 +127,30 @@ describe("법적 문서 본문", () => {
     });
 
     it("4판(2026-12-28): 방침은 체험 사용 확인값과 1년 보관, Apple 로그인 정보를 적는다", () => {
-      const latest = LEGAL_EDITIONS.privacy.at(-1)!;
-      expect(latest.effectiveOn).toBe("2026-12-28");
-      const text = allText(latest.document);
+      const fourth = LEGAL_EDITIONS.privacy.find((e) => e.effectiveOn === "2026-12-28")!;
+      const text = allText(fourth.document);
       expect(text).toContain("체험 사용 확인값");
       expect(text).toContain("탈퇴한 날부터 1년");
       expect(text).toContain("Apple 로그인 시 Apple로부터");
     });
 
     it("4판: 체험 사용 확인값을 체험 시작부터 회원 기간 동안 보관한다고 적는다(#259 체험 시작 시 저장)", () => {
-      const latest = LEGAL_EDITIONS.privacy.at(-1)!;
-      const text = allText(latest.document);
+      const fourth = LEGAL_EDITIONS.privacy.find((e) => e.effectiveOn === "2026-12-28")!;
+      const text = allText(fourth.document);
       expect(text).toContain("체험을 시작할 때부터 회원 기간 동안, 그리고 회원 탈퇴한 날부터 1년");
       expect(text).toContain("체험 사용 확인값은 체험을 시작할 때 만들어 회원 기간 동안 보관하고");
-      expect(LEGAL_REVISIONS.at(-1)!.change).toContain("체험을 시작할 때 만들어 회원 기간 동안 보관하고");
+      expect(LEGAL_REVISIONS.find((r) => r.effectiveOn === "2026-12-28")!.change).toContain("체험을 시작할 때 만들어 회원 기간 동안 보관하고");
+    });
+
+    it("5판(2027-01-06): 방침은 구글 일정 읽기·미저장·해제 방법과 제한적 사용 준수를 적는다(OAuth 검증 요건)", () => {
+      const fifth = LEGAL_EDITIONS.privacy.find((e) => e.effectiveOn === "2027-01-06")!;
+      const text = allText(fifth.document);
+      expect(text).toContain("기본 캘린더의 일정을 서비스 캘린더 화면에 함께 보여 줍니다");
+      expect(text).toContain("일정 내용은 서버에 저장하지 않습니다");
+      expect(text).toContain("https://myaccount.google.com/permissions");
+      expect(text).toContain("including the Limited Use requirements");
+      const fourth = LEGAL_EDITIONS.privacy.find((e) => e.effectiveOn === "2026-12-28")!;
+      expect(allText(fourth.document)).not.toContain("구글 캘린더 일정");
     });
 
     it("4판: 약관 제6조는 탈퇴 후 재가입 1년 제한을 적는다", () => {
