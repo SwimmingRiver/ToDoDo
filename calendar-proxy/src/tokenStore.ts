@@ -42,17 +42,13 @@ export interface OAuthStateRecord {
   /** 앱에서 시작한 플로우면 "app" — 이때는 returnOrigin 없이 고정 딥링크로 돌아간다.
    *  이 필드가 없는 옛 레코드(returnOrigin만 있음)는 web으로 취급한다. */
   target?: "app";
-  /** 확인 단계를 쓰는 클라이언트(`/oauth/start?confirm=1`)가 시작한 플로우면 true.
-   *  콜백은 토큰을 바로 저장하지 않고 대기 연결로 두고, 로그인한 클라이언트가
+  /** 콜백은 토큰을 바로 저장하지 않고 대기 연결로 두고, 로그인한 클라이언트가
    *  `/oauth/confirm`으로 같은 uid임을 증명해야 저장한다(F-1, 2026-12-21).
-   *  없으면 옛 클라이언트(앱 1.0.0)용 즉시 저장 — 그 클라이언트가 사라지면 제거한다. */
+   *  새 state에는 항상 있다. 없는 것은 배포 전에 발급된 옛 state뿐이고 콜백이 거절한다. */
   requireConfirm?: true;
 }
 
-export type OAuthStateTarget = (
-  | { kind: "web"; returnOrigin: string }
-  | { kind: "app" }
-) & { confirm?: boolean };
+export type OAuthStateTarget = { kind: "web"; returnOrigin: string } | { kind: "app" };
 
 /**
  * OAuth 플로우 시작 시점에 실제로 인증된 uid와 되돌아갈 origin을 서버 쪽에 짧게
@@ -69,8 +65,9 @@ export const createOAuthState = async (
   const uuid = crypto.randomUUID();
   const state = target.kind === "app" ? `${APP_STATE_PREFIX}${uuid}` : uuid;
   const record: OAuthStateRecord =
-    target.kind === "app" ? { uid, target: "app" } : { uid, returnOrigin: target.returnOrigin };
-  if (target.confirm) record.requireConfirm = true;
+    target.kind === "app"
+      ? { uid, target: "app", requireConfirm: true }
+      : { uid, returnOrigin: target.returnOrigin, requireConfirm: true };
   await kv.put(oauthStateKey(state), JSON.stringify(record), { expirationTtl: OAUTH_STATE_TTL_SECONDS });
   return state;
 };

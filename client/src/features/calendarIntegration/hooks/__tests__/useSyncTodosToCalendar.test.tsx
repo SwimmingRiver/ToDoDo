@@ -425,6 +425,31 @@ describe("useSyncTodosToCalendar", () => {
     }
   });
 
+  it("묶음 전송 중 계정이 바뀌면 이전 계정의 남은 묶음을 새 계정으로 보내지 않는다", async () => {
+    const { useGetTodos } = await import("@/features/todo");
+    const { useCalendarIntegrationStatus } = await import("../useCalendarIntegration");
+    const { syncTodosToCalendar } = await import("../../api");
+    const { auth } = await import("@/shared/lib/firebase");
+    vi.mocked(useCalendarIntegrationStatus).mockReturnValue({
+      data: { connected: true, status: "active" },
+    } as never);
+    const todos = Array.from({ length: 12 }, (_, i) => baseTodo({ id: `todo-${i}` }));
+    vi.mocked(useGetTodos).mockReturnValue({ data: todos } as never);
+    const original = auth.currentUser;
+    vi.mocked(syncTodosToCalendar).mockImplementation(async (batch) => {
+      (auth as { currentUser: unknown }).currentUser = { uid: "user-2" };
+      return batch.map((p) => ({ id: p.id, googleEventId: `event-${p.id}` }));
+    });
+    try {
+      renderHook(() => useSyncTodosToCalendar(), { wrapper: createWrapper() });
+      await waitFor(() => expect(vi.mocked(syncTodosToCalendar)).toHaveBeenCalledTimes(1));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(vi.mocked(syncTodosToCalendar)).toHaveBeenCalledTimes(1);
+    } finally {
+      (auth as { currentUser: unknown }).currentUser = original;
+    }
+  });
+
   // 리뷰: 뒤 묶음은 루프 시작 때 잡은 todos로 보내서, 도중에 지워진 할 일도 upsert하고 그
   // Firestore update가 batch 전체를 실패시켜 다른 항목의 googleEventId까지 잃었다.
   describe("묶음 도중 할 일이 지워지면", () => {

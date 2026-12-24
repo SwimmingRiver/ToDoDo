@@ -12,7 +12,6 @@ export const isAppState = (state: string | null): boolean =>
   state !== null && state.startsWith(APP_STATE_PREFIX);
 
 const RESULT_PARAM = {
-  connected: "calendarConnected",
   error: "calendarError",
   cancelled: "calendarCancelled",
 } as const;

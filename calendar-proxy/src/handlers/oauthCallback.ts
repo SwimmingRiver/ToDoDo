@@ -1,6 +1,6 @@
 import type { Env } from "../env";
 import { exchangeCodeForTokens } from "../googleOAuth";
-import { setTokenRecord, consumeOAuthState, createPendingConnection } from "../tokenStore";
+import { consumeOAuthState, createPendingConnection } from "../tokenStore";
 import { appRedirect, appConfirmRedirect, isAppState } from "../appReturn";
 
 export const handleOAuthCallback = async (request: Request, env: Env): Promise<Response> => {
@@ -44,6 +44,13 @@ export const handleOAuthCallback = async (request: Request, env: Env): Promise<R
   // returnOrigin이 없는 레코드는 정상 경로가 아니다 — 안전하게 CLIENT_APP_URL로.
   const webBase = returnOrigin ?? env.CLIENT_APP_URL;
 
+  // 확인 단계가 없는 옛 state(배포 직전에 발급, 최대 10분). 구글 토큰을 받기 전에 끊는다(F-1).
+  if (!requireConfirm) {
+    return toApp
+      ? appRedirect("error")
+      : Response.redirect(`${webBase}/calendar?calendarError=1`, 302);
+  }
+
   try {
     const redirectUri = `${url.origin}/oauth/callback`;
     const tokens = await exchangeCodeForTokens(
@@ -55,22 +62,14 @@ export const handleOAuthCallback = async (request: Request, env: Env): Promise<R
     if (!tokens.refresh_token) {
       throw new Error("refresh_token 없음");
     }
-    if (requireConfirm) {
-      // 동의 링크는 만든 사람이 아닌 다른 사람이 승인할 수 있다(F-1). 여기서 바로 uid에
-      // 저장하면 승인한 사람의 캘린더가 링크를 만든 사람 계정에 붙는다. 1회용 코드를
-      // 동의한 쪽으로만 돌려보내고, 그쪽에서 로그인한 사용자가 /oauth/confirm으로
-      // 같은 uid임을 증명할 때 저장한다.
-      const pendingCode = await createPendingConnection(env.CALENDAR_TOKENS, uid, tokens.refresh_token);
-      return toApp
-        ? appConfirmRedirect(pendingCode)
-        : Response.redirect(`${webBase}/calendar?calendarConfirm=${encodeURIComponent(pendingCode)}`, 302);
-    }
-    // 옛 클라이언트(앱 1.0.0, confirm 미지원) 전용 즉시 저장. F-1이 열려 있는 경로라
-    // 옛 버전 사용자가 충분히 줄면 이 분기를 지우고 requireConfirm을 필수로 바꾼다.
-    await setTokenRecord(env.CALENDAR_TOKENS, uid, { refreshToken: tokens.refresh_token });
+    // 동의 링크는 만든 사람이 아닌 다른 사람이 승인할 수 있다(F-1). 여기서 바로 uid에
+    // 저장하면 승인한 사람의 캘린더가 링크를 만든 사람 계정에 붙는다. 1회용 코드를
+    // 동의한 쪽으로만 돌려보내고, 그쪽에서 로그인한 사용자가 /oauth/confirm으로
+    // 같은 uid임을 증명할 때 저장한다.
+    const pendingCode = await createPendingConnection(env.CALENDAR_TOKENS, uid, tokens.refresh_token);
     return toApp
-      ? appRedirect("connected")
-      : Response.redirect(`${webBase}/calendar?calendarConnected=1`, 302);
+      ? appConfirmRedirect(pendingCode)
+      : Response.redirect(`${webBase}/calendar?calendarConfirm=${encodeURIComponent(pendingCode)}`, 302);
   } catch (error) {
     console.error("OAuth 콜백 실패:", error);
     return toApp

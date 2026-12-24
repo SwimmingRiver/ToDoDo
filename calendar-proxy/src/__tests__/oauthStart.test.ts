@@ -31,7 +31,7 @@ describe("handleOAuthStart", () => {
 
   it("유효한 요청이면 발급받은 state 토큰이 담긴 authUrl을 반환한다 (uid를 직접 담지 않는다)", async () => {
     const { createOAuthState } = await import("../tokenStore");
-    const request = new Request("https://proxy.example.com/oauth/start", {
+    const request = new Request("https://proxy.example.com/oauth/start?confirm=1", {
       headers: { Authorization: "Bearer valid-token" },
     });
     const response = await handleOAuthStart(request, makeEnv());
@@ -50,7 +50,7 @@ describe("handleOAuthStart", () => {
 
   it("Origin이 허용 목록(localhost 개발 서버)에 있으면 그 origin으로 되돌아가도록 저장한다", async () => {
     const { createOAuthState } = await import("../tokenStore");
-    const request = new Request("https://proxy.example.com/oauth/start", {
+    const request = new Request("https://proxy.example.com/oauth/start?confirm=1", {
       headers: { Authorization: "Bearer valid-token", Origin: "http://localhost:5173" },
     });
     await handleOAuthStart(request, makeEnv());
@@ -63,7 +63,7 @@ describe("handleOAuthStart", () => {
 
   it("Origin이 허용 목록에 없으면 CLIENT_APP_URL로 되돌아가도록 저장한다(오픈 리다이렉트 방지)", async () => {
     const { createOAuthState } = await import("../tokenStore");
-    const request = new Request("https://proxy.example.com/oauth/start", {
+    const request = new Request("https://proxy.example.com/oauth/start?confirm=1", {
       headers: { Authorization: "Bearer valid-token", Origin: "https://evil.example.com" },
     });
     await handleOAuthStart(request, makeEnv());
@@ -77,7 +77,7 @@ describe("handleOAuthStart", () => {
   it("?client=app이면 Origin 없이도 app 대상 state를 발급하고 authUrl의 state가 app.으로 시작한다", async () => {
     const { createOAuthState } = await import("../tokenStore");
     vi.mocked(createOAuthState).mockResolvedValueOnce("app.random-uuid");
-    const request = new Request("https://proxy.example.com/oauth/start?client=app", {
+    const request = new Request("https://proxy.example.com/oauth/start?client=app&confirm=1", {
       headers: { Authorization: "Bearer valid-token" },
     });
     const response = await handleOAuthStart(request, makeEnv());
@@ -87,30 +87,20 @@ describe("handleOAuthStart", () => {
     expect(new URL(body.authUrl).searchParams.get("state")).toMatch(/^app\./);
   });
 
-  it("?confirm=1이면 web state에 confirm:true를 담는다", async () => {
-    const { createOAuthState } = await import("../tokenStore");
-    const request = new Request("https://proxy.example.com/oauth/start?confirm=1", {
-      headers: { Authorization: "Bearer valid-token" },
-    });
-    await handleOAuthStart(request, makeEnv());
-    expect(vi.mocked(createOAuthState)).toHaveBeenLastCalledWith(expect.anything(), "user-123", {
-      kind: "web",
-      returnOrigin: "https://app.example.com",
-      confirm: true,
-    });
-  });
-
-  it("?client=app&confirm=1이면 app state에 confirm:true를 담는다", async () => {
-    const { createOAuthState } = await import("../tokenStore");
-    const request = new Request("https://proxy.example.com/oauth/start?client=app&confirm=1", {
-      headers: { Authorization: "Bearer valid-token" },
-    });
-    await handleOAuthStart(request, makeEnv());
-    expect(vi.mocked(createOAuthState)).toHaveBeenLastCalledWith(expect.anything(), "user-123", {
-      kind: "app",
-      confirm: true,
-    });
-  });
+  it.each(["/oauth/start", "/oauth/start?client=app", "/oauth/start?confirm=0"])(
+    "확인 단계를 쓰지 않는 요청(%s)은 state를 만들지 않고 426으로 거절한다(F-1)",
+    async (path) => {
+      const { createOAuthState } = await import("../tokenStore");
+      vi.mocked(createOAuthState).mockClear();
+      const response = await handleOAuthStart(
+        new Request(`https://proxy.example.com${path}`, { headers: { Authorization: "Bearer valid-token" } }),
+        makeEnv(),
+      );
+      expect(response.status).toBe(426);
+      expect(await response.json()).toEqual({ error: "UPDATE_REQUIRED" });
+      expect(vi.mocked(createOAuthState)).not.toHaveBeenCalled();
+    },
+  );
 
   it("client=app이어도 프리미엄이 아니면 403", async () => {
     const { verifyFirebaseIdToken } = await import("@tododo/worker-auth");

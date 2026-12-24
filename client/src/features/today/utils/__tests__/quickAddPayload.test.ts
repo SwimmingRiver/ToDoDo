@@ -55,7 +55,22 @@ describe("toQuickAddRequest", () => {
     expect(req.todo.title).toBe("기획안");
     expect(req.todo.dueAt).toBe(at(friday).toISOString());
     expect(req.todo.startAt).toBeNull();
+    // 00:00은 "시각 없음"이다. 기본 알림(30분 전)이 전날 23:30에 울리지 않도록 알림을 끈다.
+    expect(req.todo.reminderOffsetMinutes).toBe("off");
     expect(req.landingDateKey).toBe(toDateKey(friday));
+  });
+
+  it("마감에 시각이 있으면 알림은 사용자 기본값을 따른다(필드를 넣지 않는다)", () => {
+    const req = run("내일 오후 3시까지 기획안", toDateKey(NOW));
+    expect(req.todo.dueAt).toBe(at(addDays(NOW, 1), 15).toISOString());
+    expect(req.todo).not.toHaveProperty("reminderOffsetMinutes");
+  });
+
+  it("반복에 시각이 있는지 알려 준다(없으면 회차마다 00:00 마감이 되므로 화면이 막는다)", () => {
+    const without = run("매일 운동", toDateKey(NOW));
+    const withTime = run("매일 오전 9시 운동", toDateKey(NOW));
+    expect(without.kind === "recurring" && without.hasTime).toBe(false);
+    expect(withTime.kind === "recurring" && withTime.hasTime).toBe(true);
   });
 
   it("매주 월 → 반복, 시작일은 선택한 날짜", () => {
