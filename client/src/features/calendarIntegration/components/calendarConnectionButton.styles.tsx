@@ -2,9 +2,11 @@ import styled from "styled-components";
 import { colors } from "@/styles/colors";
 
 export const Wrapper = styled.div`
-  margin-left: auto;
+  /* 부모 행이 줄바꿈을 허용하므로, 기준 크기를 0으로 둬 뷰 전환 버튼과 같은 줄에 남긴다 */
+  flex: 1 1 0;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 `;
 
@@ -22,6 +24,17 @@ export const ConnectButton = styled.button`
   &:hover {
     background-color: ${colors.brand.tint};
   }
+`;
+
+/** 뷰 전환 행 아래에 한 줄을 통째로 차지한다(좁은 화면에서 버튼 옆에 끼지 않게). */
+export const UnverifiedAppNotice = styled.p`
+  flex: 1 0 100%;
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: right;
+  word-break: keep-all;
+  color: ${colors.text.secondary};
 `;
 
 export const DisconnectButton = styled.button`
