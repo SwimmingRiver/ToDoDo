@@ -50,6 +50,3 @@ export const getPremiumView = (entitlement: Entitlement, nowMs: number): Premium
     canManage: !!entitlement.sources.paddle?.customerId,
   };
 };
-
-/** 로컬 게터로 표시한다 — UTC 문자열을 잘라 쓰면 KST에서 하루 밀린다. */
-export const formatMonthDay = (date: Date): string => `${date.getMonth() + 1}월 ${date.getDate()}일`;

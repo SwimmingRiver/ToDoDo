@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { formatTodayLabel, formatDueTime } from '../formatToday'
+import { formatTodayLabel, formatDueTime, formatMonthDay } from '../formatToday'
 
 describe('formatToday 유틸 함수', () => {
   beforeEach(() => {
@@ -54,6 +54,13 @@ describe('formatToday 유틸 함수', () => {
     it('분까지 두 자리로 표시해야 한다', () => {
       expect(formatDueTime(new Date(2026, 5, 15, 18, 30).toISOString())).toBe('18:30')
       expect(formatDueTime(new Date(2026, 5, 15, 9, 5).toISOString())).toBe('09:05')
+    })
+  })
+
+  describe('formatMonthDay', () => {
+    it('자정 근처 UTC 값도 로컬 날짜로 표시해야 한다', () => {
+      expect(formatMonthDay(new Date(2026, 10, 4, 0, 30))).toBe('11월 4일')
+      expect(formatMonthDay(new Date(2026, 10, 4, 23, 30))).toBe('11월 4일')
     })
   })
 })

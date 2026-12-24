@@ -1,7 +1,7 @@
 import { memo, useId, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronRight } from "lucide-react";
 import type { CompletedCard } from "@tododo/core/dist/todoFilter/index.js";
-import { toDateKeyFromISO } from "@tododo/core/dist/insights/index.js";
+import { formatMonthDay } from "@/shared/utils/formatToday";
 import type { Todo } from "../types";
 import {
   CompletedCardContainer,
@@ -27,9 +27,6 @@ interface CompletedProjectCardProps {
   /** 루트는 안 걸리고 하위만 걸려서 처음부터 펼쳐 둘지 */
   autoExpand?: boolean;
 }
-
-/** UTC ISO → 로컬 달력 기준 "MM-DD" (split("T") 금지 — 로컬 게터로 날짜를 뽑는다) */
-const toMonthDay = (iso: string) => toDateKeyFromISO(iso).slice(5);
 
 /**
  * 완료 탭의 읽기 전용 카드. 수정·삭제·하위 추가·상태 변경 UI가 없고, 눌러도 상세로
@@ -70,7 +67,7 @@ const CompletedProjectCard = memo(
             <CardTitle>{root.title}</CardTitle>
             {subtitle && <CardSubtitle>{subtitle}</CardSubtitle>}
           </CardTitleGroup>
-          <DoneDate>{toMonthDay(card.completedAt)} 완료</DoneDate>
+          <DoneDate>{formatMonthDay(new Date(card.completedAt))} 완료</DoneDate>
           <Chevron aria-hidden="true">
             {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
           </Chevron>
