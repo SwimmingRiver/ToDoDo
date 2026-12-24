@@ -116,10 +116,10 @@ describe("planCalendarSync keepGoogleReminders", () => {
     expect(upserts[0].keepGoogleReminders).toBe(true);
   });
 
-  it("마감이 없으면 ToDoDo가 알림을 보내지 않으므로 true, 완료했으면 false", () => {
+  it("마감이 없으면 알림 설정과 무관하게 false — 설정할 수 없는 알림이 구글에서 울리지 않게", () => {
     const startOnly = { dueAt: null, startAt: "2026-02-10T15:00:00.000Z" };
-    expect(planCalendarSync([todo(startOnly)], new Map()).upserts[0].keepGoogleReminders).toBe(true);
-    expect(planCalendarSync([todo({ ...startOnly, status: "done" })], new Map()).upserts[0].keepGoogleReminders).toBe(false);
+    expect(planCalendarSync([todo(startOnly)], new Map()).upserts[0].keepGoogleReminders).toBe(false);
+    expect(planCalendarSync([todo(startOnly)], new Map(), "off").upserts[0].keepGoogleReminders).toBe(false);
   });
 
   it("완료한 할 일은 알림 설정이 off여도 false — 완료한 일로 어디서도 울리지 않게", () => {

@@ -7,12 +7,15 @@ const syncDateOf = (todo) => todo.dueAt || todo.startAt || null;
 export const isSyncEligible = (todo) => !!syncDateOf(todo) && !todo.archived;
 /**
  * 구글 기본 알림을 남길지. 알림은 ToDoDo가 보내므로, ToDoDo가 이 할 일 알림을 보내지 않을
- * 때(마감이 없거나, 할 일 또는 사용자 기본값이 "off")만 남긴다 — 일정마다 알림이 정확히 하나가 되게.
+ * 때(할 일 또는 사용자 기본값이 "off")만 남긴다 — 일정마다 알림이 정확히 하나가 되게.
  * 완료한 할 일은 ToDoDo도 안 보내지만 완료한 일로 울릴 이유가 없어 구글 알림도 끈다.
+ * 마감이 없는 할 일은 ToDoDo에서 알림을 걸 수도 끌 수도 없으므로 구글 알림도 끈다 — 남기면
+ * 사용자가 설정한 적 없는 알림이 울린다.
  * 알림 권한 거부는 여기서 알 수 없다(연동 안내 문구로 대응).
  */
 export const shouldKeepGoogleReminders = (todo, reminderDefault) => todo.status !== "done" &&
-    (!todo.dueAt || resolveReminderOffset(todo.reminderOffsetMinutes, reminderDefault) === null);
+    !!todo.dueAt &&
+    resolveReminderOffset(todo.reminderOffsetMinutes, reminderDefault) === null;
 /** reminderDefault: 사용자 알림 기본값(userSettings). 없으면 core 기본값으로 판단한다. */
 export const planCalendarSync = (todos, snapshot, reminderDefault) => {
     const eligible = todos.filter(isSyncEligible);
