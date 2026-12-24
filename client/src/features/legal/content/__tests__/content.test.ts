@@ -146,6 +146,7 @@ describe("법적 문서 본문", () => {
       const fifth = LEGAL_EDITIONS.privacy.find((e) => e.effectiveOn === "2027-01-06")!;
       const text = allText(fifth.document);
       expect(text).toContain("기본 캘린더의 일정을 서비스 캘린더 화면에 함께 보여 줍니다");
+      expect(text).toContain("시작일이나 마감일이 있는 할 일의 제목과 날짜로"); // core isSyncEligible과 같은 기준
       expect(text).toContain("일정 내용은 서버에 저장하지 않습니다");
       expect(text).toContain("https://myaccount.google.com/permissions");
       expect(text).toContain("including the Limited Use requirements");
