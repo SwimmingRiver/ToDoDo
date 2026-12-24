@@ -137,6 +137,8 @@ export const useSyncTodosToCalendar = (): void => {
         for (const [index, chunk] of chunks.entries()) {
           // 동기화 도중 연동이 해제돼 snapshotRef가 교체됐다면 남은 묶음은 보내지 않는다.
           if (snapshotRef.current !== snapshot) break;
+          // 도중에 계정이 바뀌었다면 이전 계정의 할 일을 새 계정의 캘린더로 보내지 않는다.
+          if (auth.currentUser?.uid !== uid) break;
 
           // 지워졌거나 더 이상 대상이 아닌 할 일의 upsert는 뺀다(삭제는 스냅샷 기준이라 그대로).
           // 빠진 항목은 다음 실행의 planCalendarSync가 최신 상태로 다시 판단한다.
