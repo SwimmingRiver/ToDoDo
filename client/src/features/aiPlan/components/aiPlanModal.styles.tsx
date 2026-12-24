@@ -27,17 +27,6 @@ export const Field = styled.label`
   color: ${colors.text.secondary};
 `;
 
-export const TextInput = styled.input`
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid ${colors.border.secondary};
-  border-radius: 8px;
-  background: ${colors.background.primary};
-  color: ${colors.text.primary};
-  font-size: 14px;
-  min-width: 0;
-`;
-
 export const Notice = styled.p`
   margin: 0;
   font-size: 12px;
@@ -109,14 +98,6 @@ export const RowLabel = styled.span`
   color: ${colors.text.tertiary};
 `;
 
-export const Select = styled.select`
-  height: 36px;
-  border: 1px solid ${colors.border.secondary};
-  border-radius: 8px;
-  background: ${colors.background.primary};
-  color: ${colors.text.primary};
-`;
-
 export const IconButton = styled.button`
   width: 28px;
   height: 28px;
@@ -150,6 +131,7 @@ export const FooterGroup = styled.div`
 
 export const PrimaryButton = styled.button`
   height: 40px;
+  font-size: 14px;
   padding: 0 16px;
   border: none;
   border-radius: 8px;
@@ -166,6 +148,7 @@ export const PrimaryButton = styled.button`
 
 export const SecondaryButton = styled.button`
   height: 40px;
+  font-size: 14px;
   padding: 0 14px;
   border: 1px solid ${colors.border.secondary};
   border-radius: 8px;

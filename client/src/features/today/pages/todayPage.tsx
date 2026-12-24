@@ -165,6 +165,7 @@ const TodayPage = () => {
       </Fab>
 
       <Modal
+        title="할 일 추가"
         isOpen={isAddOpen}
         setIsOpen={setIsAddOpen}
         disabled={isAddSubmitting}

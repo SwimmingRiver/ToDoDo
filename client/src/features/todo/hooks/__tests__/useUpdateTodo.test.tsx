@@ -200,3 +200,36 @@ describe('useUpdateTodo 훅', () => {
     })
   })
 })
+
+describe('useUpdateTodo 상세 캐시', () => {
+  const setup = () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    })
+    queryClient.setQueryData(['todos'], [makeTodo()])
+    queryClient.setQueryData(['todoDetail', 'todo-1'], makeTodo())
+    const { result } = renderHook(() => useUpdateTodo(), { wrapper: createWrapper(queryClient) })
+    return { queryClient, result }
+  }
+  const detail = (queryClient: QueryClient) => queryClient.getQueryData<Todo>(['todoDetail', 'todo-1'])
+
+  // 상세에서 상태를 바꾼 직후 "저장"을 누르면 상세 캐시의 상태가 함께 저장된다.
+  // 다시 읽어올 때까지 옛 상태가 남아 있으면 방금 바꾼 상태를 되돌려 버린다.
+  it('저장이 끝나기 전에 상세 캐시의 상태도 바뀐다', async () => {
+    const { editTodo } = await import('../../api')
+    vi.mocked(editTodo).mockReturnValueOnce(new Promise(() => {}))
+    const { queryClient, result } = setup()
+    result.current.mutate(makeTodo({ status: 'done' }))
+    await waitFor(() => expect(detail(queryClient)?.status).toBe('done'))
+    expect(detail(queryClient)?.doneAt).not.toBeNull()
+  })
+
+  it('저장에 실패하면 상세 캐시를 되돌린다', async () => {
+    const { editTodo } = await import('../../api')
+    vi.mocked(editTodo).mockRejectedValueOnce(new Error('fail'))
+    const { queryClient, result } = setup()
+    result.current.mutate(makeTodo({ status: 'done' }))
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(detail(queryClient)?.status).toBe('todo')
+  })
+})

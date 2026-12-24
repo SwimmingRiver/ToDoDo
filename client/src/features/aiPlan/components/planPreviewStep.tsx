@@ -8,14 +8,13 @@ import {
   UsageText,
   ParentRow,
   RowLabel,
-  TextInput,
-  Select,
   TextButton,
   Footer,
   FooterGroup,
   PrimaryButton,
   SecondaryButton,
 } from "./aiPlanModal.styles";
+import { Input, Select } from "@/shared/ui/field";
 
 interface PlanPreviewStepProps {
   draft: PlanDraft;
@@ -49,13 +48,13 @@ const PlanPreviewStep = ({
       </Heading>
       <ParentRow>
         <RowLabel>상위</RowLabel>
-        <TextInput
+        <Input $size="sm"
           value={draft.parent.title}
           onChange={(e) => dispatch({ type: "updateParent", patch: { title: e.target.value } })}
           maxLength={100}
           aria-label="상위 할 일 제목"
         />
-        <TextInput
+        <Input $size="sm"
           type="date"
           value={draft.parent.dueDate ?? ""}
           min={today}
@@ -63,6 +62,7 @@ const PlanPreviewStep = ({
           aria-label="상위 할 일 마감일"
         />
         <Select
+            fieldSize="sm"
           value={draft.parent.priority}
           onChange={(e) =>
             dispatch({ type: "updateParent", patch: { priority: e.target.value as DraftFields["priority"] } })

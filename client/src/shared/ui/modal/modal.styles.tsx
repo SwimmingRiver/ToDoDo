@@ -46,7 +46,17 @@ const ModalHeader = styled.div`
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  padding: 10px;
+  /* 좌우 8px은 본문(ModalBody)과 같다 — 제목과 입력 칸의 왼쪽 선을 맞춘다. */
+  padding: 10px 8px;
+`;
+
+const ModalTitle = styled.h2`
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: ${colors.text.primary};
 `;
 
 const ModalBody = styled.div`
@@ -109,6 +119,7 @@ export {
   ModalBackground,
   ModalContainer,
   ModalHeader,
+  ModalTitle,
   ModalBody,
   ModalFooter,
   ModalCloseButton,

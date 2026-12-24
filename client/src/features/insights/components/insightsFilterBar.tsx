@@ -26,6 +26,7 @@ const InsightsFilterBar = ({ filter, projects, onChange }: InsightsFilterBarProp
       ))}
     </TabList>
     <ProjectSelect
+      fieldSize="sm"
       aria-label="프로젝트"
       value={filter.projectId ?? ALL_PROJECTS_VALUE}
       onChange={(event) =>

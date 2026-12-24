@@ -229,6 +229,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
   return (
     <TodoListContainer>
       <Modal
+        title="할 일 추가"
         isOpen={isOpen}
         setIsOpen={setIsOpen}
         disabled={isAddSubmitting}
@@ -241,6 +242,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         }
       />
       <Modal
+        title="할 일 수정"
         isOpen={isEditOpen}
         setIsOpen={setIsEditOpen}
         disabled={isEditSubmitting}
@@ -284,6 +286,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         onCancel={() => setDeleteTargetId(null)}
       />
       <Modal
+        title="하위 할 일 추가"
         isOpen={isAddChildOpen}
         setIsOpen={setIsAddChildOpen}
         disabled={isAddChildSubmitting}
