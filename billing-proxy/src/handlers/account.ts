@@ -2,7 +2,7 @@ import { commitEntitlement } from "../commit";
 import { applyTrial, isPremiumAt } from "../entitlement";
 import type { BillingDeps } from "../router";
 import type { VerifiedToken } from "@tododo/worker-auth";
-import { attachTrialIdentities, trialKeysFor, type TrialIdentityKey } from "../trialHistory";
+import { TRIAL_HISTORY_START, attachTrialIdentities, trialKeysFor, type TrialIdentityKey } from "../trialHistory";
 
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -65,8 +65,14 @@ export const handleTrial = async (
   // 기록 조회는 기존 판정으로 체험이 가능한 계정에만 한다 — 이미 체험했거나 구독 중이면 원래 거절 사유를
   // 그대로 돌려주고, 대부분의 요청에서 Firestore 조회를 아낀다.
   const { doc } = await deps.store.get(uid);
+  const eligible = !("skip" in applyTrial(doc, now));
+  // 로그인 계정(Google·Apple)이 없는 토큰은 기록을 조회할 키가 없어 재지급 방지를 지나친다. 정상 로그인에는
+  // 항상 하나가 있으므로 거절한다. 키 계산·조회 장애(아래)와 달리 장애가 아니라 토큰 내용으로 판단한다.
+  if (eligible && deps.trialHistory && now >= TRIAL_HISTORY_START && Object.keys(identities).length === 0) {
+    return json({ error: "LOGIN_PROVIDER_REQUIRED" }, 409);
+  }
   const keys = await currentTrialKeys(uid, deps, identities);
-  if (!("skip" in applyTrial(doc, now)) && (await usedTrialBeforeDeletion(uid, deps, keys, now))) {
+  if (eligible && (await usedTrialBeforeDeletion(uid, deps, keys, now))) {
     return json({ error: "TRIAL_ALREADY_USED" }, 409);
   }
   const outcome = await commitEntitlement(deps, uid, (existing) =>

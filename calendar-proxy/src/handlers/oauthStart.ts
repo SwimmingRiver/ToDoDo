@@ -47,6 +47,15 @@ export const handleOAuthStart = async (request: Request, env: Env): Promise<Resp
   // 원인이었다). CORS 허용 목록과 동일한 기준으로 검증해 임의 오리진으로의
   // 오픈 리다이렉트는 막는다.
   const url = new URL(request.url);
+  // confirm=1: 콜백 뒤 /oauth/confirm으로 본인 확인을 하는 클라이언트. 확인 없이 바로 저장하던 옛 흐름은
+  // 동의 링크를 다른 사람에게 승인시켜 그 사람의 캘린더를 가져올 수 있어(F-1) 받지 않는다. 앱 1.0.0은
+  // 이 값을 보내지 않으므로 새 연동이 실패하고, 1.1.0으로 올리거나 웹에서 연동해야 한다.
+  if (url.searchParams.get("confirm") !== "1") {
+    return new Response(JSON.stringify({ error: "UPDATE_REQUIRED" }), {
+      status: 426,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
   // 앱은 Origin 헤더가 없고 돌아갈 곳이 고정 딥링크라 client=app으로 구분한다.
   let target: OAuthStateTarget;
   if (url.searchParams.get("client") === "app") {
@@ -58,8 +67,6 @@ export const handleOAuthStart = async (request: Request, env: Env): Promise<Resp
       returnOrigin: isAllowedOrigin(requestOrigin, env) ? requestOrigin : env.CLIENT_APP_URL,
     };
   }
-  // confirm=1: 콜백 뒤 /oauth/confirm으로 본인 확인을 하는 클라이언트. 없으면 옛 즉시 저장 흐름.
-  if (url.searchParams.get("confirm") === "1") target.confirm = true;
 
   const state = await createOAuthState(env.CALENDAR_TOKENS, uid, target);
   const redirectUri = `${url.origin}/oauth/callback`;

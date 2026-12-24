@@ -179,9 +179,15 @@ export const editTodo = async (todo: Todo, allTodos: Todo[]) => {
   ];
 
   // 상위 done → 하위 전부 done. 이미 완료된 하위는 건드리지 않는다(완료 시각 보존).
-  if (data.status === "done") {
-    allTodos
-      .filter((t) => t.parentId === id && t.status !== "done")
+  // 하위는 allTodos(캐시)가 아니라 서버에서 읽는다 — useUpdateTodo의 onMutate가 이 함수보다 먼저
+  // 캐시의 하위를 done으로 바꿔 두므로, 캐시에서 미완료를 찾으면 항상 0건이라 저장되지 않는다.
+  // 하위 할 일은 다시 하위를 갖지 않으므로 조회하지 않는다.
+  if (data.status === "done" && !todo.parentId) {
+    const children = await getDocs(
+      query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", id)),
+    );
+    children.docs
+      .filter((child) => child.data().status !== "done")
       .forEach((child) => {
         writes.push({
           id: child.id,
