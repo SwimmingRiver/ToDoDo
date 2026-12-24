@@ -42,7 +42,7 @@ const toGoogleEventBody = (todo: SyncTodoItem) => {
     // 알림은 ToDoDo(reminder-proxy·웹 알림)가 보낸다. 비워 두면 구글이 사용자 캘린더의
     // 종일 일정 기본 알림을 붙여 같은 할 일 알림이 두 번 온다. ToDoDo가 알림을 안 보내는
     // 할 일(사용자가 끔)만 구글 기본 알림을 남겨 일정마다 알림이 정확히 하나가 되게 한다.
-    // 이 이벤트에만 적용되고 캘린더 기본 설정은 건드리지 않는다(calendar.events 스코프로는
+    // 이 이벤트에만 적용되고 캘린더 기본 설정은 건드리지 않는다(calendar.events.owned 스코프로는
     // 바꿀 수도 없다). 모든 upsert에 실으므로 기존 이벤트도 다음 수정 때 반영된다.
     reminders: todo.keepGoogleReminders
       ? { useDefault: true }
