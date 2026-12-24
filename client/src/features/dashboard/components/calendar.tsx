@@ -487,6 +487,9 @@ const Calendar = () => {
             events={events as EventInput[]}
             height="100%"
             displayEventTime={false}
+            /* 기본(auto)이면 시각이 있는 하루짜리 일정(구글)만 배경 없는 "점+글자"로 그려져,
+               모바일 6px 바에서 글자가 잘려 보이고 흰 아이콘도 묻힌다. 모두 바로 통일한다. */
+            eventDisplay="block"
             dateClick={handleDateClick}
             datesSet={handleDatesSet}
             eventClick={handleEventClick}
