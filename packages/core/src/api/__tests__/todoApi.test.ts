@@ -440,3 +440,85 @@ describe("deleteTodo 하위 삭제 시 상위 재계산", () => {
     ).rejects.toMatchObject({ code: "unavailable" });
   });
 });
+
+describe("createTodo 하위 추가 시 상위 재계산", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** parent-1에 하위를 하나 추가한다. siblings는 이미 저장된 parent-1의 하위 목록이다. */
+  const createChild = async (siblings: Todo[], parent: Todo | { error: string }) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-10T12:00:00.000Z"));
+    const { addDoc, getDoc, getDocs, writeBatch, doc } = await import("firebase/firestore");
+    const { createTodo } = await import("../todoApi");
+
+    vi.mocked(addDoc).mockReset();
+    vi.mocked(doc).mockImplementation(((...args: unknown[]) => ({ id: args[2] ?? "new-id" })) as never);
+    vi.mocked(getDoc).mockReset();
+    if ("error" in parent) {
+      vi.mocked(getDoc).mockRejectedValueOnce(Object.assign(new Error(), { code: parent.error }));
+    } else {
+      vi.mocked(getDoc).mockResolvedValueOnce({ exists: () => true, data: () => parent } as never);
+    }
+    vi.mocked(getDocs).mockReset();
+    vi.mocked(getDocs).mockResolvedValueOnce({
+      docs: siblings.map((t) => ({ id: t.id, ref: { id: t.id }, data: () => t })),
+    } as never);
+    const batch = { set: vi.fn(), update: vi.fn(), commit: vi.fn().mockResolvedValue(undefined) };
+    vi.mocked(writeBatch).mockReturnValue(batch as never);
+
+    const id = await createTodo(fakeDb, "u1", {
+      title: "새 하위",
+      priority: "medium",
+      startAt: null,
+      dueAt: null,
+      parentId: "parent-1",
+      order: siblings.length,
+    });
+    return { id, batch, addDoc: vi.mocked(addDoc) };
+  };
+
+  const child = (id: string, status: Todo["status"]) =>
+    makeTodo({ id, parentId: "parent-1", status });
+
+  it("완료된 상위에 추가하면 상위를 진행 중으로 되돌리고 완료 시각을 지운다", async () => {
+    const { id, batch, addDoc } = await createChild(
+      [child("child-1", "done")],
+      makeTodo({ id: "parent-1", status: "done", doneAt: "2026-03-01T00:00:00.000Z" }),
+    );
+
+    expect(id).toBe("new-id");
+    // 하위 저장과 상위 갱신이 한 batch여야 한쪽만 저장되는 일이 없다.
+    expect(addDoc).not.toHaveBeenCalled();
+    expect(batch.set).toHaveBeenCalledWith(
+      { id: "new-id" },
+      expect.objectContaining({ title: "새 하위", parentId: "parent-1", status: "todo", doneAt: null }),
+    );
+    expect(batch.update).toHaveBeenCalledWith(
+      { id: "parent-1" },
+      { status: "doing", doneAt: null, updatedAt: "2026-03-10T12:00:00.000Z" },
+    );
+    expect(batch.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("하위가 없던 완료 상위에 첫 하위를 추가하면 상위를 할 일로 되돌린다", async () => {
+    const { batch } = await createChild(
+      [],
+      makeTodo({ id: "parent-1", status: "done", doneAt: "2026-03-01T00:00:00.000Z" }),
+    );
+
+    expect(batch.update).toHaveBeenCalledWith(
+      { id: "parent-1" },
+      expect.objectContaining({ status: "todo", doneAt: null }),
+    );
+  });
+
+  it("상위 문서가 이미 없으면 하위만 저장한다", async () => {
+    const { batch } = await createChild([], { error: "permission-denied" });
+
+    expect(batch.set).toHaveBeenCalledTimes(1);
+    expect(batch.update).not.toHaveBeenCalled();
+    expect(batch.commit).toHaveBeenCalledTimes(1);
+  });
+});

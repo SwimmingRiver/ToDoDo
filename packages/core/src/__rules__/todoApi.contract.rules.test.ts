@@ -75,6 +75,22 @@ describe("쓰기", () => {
     expect(todos.find((t) => t.id === id)?.userId).toBe("alice");
   });
 
+  it("createTodo로 완료된 상위에 하위를 추가하면 상위가 진행 중으로 돌아간다", async () => {
+    await seed(env, "todos/p", todoDoc({ status: "done", doneAt: "2026-01-02T00:00:00.000Z" }));
+    await seed(env, "todos/c1", todoDoc({ parentId: "p", status: "done" }));
+    const id = await createTodo(db, "alice", {
+      title: "새 하위",
+      priority: "medium",
+      startAt: null,
+      dueAt: null,
+      parentId: "p",
+      order: 1,
+    });
+    const todos = await fetchAllUserTodos(db, "alice");
+    expect(todos.find((t) => t.id === id)?.parentId).toBe("p");
+    expect(todos.find((t) => t.id === "p")).toMatchObject({ status: "doing", doneAt: null });
+  });
+
   it("updateTodo로 하위를 완료하면 상위 재계산까지 한 batch로 성공한다", async () => {
     await seed(env, "todos/p", todoDoc());
     await seed(env, "todos/c1", todoDoc({ parentId: "p" }));
