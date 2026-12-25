@@ -6,6 +6,7 @@ vi.mock("firebase/firestore", () => ({
   collection: vi.fn(() => ({})),
   addDoc: vi.fn(),
   getDocs: vi.fn(),
+  getDocsFromServer: vi.fn(),
   getDoc: vi.fn(async () => ({ exists: () => true, data: () => ({ userId: "u1", parentId: null }) })),
   doc: vi.fn(() => ({})),
   updateDoc: vi.fn(),
@@ -35,15 +36,15 @@ const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
 
 describe("todoApi", () => {
   it("getTodos는 order 순으로 정렬해서 반환한다", async () => {
-    const { getDocs } = await import("firebase/firestore");
+    const { getDocsFromServer } = await import("firebase/firestore");
     const { getTodos } = await import("../todoApi");
 
-    vi.mocked(getDocs).mockResolvedValueOnce({
+    vi.mocked(getDocsFromServer).mockResolvedValueOnce({
       docs: [
         { id: "todo-2", data: () => ({ userId: "u1", title: "b", order: 1 }) },
         { id: "todo-1", data: () => ({ userId: "u1", title: "a", order: 0 }) },
       ],
-    } as unknown as Awaited<ReturnType<typeof getDocs>>);
+    } as unknown as Awaited<ReturnType<typeof getDocsFromServer>>);
 
     const result = await getTodos(fakeDb, "u1");
 
@@ -51,13 +52,13 @@ describe("todoApi", () => {
   });
 
   it("getArchivedTodos는 내 할 일 중 archived == true만 조회한다", async () => {
-    const { getDocs, where } = await import("firebase/firestore");
+    const { getDocsFromServer, where } = await import("firebase/firestore");
     const { getArchivedTodos } = await import("../todoApi");
     vi.mocked(where).mockClear();
 
-    vi.mocked(getDocs).mockResolvedValueOnce({
+    vi.mocked(getDocsFromServer).mockResolvedValueOnce({
       docs: [{ id: "todo-1", data: () => ({ userId: "u1", title: "a", archived: true }) }],
-    } as unknown as Awaited<ReturnType<typeof getDocs>>);
+    } as unknown as Awaited<ReturnType<typeof getDocsFromServer>>);
 
     const result = await getArchivedTodos(fakeDb, "u1");
 
@@ -65,6 +66,18 @@ describe("todoApi", () => {
     expect(where).toHaveBeenCalledTimes(2);
     expect(where).toHaveBeenCalledWith("userId", "==", "u1");
     expect(where).toHaveBeenCalledWith("archived", "==", true);
+  });
+
+  it("getTodos·getArchivedTodos는 서버에서만 읽어, 오프라인 실패를 빈 목록으로 숨기지 않는다", async () => {
+    const { getDocs, getDocsFromServer } = await import("firebase/firestore");
+    const { getTodos, getArchivedTodos } = await import("../todoApi");
+    vi.mocked(getDocs).mockClear();
+    vi.mocked(getDocsFromServer).mockRejectedValueOnce(new Error("unavailable"));
+    vi.mocked(getDocsFromServer).mockRejectedValueOnce(new Error("unavailable"));
+
+    await expect(getTodos(fakeDb, "u1")).rejects.toThrow("unavailable");
+    await expect(getArchivedTodos(fakeDb, "u1")).rejects.toThrow("unavailable");
+    expect(getDocs).not.toHaveBeenCalled();
   });
 
   it("fetchAllUserTodos는 archived 조건 없이 userId로만 조회한다", async () => {
