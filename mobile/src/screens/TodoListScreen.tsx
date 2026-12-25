@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -54,10 +54,6 @@ const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
 ];
 
 const EMPTY_IDS: ReadonlySet<string> = new Set();
-
-// 상태 변경 실패 안내. 오류 원문(Firestore 영문 메시지 등)은 보여 주지 않는다.
-const STATUS_ERROR_TITLE = "상태를 바꾸지 못했어요";
-const STATUS_ERROR_MESSAGE = "잠시 후 다시 시도해주세요";
 
 /** "YYYY-MM" → "YYYY년 M월" */
 const formatMonth = (monthKey: string) => {
@@ -160,14 +156,11 @@ export const TodoListScreen = () => {
 
   const handleSelectStatus = (status: Status) => {
     if (!statusSheetTodo) return;
-    updateTodoMutate(
-      {
-        id: statusSheetTodo.id,
-        fields: { status, doneAt: status === "done" ? new Date().toISOString() : null },
-      },
-      // 보고(reportError)는 useUpdateTodo가 한다. 여기서는 사용자에게만 알린다.
-      { onError: () => Alert.alert(STATUS_ERROR_TITLE, STATUS_ERROR_MESSAGE) },
-    );
+    // 실패 시 되돌리기·안내·보고는 useUpdateTodo가 한다.
+    updateTodoMutate({
+      id: statusSheetTodo.id,
+      fields: { status, doneAt: status === "done" ? new Date().toISOString() : null },
+    });
   };
 
   // 펼침 = 사용자가 직접 펼침 || (검색으로 자동 펼침 && 사용자가 접지 않음). 검색을 지우면

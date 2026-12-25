@@ -254,13 +254,10 @@ describe("TodoListScreen", () => {
     fireEvent.press(screen.getByTestId("status-dot-root-1"));
     fireEvent.press(await screen.findByText("진행 중"));
 
-    expect(mockUpdateTodoMutate).toHaveBeenCalledWith(
-      {
-        id: "root-1",
-        fields: { status: "doing", doneAt: null },
-      },
-      { onError: expect.any(Function) },
-    );
+    expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
+      id: "root-1",
+      fields: { status: "doing", doneAt: null },
+    });
   });
 
   it("바텀시트에서 '완료'를 선택하면 doneAt이 현재 시간으로 설정된다", async () => {
@@ -278,13 +275,10 @@ describe("TodoListScreen", () => {
     const sheet = await screen.findByTestId("bottom-sheet-options");
     fireEvent.press(within(sheet).getByText("완료"));
 
-    expect(mockUpdateTodoMutate).toHaveBeenCalledWith(
-      {
-        id: "root-1",
-        fields: { status: "done", doneAt: expect.any(String) },
-      },
-      { onError: expect.any(Function) },
-    );
+    expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
+      id: "root-1",
+      fields: { status: "done", doneAt: expect.any(String) },
+    });
   });
 
   it("자식 할 일의 상태 점을 눌러도 같은 바텀시트가 해당 자식 기준으로 열린다", async () => {
@@ -301,36 +295,10 @@ describe("TodoListScreen", () => {
     fireEvent.press(await screen.findByTestId("status-dot-child-1"));
     fireEvent.press(await screen.findByText("진행 중"));
 
-    expect(mockUpdateTodoMutate).toHaveBeenCalledWith(
-      {
-        id: "child-1",
-        fields: { status: "doing", doneAt: null },
-      },
-      { onError: expect.any(Function) },
-    );
-  });
-
-  it("상태 변경이 실패하면 알림으로 알려 준다(조용히 끝나지 않음)", async () => {
-    const { Alert } = await import("react-native");
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    mockUpdateTodoMutate.mockImplementation((...args: unknown[]) => {
-      const options = args[1] as { onError: (e: Error) => void };
-      options.onError(new Error("permission-denied"));
+    expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
+      id: "child-1",
+      fields: { status: "doing", doneAt: null },
     });
-    mockUseTodos.mockReturnValue({
-      isLoading: false,
-      isError: false,
-      data: [rootTodo()],
-    });
-
-    const { TodoListScreen } = await import("../TodoListScreen");
-    await render(<TodoListScreen />);
-
-    await fireEvent.press(screen.getByTestId("status-dot-root-1"));
-    await fireEvent.press(await screen.findByText("진행 중"));
-
-    expect(alertSpy).toHaveBeenCalledWith("상태를 바꾸지 못했어요", "잠시 후 다시 시도해주세요");
-    alertSpy.mockRestore();
   });
 
   it("하위 할 일이 없는 할 일은 자기 상태를 부제와 상태 점 라벨에 보여 준다", async () => {

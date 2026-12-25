@@ -19,12 +19,20 @@ export declare const calcParentStatus: (siblings: Todo[]) => {
     status: Todo["status"];
     doneAt: string | null;
 };
+export interface TodoWrite {
+    id: string;
+    updates: TodoUpdateFields;
+}
 /**
+ * 할 일 하나를 고칠 때 함께 바뀌는 문서(하위 전부 완료, 상위 상태 재계산)까지 계산한다.
+ * 저장(updateTodo)과 앱의 즉시 화면 반영이 같은 결과를 쓰도록 순수 함수로 둔다 — 따로
+ * 계산하면 화면에 먼저 보인 상태와 저장된 상태가 어긋난다.
+ *
  * 웹(client/src/features/todo/api/todoApi.ts의 editTodo)과 동일한 부모-자식
- * 캐스케이드를 모바일에도 적용한다. 이게 없으면 모바일에서 부모만 done으로
- * 바꿔도 자식은 그대로 남아, 30일 아카이빙 스윕이 미완료 자식을 놓치는
- * 문제가 생긴다.
+ * 캐스케이드다. 이게 없으면 모바일에서 부모만 done으로 바꿔도 자식은 그대로 남아,
+ * 30일 아카이빙 스윕이 미완료 자식을 놓치는 문제가 생긴다.
  */
+export declare const planTodoUpdate: (id: string, fields: TodoUpdateFields, allTodos: Todo[], now: string) => TodoWrite[];
 export declare const updateTodo: (db: Firestore, id: string, fields: TodoUpdateFields, allTodos: Todo[]) => Promise<void>;
 export declare const deleteTodo: (db: Firestore, userId: string, id: string) => Promise<void>;
 export {};
