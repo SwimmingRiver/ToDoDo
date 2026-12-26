@@ -11,7 +11,10 @@ export const buildAuthUrl = (state: string, redirectUri: string, clientId: strin
     response_type: "code",
     access_type: "offline",
     prompt: "consent",
-    scope: "https://www.googleapis.com/auth/calendar.events",
+    // 기본 캘린더(primary)만 읽고 쓰므로 "내가 소유한 캘린더"로 좁힌다. 공유받은 캘린더까지 여는
+    // calendar.events는 필요 이상이다. Google OAuth 검증을 받은 뒤 scope를 바꾸면 재검증 대상이 될 수 있다.
+    // 예전에 calendar.events로 연결한 사용자의 토큰은 그대로 동작한다.
+    scope: "https://www.googleapis.com/auth/calendar.events.owned",
     state,
   });
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;

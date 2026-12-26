@@ -42,6 +42,10 @@ const Subtitle = styled.p`
   word-break: keep-all;
 `;
 
+const Sentence = styled.span`
+  display: inline-block;
+`;
+
 const AppStoreLink = styled.a`
   display: inline-flex;
   align-items: center;
@@ -82,4 +86,4 @@ const Screen = styled.img`
   }
 `;
 
-export { Section, TextGroup, Title, Subtitle, AppStoreLink, Screens, Screen };
+export { Section, TextGroup, Title, Subtitle, Sentence, AppStoreLink, Screens, Screen };

@@ -10,8 +10,10 @@ import {
 } from "../hooks";
 import { auth } from "@/shared/lib/firebase";
 import { loadSnapshot, findOrphanGoogleEventIds } from "../hooks/syncSnapshot";
-import { Wrapper, ConnectButton, DisconnectButton, RevokedNotice } from "./calendarConnectionButton.styles";
+import { Wrapper, ConnectButton, DisconnectButton, RevokedNotice, UnverifiedAppNotice } from "./calendarConnectionButton.styles";
 import { PREMIUM_TRIAL_HINT } from "@/features/billing/config";
+
+const UNVERIFIED_NOTICE_ID = "calendar-unverified-app-notice";
 
 const CalendarConnectionButton = () => {
   const { isPremium, isLoading: isEntitlementLoading } = useIsPremium();
@@ -68,11 +70,22 @@ const CalendarConnectionButton = () => {
   };
 
   const unlockedContent = !integration?.connected ? (
-    <Wrapper>
-      <ConnectButton onClick={handleConnect} disabled={isPending}>
-        구글 캘린더 연동
-      </ConnectButton>
-    </Wrapper>
+    <>
+      <Wrapper>
+        <ConnectButton
+          onClick={handleConnect}
+          disabled={isPending}
+          aria-describedby={UNVERIFIED_NOTICE_ID}
+        >
+          구글 캘린더 연동
+        </ConnectButton>
+      </Wrapper>
+      {/* 임시 안내: Google OAuth 검증을 통과하면 경고 화면이 사라지므로 이 문구도 지운다. */}
+      <UnverifiedAppNotice id={UNVERIFIED_NOTICE_ID}>
+        구글 검증을 준비하고 있어서 &quot;확인되지 않은 앱&quot; 화면이 나올 수 있어요. ToDoDo는 기본
+        캘린더의 일정을 보여주고, 할 일을 추가하고 관리하는 데만 권한을 써요.
+      </UnverifiedAppNotice>
+    </>
   ) : (
     <Wrapper>
       {integration.status === "revoked" && (

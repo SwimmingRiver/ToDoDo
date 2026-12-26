@@ -20,8 +20,10 @@ describe("PREMIUM_BENEFITS", () => {
   it("AI 플랜은 하루 사용 한도를, 캘린더 연동은 한 방향이라는 점을 적는다", () => {
     const [ai, calendar] = PREMIUM_BENEFITS;
     expect(ai.description).toContain(`하루 ${AI_PLAN_DAILY_LIMIT}회`);
-    expect(calendar.description).toContain("구글 캘린더로 보내요");
-    expect(calendar.description).toContain("구글에서 고친 내용은 돌아오지 않아요");
+    expect(calendar.description).toContain("할 일을 구글 캘린더로 보내고");
+    // Google OAuth 검증: 홈페이지에 일정을 읽어 보여 준다는 목적이 있어야 한다
+    expect(calendar.description).toContain("구글 일정도 ToDoDo 캘린더에서 함께 봐요");
+    expect(calendar.description).toContain("구글에서 고친 할 일은 ToDoDo에 반영되지 않아요");
   });
 });
 

@@ -4,6 +4,7 @@ import { REFUND_2026_11_04 } from "./editions/2026-11-04/refund";
 import { TERMS_2026_11_04 } from "./editions/2026-11-04/terms";
 import { PRIVACY_2026_11_27 } from "./editions/2026-11-27/privacy";
 import { TERMS_2026_11_27 } from "./editions/2026-11-27/terms";
+import { PRIVACY_2026_12_28 } from "./editions/2026-12-28/privacy";
 import { PRIVACY } from "./privacy";
 import { REFUND } from "./refund";
 import { TERMS } from "./terms";
@@ -28,7 +29,8 @@ export const LEGAL_EDITIONS: Record<LegalSlug, LegalEdition[]> = {
   privacy: [
     { effectiveOn: "2026-11-04", document: PRIVACY_2026_11_04 },
     { effectiveOn: "2026-11-27", document: PRIVACY_2026_11_27 },
-    { effectiveOn: "2026-12-28", document: PRIVACY },
+    { effectiveOn: "2026-12-28", document: PRIVACY_2026_12_28 },
+    { effectiveOn: "2027-01-06", document: PRIVACY },
   ],
   refund: [
     { effectiveOn: "2026-11-04", document: REFUND_2026_11_04 },
