@@ -248,4 +248,14 @@ describe("useTodayTodos", () => {
       expect(result.current.missedTodos.map((t) => t.id)).toEqual(["a"]);
     });
   });
+
+  it("재조회만 실패했으면(받아 둔 목록이 있으면) 에러로 보지 않는다", async () => {
+    const { useTodayTodos } = await import("../useTodayTodos");
+    mockUseTodos.mockReturnValue({ data: [], isLoading: false, isError: true });
+    const kept = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
+    expect(kept.result.current.isError).toBe(false);
+    mockUseTodos.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    const failed = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
+    expect(failed.result.current.isError).toBe(true);
+  });
 });

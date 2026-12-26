@@ -1,10 +1,15 @@
-import { collection, addDoc, getDoc, getDocs, doc, query, where, writeBatch, } from "firebase/firestore";
+import { collection, addDoc, getDoc, getDocs, getDocsFromServer, doc, query, where, writeBatch, } from "firebase/firestore";
 import { mapDocToTodo } from "./todoDocs";
 import { resolveDoneAt } from "../utils/doneAt";
 const normalizeOrder = (order) => typeof order === "number" && !Number.isNaN(order) ? order : Infinity;
+/**
+ * 목록 조회는 getDocs가 아니라 getDocsFromServer를 쓴다. getDocs는 네트워크가 끊기면 오류 대신
+ * 로컬 캐시(앱은 메모리 캐시라 보통 비어 있다)를 성공으로 돌려줘, "할 일이 없어요"로 보인다.
+ * 실패를 그대로 던져야 화면이 오류와 다시 시도를 보여줄 수 있다.
+ */
 export const getTodos = async (db, userId) => {
     const q = query(collection(db, "todos"), where("userId", "==", userId), where("archived", "==", false));
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocsFromServer(q);
     return snapshot.docs
         .map((d) => mapDocToTodo(d.id, d.data()))
         .sort((a, b) => normalizeOrder(a.order) - normalizeOrder(b.order));
@@ -16,7 +21,7 @@ export const getTodos = async (db, userId) => {
  */
 export const getArchivedTodos = async (db, userId) => {
     const q = query(collection(db, "todos"), where("userId", "==", userId), where("archived", "==", true));
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocsFromServer(q);
     return snapshot.docs.map((d) => mapDocToTodo(d.id, d.data()));
 };
 /** 사용자의 Todo 전체를 한 번 읽는다. archived 문서도 포함한다 — 반복 시리즈의 마지막
