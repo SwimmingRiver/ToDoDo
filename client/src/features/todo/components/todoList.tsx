@@ -24,8 +24,6 @@ import {
   AddButtonRow,
   AiPlanButton,
   ListWrapper,
-  ProjectListToolbar,
-  ProjectCountText,
 } from "./todoList.styles";
 import { Plus, ClipboardList, Goal } from "lucide-react";
 import { EmptyState } from "@/shared";
@@ -344,11 +342,6 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
           />
         ) : (
           <>
-            <ProjectListToolbar>
-              <ProjectCountText>
-                할 일 {projectCards.length}개
-              </ProjectCountText>
-            </ProjectListToolbar>
             <TodoChecklist
               sections={listSections}
               isProjectExpanded={isProjectExpanded}
