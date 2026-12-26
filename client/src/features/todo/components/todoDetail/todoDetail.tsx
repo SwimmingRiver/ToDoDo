@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 import {
   useTodoDetail,
   useUpdateTodo,
@@ -21,6 +21,17 @@ import {
   toDescriptionSegments,
   DESCRIPTION_MAX_LENGTH,
 } from "@/shared";
+import { Input, Select } from "@/shared/ui/field";
+import { useReminderPrompt } from "@/features/reminders";
+import type { ReminderSetting } from "@tododo/core/dist/reminders/index.js";
+import type { Status } from "@/styles/statusColors";
+import StatusButtons from "./statusButtons";
+import ReminderFields from "../reminder/reminderFields";
+import {
+  resolveReminderFormFields,
+  toReminderFormFields,
+  type ReminderFormFields,
+} from "../reminder/reminderFormFields";
 import DescriptionLinkAction from "./descriptionLinkAction";
 import useModal from "@/shared/hooks/useModal";
 import Modal from "@/shared/ui/modal/modal";
@@ -51,17 +62,13 @@ import {
   InfoItem,
   InfoLabel,
   InfoValue,
-  StatusBadge,
-  PriorityBadge,
   FormGroup,
   Label,
   LabelRow,
-  Input,
   TextArea,
   DescriptionField,
   DescriptionOverlay,
   OverlayLink,
-  Select,
   Button,
   ErrorText,
   SubtaskSectionHeader,
@@ -73,10 +80,10 @@ import {
   EmptyChildAddButton,
 } from "./todoDetail.styles";
 
-interface TodoFormData {
+// 상태는 버튼을 누르면 바로 저장되므로 폼 값에 두지 않는다.
+interface TodoFormData extends ReminderFormFields {
   title: string;
   description?: string;
-  status: "todo" | "doing" | "done";
   priority: "low" | "medium" | "high";
   startAt?: string;
   dueAt?: string;
@@ -104,29 +111,32 @@ const TodoDetailView = ({ id }: { id: string }) => {
   const { data: allTodos } = useGetTodos();
   const toast = useToast();
 
+  const { offerReminders } = useReminderPrompt();
+
+  const form = useForm<TodoFormData>({
+    values: todo
+      ? {
+          title: todo.title,
+          description: todo.description || "",
+          priority: todo.priority,
+          startAt: todo.startAt ? toDatetimeLocalValue(todo.startAt) : "",
+          dueAt: todo.dueAt ? toDatetimeLocalValue(todo.dueAt) : "",
+          ...toReminderFormFields(todo.reminderOffsetMinutes),
+        }
+      : undefined,
+    // values prop은 넘긴 객체가 달라지면 폼 전체를 서버 값으로 되돌린다. 그런데 그
+    // 리셋을 유발하는 기능이 이 패널 안에 있다 — 상태 버튼을 누르거나 하위 할 일을
+    // 추가하면 ["todoDetail"]이 갱신되고, 그때 다른 기기에서 바뀐 값까지 따라 들어오면
+    // values가 달라진다. 그대로 두면 그 순간 입력 중이던 설명이 사라진다.
+    // 사용자가 건드린 필드만 지키고 나머지는 정상적으로 서버 값을 따라간다.
+    resetOptions: { keepDirtyValues: true },
+  });
   const {
     register,
     handleSubmit,
     watch,
     formState: { errors },
-  } = useForm<TodoFormData>({
-    values: todo
-      ? {
-          title: todo.title,
-          description: todo.description || "",
-          status: todo.status,
-          priority: todo.priority,
-          startAt: todo.startAt ? toDatetimeLocalValue(todo.startAt) : "",
-          dueAt: todo.dueAt ? toDatetimeLocalValue(todo.dueAt) : "",
-        }
-      : undefined,
-    // values prop은 넘긴 객체가 달라지면 폼 전체를 서버 값으로 되돌린다. 그런데 그
-    // 리셋을 유발하는 기능이 이 패널 안에 있다 — 하위 할 일을 추가하면 부모의
-    // status/doneAt이 재계산되고 ["todoDetail"]이 무효화되므로, refetch된 status가
-    // values를 바꾼다. 그대로 두면 그 순간 입력 중이던 설명이 사라진다.
-    // 사용자가 건드린 필드만 지키고 나머지는 정상적으로 서버 값을 따라간다.
-    resetOptions: { keepDirtyValues: true },
-  });
+  } = form;
 
   const startAtWatch = watch("startAt");
   const descriptionWatch = watch("description");
@@ -244,6 +254,11 @@ const TodoDetailView = ({ id }: { id: string }) => {
     }
   };
 
+  // 마감이 있는 할 일을 저장하면 알림 켜기를 제안한다(조건 판단은 Provider가 한다).
+  const offerIfDue = (saved: Todo) => {
+    if (saved.recurrence ? saved.startAt : saved.dueAt) offerReminders();
+  };
+
   const closeSeriesConfirm = () => {
     setIsSeriesConfirmOpen(false);
     setPendingSeriesUpdate(null);
@@ -288,6 +303,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
     editRecurringSeries.mutate(pendingSeriesUpdate, {
       onSuccess: () => {
         toast.success("저장 완료", "반복 일정이 저장됐어요");
+        offerIfDue(pendingSeriesUpdate);
         closeSeriesConfirm();
         handleClose();
       },
@@ -296,6 +312,18 @@ const TodoDetailView = ({ id }: { id: string }) => {
         closeSeriesConfirm();
       },
     });
+  };
+
+  const handleStatusChange = (status: Status) => {
+    if (!todo) return;
+    // 폼에 입력 중인 값은 넣지 않는다 — 제목·날짜 등은 "저장"을 눌러야 저장된다.
+    updateTodo.mutate(
+      { ...todo, status },
+      {
+        // 성공은 버튼 색으로 바로 보인다. 토스트를 띄우면 모바일에서 "저장" 버튼을 가린다.
+        onError: () => toast.error("변경 실패", "상태 변경 중 오류가 생겼어요"),
+      },
+    );
   };
 
   const onSubmit = (data: TodoFormData) => {
@@ -321,12 +349,27 @@ const TodoDetailView = ({ id }: { id: string }) => {
 
     const dueAtIso = data.dueAt ? new Date(data.dueAt).toISOString() : null;
     const newRecurrence = toRecurrenceRule(recurrenceValue);
+
+    // 알림 칸의 폼 값은 화면용 문자열이라 따로 떼어 분 단위 값으로 바꾼다. 마감도 반복도
+    // 없으면 알림을 걸 수 없으므로 기본값(null)으로 되돌린다(추가·수정 창과 같은 규칙).
+    const { reminder, reminderAmount, reminderUnit, ...fields } = data;
+    let reminderOffsetMinutes: ReminderSetting | null = null;
+    if (newRecurrence || dueAtIso) {
+      const resolved = resolveReminderFormFields({ reminder, reminderAmount, reminderUnit });
+      if (!resolved.ok) {
+        toast.error("입력 확인", resolved.error);
+        return;
+      }
+      reminderOffsetMinutes = resolved.value;
+    }
+
     const updatedFields = {
       ...todo,
-      ...data,
+      ...fields,
       startAt: data.startAt ? new Date(data.startAt).toISOString() : null,
       dueAt: dueAtIso,
       recurrence: newRecurrence,
+      reminderOffsetMinutes,
     } as Todo;
 
     const wasRecurring = todo.recurrence != null;
@@ -347,6 +390,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
           deleteTodo.mutate(todo.id, {
             onSuccess: () => {
               toast.success("반복 설정 완료", "할 일이 반복 일정으로 전환됐어요");
+              offerIfDue(updatedFields);
               handleClose();
             },
             onError: () => {
@@ -368,6 +412,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
     updateTodo.mutate(updatedFields, {
       onSuccess: () => {
         toast.success("저장 완료", "할 일이 저장됐어요");
+        offerIfDue(updatedFields);
         handleClose();
       },
       onError: () => {
@@ -413,33 +458,6 @@ const TodoDetailView = ({ id }: { id: string }) => {
               )}
             </InfoRow>
 
-            <InfoRow>
-              <InfoItem>
-                <InfoLabel>현재 상태</InfoLabel>
-                <div>
-                  <StatusBadge $status={todo.status}>
-                    {todo.status === "todo"
-                      ? "할 일"
-                      : todo.status === "doing"
-                      ? "진행 중"
-                      : "완료"}
-                  </StatusBadge>
-                </div>
-              </InfoItem>
-              <InfoItem>
-                <InfoLabel>현재 우선순위</InfoLabel>
-                <div>
-                  <PriorityBadge $priority={todo.priority}>
-                    {todo.priority === "high"
-                      ? "높음"
-                      : todo.priority === "medium"
-                      ? "보통"
-                      : "낮음"}
-                  </PriorityBadge>
-                </div>
-              </InfoItem>
-            </InfoRow>
-
             <FormGroup>
               <Label>제목</Label>
               <Input
@@ -450,6 +468,8 @@ const TodoDetailView = ({ id }: { id: string }) => {
                 <ErrorText>{errors.title.message}</ErrorText>
               )}
             </FormGroup>
+
+            <StatusButtons status={todo.status} busy={updateTodo.isPending} onSelect={handleStatusChange} />
 
             <FormGroup>
               <LabelRow>
@@ -487,25 +507,14 @@ const TodoDetailView = ({ id }: { id: string }) => {
               )}
             </FormGroup>
 
-            <InfoRow>
-              <FormGroup style={{ flex: 1 }}>
-                <Label>상태</Label>
-                <Select {...register("status")}>
-                  <option value="todo">할 일</option>
-                  <option value="doing">진행 중</option>
-                  <option value="done">완료</option>
-                </Select>
-              </FormGroup>
-
-              <FormGroup style={{ flex: 1 }}>
-                <Label>우선순위</Label>
-                <Select {...register("priority")}>
-                  <option value="low">낮음</option>
-                  <option value="medium">보통</option>
-                  <option value="high">높음</option>
-                </Select>
-              </FormGroup>
-            </InfoRow>
+            <FormGroup>
+              <Label htmlFor="todo-detail-priority">우선순위</Label>
+              <Select id="todo-detail-priority" {...register("priority")}>
+                <option value="low">낮음</option>
+                <option value="medium">보통</option>
+                <option value="high">높음</option>
+              </Select>
+            </FormGroup>
 
             <FormGroup>
               <Label>시작일시</Label>
@@ -518,6 +527,12 @@ const TodoDetailView = ({ id }: { id: string }) => {
                 <Input type="datetime-local" {...register("dueAt")} />
               </FormGroup>
             )}
+
+            <FormGroup>
+              <FormProvider {...form}>
+                <ReminderFields isRecurring={recurrenceValue !== null} />
+              </FormProvider>
+            </FormGroup>
 
             {!todo.parentId && (
               <FormGroup>
@@ -546,7 +561,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
                       aria-disabled={todo.recurrence != null}
                       title={
                         todo.recurrence != null
-                          ? "반복 할 일에는 하위 작업을 추가할 수 없어요"
+                          ? "반복 할 일에는 하위 할 일을 추가할 수 없어요"
                           : undefined
                       }
                       aria-label="하위 할 일 추가"
@@ -659,7 +674,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
         onCancel={() => setIsDeleteConfirmOpen(false)}
       />
 
-      <Modal isOpen={isAddChildOpen} setIsOpen={setIsAddChildOpen} disabled={isAddChildSubmitting} submitLabel="추가">
+      <Modal title="하위 할 일 추가" isOpen={isAddChildOpen} setIsOpen={setIsAddChildOpen} disabled={isAddChildSubmitting} submitLabel="추가">
         <TodoForm
           parentId={todo.id}
           onClose={() => setIsAddChildOpen(false)}
@@ -667,7 +682,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
         />
       </Modal>
 
-      <Modal isOpen={isEditChildOpen} setIsOpen={setIsEditChildOpen} disabled={isEditChildSubmitting}>
+      <Modal title="하위 할 일 수정" isOpen={isEditChildOpen} setIsOpen={setIsEditChildOpen} disabled={isEditChildSubmitting}>
         <TodoForm
           todo={editingChildTodo || undefined}
           onClose={() => setIsEditChildOpen(false)}

@@ -10,6 +10,15 @@ body {
   color: var(--text-primary);
 }
 
+/* 브라우저는 폼 요소에 본문 글꼴을 물려주지 않는다. 없으면 버튼·입력 칸은 Arial, 날짜 칸은
+   고정폭 글꼴로 나온다. 크기·굵기는 각 컴포넌트가 정하므로 글꼴만 물려준다. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 html,
 body {
   width: 100%;

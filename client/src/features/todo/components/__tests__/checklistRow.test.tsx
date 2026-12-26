@@ -84,7 +84,7 @@ describe("ChecklistRow", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /메뉴$/ }));
-    await user.click(screen.getByRole("menuitem", { name: "하위 작업 추가" }));
+    await user.click(screen.getByRole("menuitem", { name: "하위 할 일 추가" }));
     expect(onAddChild).toHaveBeenCalledWith("todo-1");
 
     await user.click(screen.getByRole("button", { name: /메뉴$/ }));
@@ -92,7 +92,7 @@ describe("ChecklistRow", () => {
     expect(onDelete).toHaveBeenCalledWith("todo-1");
   });
 
-  it("반복 회차는 하위 작업 추가 항목이 비활성이다", async () => {
+  it("반복 회차는 하위 할 일 추가 항목이 비활성이다", async () => {
     const data = makeData({
       todo: makeTodo({
         recurrenceId: "rec-1",
@@ -101,7 +101,7 @@ describe("ChecklistRow", () => {
     });
     const { user, onAddChild } = setup(data);
     await user.click(screen.getByRole("button", { name: /메뉴$/ }));
-    const item = screen.getByRole("menuitem", { name: "하위 작업 추가" });
+    const item = screen.getByRole("menuitem", { name: "하위 할 일 추가" });
     expect(item).toHaveAttribute("aria-disabled", "true");
     await user.click(item);
     expect(onAddChild).not.toHaveBeenCalled();
