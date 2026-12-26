@@ -24,7 +24,6 @@ vi.mock('@/features/todo/api', () => ({
   createTodo: vi.fn(),
   editTodo: vi.fn(),
   deleteTodo: vi.fn(),
-  updateToDone: vi.fn(),
   createChildTodo: vi.fn(),
 }))
 
