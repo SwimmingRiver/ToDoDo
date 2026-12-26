@@ -10,6 +10,11 @@ export declare const getArchivedTodos: (db: Firestore, userId: string) => Promis
 /** 사용자의 Todo 전체를 한 번 읽는다. archived 문서도 포함한다 — 반복 시리즈의 마지막
  *  인스턴스가 archived된 경우 그걸 빼고 계산하면 이미 지난 날짜를 다시 만들어낸다. */
 export declare const fetchAllUserTodos: (db: Firestore, userId: string) => Promise<Todo[]>;
+/**
+ * 할 일을 만든다. 하위 할 일이면 상위 상태도 다시 계산한다(웹 createChildTodo와 같은 규칙).
+ * 그러지 않으면 완료된 상위에 새 하위를 추가해도 상위가 완료로 남는다. 두 쓰기는 한 batch로
+ * 묶어 하위만 저장되고 상위가 어긋나는 일을 막는다.
+ */
 export declare const createTodo: (db: Firestore, userId: string, fields: TodoFields) => Promise<string>;
 type TodoUpdateFields = Partial<TodoFields> & {
     status?: Todo["status"];
