@@ -1,10 +1,15 @@
-import { collection, addDoc, getDoc, getDocs, doc, query, where, writeBatch, } from "firebase/firestore";
+import { collection, addDoc, getDoc, getDocs, getDocsFromServer, doc, query, where, writeBatch, } from "firebase/firestore";
 import { mapDocToTodo } from "./todoDocs";
 import { resolveDoneAt } from "../utils/doneAt";
 const normalizeOrder = (order) => typeof order === "number" && !Number.isNaN(order) ? order : Infinity;
+/**
+ * 목록 조회는 getDocs가 아니라 getDocsFromServer를 쓴다. getDocs는 네트워크가 끊기면 오류 대신
+ * 로컬 캐시(앱은 메모리 캐시라 보통 비어 있다)를 성공으로 돌려줘, "할 일이 없어요"로 보인다.
+ * 실패를 그대로 던져야 화면이 오류와 다시 시도를 보여줄 수 있다.
+ */
 export const getTodos = async (db, userId) => {
     const q = query(collection(db, "todos"), where("userId", "==", userId), where("archived", "==", false));
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocsFromServer(q);
     return snapshot.docs
         .map((d) => mapDocToTodo(d.id, d.data()))
         .sort((a, b) => normalizeOrder(a.order) - normalizeOrder(b.order));
@@ -16,7 +21,7 @@ export const getTodos = async (db, userId) => {
  */
 export const getArchivedTodos = async (db, userId) => {
     const q = query(collection(db, "todos"), where("userId", "==", userId), where("archived", "==", true));
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocsFromServer(q);
     return snapshot.docs.map((d) => mapDocToTodo(d.id, d.data()));
 };
 /** 사용자의 Todo 전체를 한 번 읽는다. archived 문서도 포함한다 — 반복 시리즈의 마지막
@@ -49,26 +54,23 @@ export const calcParentStatus = (siblings) => {
     return { status: "todo", doneAt: null };
 };
 /**
+ * 할 일 하나를 고칠 때 함께 바뀌는 문서(하위 전부 완료, 상위 상태 재계산)까지 계산한다.
+ * 저장(updateTodo)과 앱의 즉시 화면 반영이 같은 결과를 쓰도록 순수 함수로 둔다 — 따로
+ * 계산하면 화면에 먼저 보인 상태와 저장된 상태가 어긋난다.
+ *
  * 웹(client/src/features/todo/api/todoApi.ts의 editTodo)과 동일한 부모-자식
- * 캐스케이드를 모바일에도 적용한다. 이게 없으면 모바일에서 부모만 done으로
- * 바꿔도 자식은 그대로 남아, 30일 아카이빙 스윕이 미완료 자식을 놓치는
- * 문제가 생긴다.
+ * 캐스케이드다. 이게 없으면 모바일에서 부모만 done으로 바꿔도 자식은 그대로 남아,
+ * 30일 아카이빙 스윕이 미완료 자식을 놓치는 문제가 생긴다.
  */
-export const updateTodo = async (db, id, fields, allTodos) => {
-    const now = new Date().toISOString();
+export const planTodoUpdate = (id, fields, allTodos, now) => {
     const current = allTodos.find((t) => t.id === id);
-    const writes = [
-        { id, updates: { ...fields, updatedAt: now } },
-    ];
+    const writes = [{ id, updates: fields }];
     // 상위 done → 하위 전부 done
     if (fields.status === "done") {
         allTodos
             .filter((t) => t.parentId === id)
             .forEach((child) => {
-            writes.push({
-                id: child.id,
-                updates: { status: "done", doneAt: now, updatedAt: now },
-            });
+            writes.push({ id: child.id, updates: { status: "done", doneAt: now } });
         });
     }
     // 하위 변경 → 상위 상태 재계산. fields에 parentId가 포함돼 있으면(재부모
@@ -79,12 +81,16 @@ export const updateTodo = async (db, id, fields, allTodos) => {
     if (parentId) {
         const updatedTodos = allTodos.map((t) => (t.id === id ? { ...t, ...fields } : t));
         const siblings = updatedTodos.filter((t) => t.parentId === parentId);
-        const { status: parentStatus, doneAt } = calcParentStatus(siblings);
-        writes.push({ id: parentId, updates: { status: parentStatus, doneAt, updatedAt: now } });
+        const { status, doneAt } = calcParentStatus(siblings);
+        writes.push({ id: parentId, updates: { status, doneAt } });
     }
+    return writes;
+};
+export const updateTodo = async (db, id, fields, allTodos) => {
+    const now = new Date().toISOString();
     const batch = writeBatch(db);
-    writes.forEach(({ id: writeId, updates }) => {
-        batch.update(doc(db, "todos", writeId), updates);
+    planTodoUpdate(id, fields, allTodos, now).forEach(({ id: writeId, updates }) => {
+        batch.update(doc(db, "todos", writeId), { ...updates, updatedAt: now });
     });
     await batch.commit();
 };

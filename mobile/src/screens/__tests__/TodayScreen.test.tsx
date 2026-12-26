@@ -1,4 +1,5 @@
-import { AppState, Keyboard } from "react-native";
+import type { ReactElement } from "react";
+import { Alert, AppState, Keyboard } from "react-native";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 
@@ -46,7 +47,7 @@ const baseTodo = {
 
 const hookResult = (overrides: Record<string, unknown> = {}) => ({
   dateKind: "today", missedTodos: [], inProgressTodos: [], doneTodos: [], doneCount: 0, totalCount: 0,
-  markers: {}, isLoading: false, isError: false, toggleDone: jest.fn(), ...overrides,
+  markers: {}, isLoading: false, isError: false, toggleDone: jest.fn(), refetch: jest.fn(), ...overrides,
 });
 
 describe("TodayScreen", () => {
@@ -112,6 +113,34 @@ describe("TodayScreen", () => {
     const { TodayScreen } = await import("../TodayScreen");
     await render(<TodayScreen />);
     expect(screen.getByText("할 일을 불러오지 못했어요")).toBeTruthy();
+  });
+
+  it("에러 상태에서 '다시 시도'를 누르면 다시 불러온다", async () => {
+    const refetch = jest.fn();
+    mockUseTodayTodos.mockReturnValue(hookResult({ isError: true, refetch }));
+    const { TodayScreen } = await import("../TodayScreen");
+    await render(<TodayScreen />);
+    await fireEvent.press(screen.getByText("다시 시도"));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["목록", { inProgressTodos: [baseTodo], totalCount: 1 }],
+    ["빈 상태", {}],
+  ])("%s에서 당겨서 새로고침하고, 실패하면 화면은 두고 알린다", async (_name, state) => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const refetch = jest.fn(async () => ({ isError: true }));
+    mockUseTodayTodos.mockReturnValue(hookResult({ ...state, refetch }));
+    const { TodayScreen } = await import("../TodayScreen");
+    await render(<TodayScreen />);
+    const control = screen.getByTestId("today-list").props.refreshControl as ReactElement<{ onRefresh: () => Promise<void> }>;
+    await act(async () => {
+      await control.props.onRefresh();
+    });
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(alertSpy).toHaveBeenCalledWith("새로고침하지 못했어요", "네트워크 연결을 확인하고 다시 시도해주세요");
+    expect(screen.getByTestId("today-list")).toBeTruthy();
+    alertSpy.mockRestore();
   });
 
   describe("섹션 제목", () => {

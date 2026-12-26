@@ -19,7 +19,9 @@ export interface UseTodayTodosResult {
   totalCount: number;
   markers: Record<string, DayMarker>;
   isLoading: boolean;
+  /** 보여줄 목록이 아예 없을 때만 true. 받아 둔 목록이 있으면 재조회 실패로 화면을 비우지 않는다. */
   isError: boolean;
+  refetch: ReturnType<typeof useTodos>["refetch"];
   toggleDone: (todo: Todo) => void;
 }
 
@@ -29,7 +31,7 @@ export interface UseTodayTodosResult {
  * 웹 client/src/features/today/hooks/useTodayTodos.ts와 동일 정책.
  */
 export const useTodayTodos = (selectedDate: string, windowStart: string): UseTodayTodosResult => {
-  const { data: todos, isLoading, isError } = useTodos();
+  const { data: todos, isLoading, isError, refetch } = useTodos();
   const { mutate: updateTodo } = useUpdateTodo();
 
   // 자정을 넘겨 화면을 열어 둔 채여도 어제 기준 판정이 남지 않도록 오늘 키를 렌더마다
@@ -132,7 +134,8 @@ export const useTodayTodos = (selectedDate: string, windowStart: string): UseTod
     totalCount: todosForSelectedDate.length + doneMissedToday.length,
     markers,
     isLoading,
-    isError,
+    isError: isError && !todos,
+    refetch,
     toggleDone,
   };
 };

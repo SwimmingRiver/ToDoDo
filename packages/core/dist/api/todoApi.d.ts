@@ -1,5 +1,10 @@
 import { type Firestore } from "firebase/firestore";
 import type { Todo, TodoFields } from "../types/todo";
+/**
+ * 목록 조회는 getDocs가 아니라 getDocsFromServer를 쓴다. getDocs는 네트워크가 끊기면 오류 대신
+ * 로컬 캐시(앱은 메모리 캐시라 보통 비어 있다)를 성공으로 돌려줘, "할 일이 없어요"로 보인다.
+ * 실패를 그대로 던져야 화면이 오류와 다시 시도를 보여줄 수 있다.
+ */
 export declare const getTodos: (db: Firestore, userId: string) => Promise<Todo[]>;
 /**
  * 30일 지나 보관된(archived == true) 할 일. 목록의 `완료` 탭을 처음 열 때만 읽는다.
@@ -19,12 +24,20 @@ export declare const calcParentStatus: (siblings: Todo[]) => {
     status: Todo["status"];
     doneAt: string | null;
 };
+export interface TodoWrite {
+    id: string;
+    updates: TodoUpdateFields;
+}
 /**
+ * 할 일 하나를 고칠 때 함께 바뀌는 문서(하위 전부 완료, 상위 상태 재계산)까지 계산한다.
+ * 저장(updateTodo)과 앱의 즉시 화면 반영이 같은 결과를 쓰도록 순수 함수로 둔다 — 따로
+ * 계산하면 화면에 먼저 보인 상태와 저장된 상태가 어긋난다.
+ *
  * 웹(client/src/features/todo/api/todoApi.ts의 editTodo)과 동일한 부모-자식
- * 캐스케이드를 모바일에도 적용한다. 이게 없으면 모바일에서 부모만 done으로
- * 바꿔도 자식은 그대로 남아, 30일 아카이빙 스윕이 미완료 자식을 놓치는
- * 문제가 생긴다.
+ * 캐스케이드다. 이게 없으면 모바일에서 부모만 done으로 바꿔도 자식은 그대로 남아,
+ * 30일 아카이빙 스윕이 미완료 자식을 놓치는 문제가 생긴다.
  */
+export declare const planTodoUpdate: (id: string, fields: TodoUpdateFields, allTodos: Todo[], now: string) => TodoWrite[];
 export declare const updateTodo: (db: Firestore, id: string, fields: TodoUpdateFields, allTodos: Todo[]) => Promise<void>;
 export declare const deleteTodo: (db: Firestore, userId: string, id: string) => Promise<void>;
 export {};
