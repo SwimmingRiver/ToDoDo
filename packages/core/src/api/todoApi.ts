@@ -114,12 +114,16 @@ export const planTodoUpdate = (
   now: string,
 ): TodoWrite[] => {
   const current = allTodos.find((t) => t.id === id);
-  const writes: TodoWrite[] = [{ id, updates: fields }];
+  // 완료 시각은 저장된 이전 상태로 정한다(resolveDoneAt 참고). 호출부가 넘긴 doneAt은 새로 완료할 때만 쓴다.
+  const updates = fields.status
+    ? { ...fields, doneAt: resolveDoneAt(current, fields.status, fields.doneAt ?? now) }
+    : fields;
+  const writes: TodoWrite[] = [{ id, updates }];
 
-  // 상위 done → 하위 전부 done
+  // 상위 done → 하위 전부 done. 이미 완료된 하위는 건드리지 않는다(완료 시각 보존).
   if (fields.status === "done") {
     allTodos
-      .filter((t) => t.parentId === id)
+      .filter((t) => t.parentId === id && t.status !== "done")
       .forEach((child) => {
         writes.push({ id: child.id, updates: { status: "done", doneAt: now } });
       });
@@ -133,8 +137,9 @@ export const planTodoUpdate = (
   if (parentId) {
     const updatedTodos = allTodos.map((t) => (t.id === id ? { ...t, ...fields } : t));
     const siblings = updatedTodos.filter((t) => t.parentId === parentId);
-    const { status, doneAt } = calcParentStatus(siblings);
-    writes.push({ id: parentId, updates: { status, doneAt } });
+    const { status } = calcParentStatus(siblings);
+    const parent = allTodos.find((t) => t.id === parentId);
+    writes.push({ id: parentId, updates: { status, doneAt: resolveDoneAt(parent, status, now) } });
   }
 
   return writes;
