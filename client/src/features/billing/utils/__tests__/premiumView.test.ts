@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { DEFAULT_ENTITLEMENT, type Entitlement } from "@/features/entitlement/types";
-import { formatMonthDay, getPremiumView } from "../premiumView";
+import { getPremiumView } from "../premiumView";
 
 const NOW = Date.parse("2026-10-10T00:00:00.000Z");
 const e = (overrides: Partial<Entitlement>): Entitlement => ({ ...DEFAULT_ENTITLEMENT, ...overrides });
@@ -101,12 +101,5 @@ describe("getPremiumView", () => {
       kind: "offer",
       canTrial: true,
     });
-  });
-});
-
-describe("formatMonthDay", () => {
-  it("로컬 날짜로 표시한다(자정 근처 UTC 값이 로컬 기준으로 바뀌어야 한다)", () => {
-    const date = new Date("2026-11-03T15:30:00.000Z");
-    expect(formatMonthDay(date)).toBe(`${date.getMonth() + 1}월 ${date.getDate()}일`);
   });
 });

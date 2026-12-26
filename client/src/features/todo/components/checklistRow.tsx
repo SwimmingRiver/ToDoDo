@@ -113,7 +113,7 @@ interface RowMenuProps {
   onAddChild?: (parentId: string) => void;
 }
 
-/** 수정·하위 작업 추가·삭제를 모은 더보기 메뉴. 밖을 누르거나 Esc로 닫는다. */
+/** 수정·하위 할 일 추가·삭제를 모은 더보기 메뉴. 밖을 누르거나 Esc로 닫는다. */
 const RowMenu = ({ todo, onEdit, onDelete, onAddChild }: RowMenuProps) => {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -161,13 +161,13 @@ const RowMenu = ({ todo, onEdit, onDelete, onAddChild }: RowMenuProps) => {
               type="button"
               role="menuitem"
               aria-disabled={isRecurring}
-              title={isRecurring ? "반복 할 일에는 하위 작업을 추가할 수 없어요" : undefined}
+              title={isRecurring ? "반복 할 일에는 하위 할 일을 추가할 수 없어요" : undefined}
               onClick={() => {
                 if (isRecurring) return;
                 run(() => onAddChild(todo.id));
               }}
             >
-              하위 작업 추가
+              하위 할 일 추가
             </MenuItem>
           )}
           <MenuItem

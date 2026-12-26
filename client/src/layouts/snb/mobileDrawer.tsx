@@ -37,7 +37,7 @@ const NAV_ITEMS = [
   { path: "/today", icon: <Sun size={20} />, label: "오늘" },
   { path: "/todo", icon: <ListTodo size={20} />, label: "목록" },
   { path: "/calendar", icon: <CalendarDays size={20} />, label: "캘린더" },
-  { path: "/insights", icon: <BarChart3 size={20} />, label: "인사이트" },
+  { path: "/insights", icon: <BarChart3 size={20} />, label: "통계" },
 ];
 
 const MobileDrawer = ({ isOpen, onClose, onFeedbackClick, onDeleteAccountClick }: MobileDrawerProps) => {

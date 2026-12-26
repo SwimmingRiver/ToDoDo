@@ -206,7 +206,7 @@ describe("TodoListItem 하위 할 일", () => {
     expect(screen.queryByText("1")).not.toBeInTheDocument();
   });
 
-  it("펼치면 하위 할 일 목록과 '새 하위 작업 추가' 버튼이 보인다", async () => {
+  it("펼치면 하위 할 일 목록과 '새 하위 할 일 추가' 버튼이 보인다", async () => {
     const user = setupUser();
     const child = makeTodo({ id: "child-1", title: "하위 작업 1" });
     renderItem({ todo: makeTodo(), childTodos: [child] });
@@ -217,10 +217,10 @@ describe("TodoListItem 하위 할 일", () => {
     await user.click(screen.getByText("1"));
 
     expect(screen.getByText("하위 작업 1")).toBeInTheDocument();
-    expect(screen.getByText("새 하위 작업 추가")).toBeInTheDocument();
+    expect(screen.getByText("새 하위 할 일 추가")).toBeInTheDocument();
   });
 
-  it("'새 하위 작업 추가' 클릭 시 onAddChild가 부모 id로 호출된다", async () => {
+  it("'새 하위 할 일 추가' 클릭 시 onAddChild가 부모 id로 호출된다", async () => {
     const user = setupUser();
     const onAddChild = vi.fn();
     renderItem({
@@ -233,7 +233,7 @@ describe("TodoListItem 하위 할 일", () => {
     // 편집/삭제 버튼 다음에 오는 마지막 버튼이 펼치기 버튼이다.
     const buttons = screen.getAllByRole("button");
     await user.click(buttons[buttons.length - 1]);
-    await user.click(screen.getByText("새 하위 작업 추가"));
+    await user.click(screen.getByText("새 하위 할 일 추가"));
 
     expect(onAddChild).toHaveBeenCalledWith("parent-1");
   });
