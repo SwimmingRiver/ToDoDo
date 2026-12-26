@@ -3,6 +3,7 @@ import {
   addDoc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   doc,
   query,
   where,
@@ -17,13 +18,18 @@ import { resolveDoneAt } from "../utils/doneAt";
 const normalizeOrder = (order: number | undefined): number =>
   typeof order === "number" && !Number.isNaN(order) ? order : Infinity;
 
+/**
+ * 목록 조회는 getDocs가 아니라 getDocsFromServer를 쓴다. getDocs는 네트워크가 끊기면 오류 대신
+ * 로컬 캐시(앱은 메모리 캐시라 보통 비어 있다)를 성공으로 돌려줘, "할 일이 없어요"로 보인다.
+ * 실패를 그대로 던져야 화면이 오류와 다시 시도를 보여줄 수 있다.
+ */
 export const getTodos = async (db: Firestore, userId: string): Promise<Todo[]> => {
   const q = query(
     collection(db, "todos"),
     where("userId", "==", userId),
     where("archived", "==", false),
   );
-  const snapshot = await getDocs(q);
+  const snapshot = await getDocsFromServer(q);
   return snapshot.docs
     .map((d) => mapDocToTodo(d.id, d.data()))
     .sort((a, b) => normalizeOrder(a.order) - normalizeOrder(b.order));
@@ -40,7 +46,7 @@ export const getArchivedTodos = async (db: Firestore, userId: string): Promise<T
     where("userId", "==", userId),
     where("archived", "==", true),
   );
-  const snapshot = await getDocs(q);
+  const snapshot = await getDocsFromServer(q);
   return snapshot.docs.map((d) => mapDocToTodo(d.id, d.data()));
 };
 
@@ -87,34 +93,39 @@ export const calcParentStatus = (
   return { status: "todo", doneAt: null };
 };
 
+export interface TodoWrite {
+  id: string;
+  updates: TodoUpdateFields;
+}
+
 /**
+ * 할 일 하나를 고칠 때 함께 바뀌는 문서(하위 전부 완료, 상위 상태 재계산)까지 계산한다.
+ * 저장(updateTodo)과 앱의 즉시 화면 반영이 같은 결과를 쓰도록 순수 함수로 둔다 — 따로
+ * 계산하면 화면에 먼저 보인 상태와 저장된 상태가 어긋난다.
+ *
  * 웹(client/src/features/todo/api/todoApi.ts의 editTodo)과 동일한 부모-자식
- * 캐스케이드를 모바일에도 적용한다. 이게 없으면 모바일에서 부모만 done으로
- * 바꿔도 자식은 그대로 남아, 30일 아카이빙 스윕이 미완료 자식을 놓치는
- * 문제가 생긴다.
+ * 캐스케이드다. 이게 없으면 모바일에서 부모만 done으로 바꿔도 자식은 그대로 남아,
+ * 30일 아카이빙 스윕이 미완료 자식을 놓치는 문제가 생긴다.
  */
-export const updateTodo = async (
-  db: Firestore,
+export const planTodoUpdate = (
   id: string,
   fields: TodoUpdateFields,
   allTodos: Todo[],
-): Promise<void> => {
-  const now = new Date().toISOString();
+  now: string,
+): TodoWrite[] => {
   const current = allTodos.find((t) => t.id === id);
+  // 완료 시각은 저장된 이전 상태로 정한다(resolveDoneAt 참고). 호출부가 넘긴 doneAt은 새로 완료할 때만 쓴다.
+  const updates = fields.status
+    ? { ...fields, doneAt: resolveDoneAt(current, fields.status, fields.doneAt ?? now) }
+    : fields;
+  const writes: TodoWrite[] = [{ id, updates }];
 
-  const writes: Array<{ id: string; updates: object }> = [
-    { id, updates: { ...fields, updatedAt: now } },
-  ];
-
-  // 상위 done → 하위 전부 done
+  // 상위 done → 하위 전부 done. 이미 완료된 하위는 건드리지 않는다(완료 시각 보존).
   if (fields.status === "done") {
     allTodos
-      .filter((t) => t.parentId === id)
+      .filter((t) => t.parentId === id && t.status !== "done")
       .forEach((child) => {
-        writes.push({
-          id: child.id,
-          updates: { status: "done", doneAt: now, updatedAt: now },
-        });
+        writes.push({ id: child.id, updates: { status: "done", doneAt: now } });
       });
   }
 
@@ -126,13 +137,24 @@ export const updateTodo = async (
   if (parentId) {
     const updatedTodos = allTodos.map((t) => (t.id === id ? { ...t, ...fields } : t));
     const siblings = updatedTodos.filter((t) => t.parentId === parentId);
-    const { status: parentStatus, doneAt } = calcParentStatus(siblings);
-    writes.push({ id: parentId, updates: { status: parentStatus, doneAt, updatedAt: now } });
+    const { status } = calcParentStatus(siblings);
+    const parent = allTodos.find((t) => t.id === parentId);
+    writes.push({ id: parentId, updates: { status, doneAt: resolveDoneAt(parent, status, now) } });
   }
 
+  return writes;
+};
+
+export const updateTodo = async (
+  db: Firestore,
+  id: string,
+  fields: TodoUpdateFields,
+  allTodos: Todo[],
+): Promise<void> => {
+  const now = new Date().toISOString();
   const batch = writeBatch(db);
-  writes.forEach(({ id: writeId, updates }) => {
-    batch.update(doc(db, "todos", writeId), updates);
+  planTodoUpdate(id, fields, allTodos, now).forEach(({ id: writeId, updates }) => {
+    batch.update(doc(db, "todos", writeId), { ...updates, updatedAt: now });
   });
   await batch.commit();
 };

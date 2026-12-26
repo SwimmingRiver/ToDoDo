@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { AppState } from "react-native";
+import { useIsMutating } from "@tanstack/react-query";
 import { buildReminderFingerprint } from "@tododo/core/dist/reminders/index.js";
 import { useTodos } from "../../hooks/useTodos";
+import { UPDATE_TODO_KEY } from "../../hooks/updateTodoKey";
 import { reportError } from "../../shared/lib/sentry";
 import { requestReminderRefresh } from "../api/reminderProxyApi";
 
@@ -14,10 +16,13 @@ export const REFRESH_DEBOUNCE_MS = 2000;
  * 연속 수정은 2초 디바운스로 묶되, 앱이 background/inactive로 가면 대기 중인 신호를 즉시 보낸다.
  * 디바운스만 있으면 알림을 설정하고 2초 안에 앱을 닫을 때 신호가 사라져 푸시가 오지 않았다.
  * (inactive는 앱 전환기로 스와이프해 종료하는 경로에서 background보다 먼저 온다.)
+ * 상태 변경은 저장 전에 캐시부터 바뀐다(useUpdateTodo). 저장 중에 보내면 서버가 옛 상태로 예약하고,
+ * 같은 내용이라 저장 뒤에 다시 보내지도 않으므로 저장이 끝날 때까지 기다린다.
  * 언마운트(로그아웃)에서는 보내지 않는다 — 이미 인증이 끊긴 뒤라 실패할 요청이다.
  */
 export const useReminderRefresh = (): void => {
   const { data: todos } = useTodos();
+  const isSaving = useIsMutating({ mutationKey: UPDATE_TODO_KEY }) > 0;
   const lastSentRef = useRef<string | null>(null);
   const inFlightRef = useRef<string | null>(null);
   const pendingRef = useRef<string | null>(null);
@@ -48,7 +53,7 @@ export const useReminderRefresh = (): void => {
   }, [clearTimer]);
 
   useEffect(() => {
-    if (fingerprint === null || fingerprint === lastSentRef.current) {
+    if (isSaving || fingerprint === null || fingerprint === lastSentRef.current) {
       clearTimer();
       pendingRef.current = null;
       return;
@@ -56,7 +61,7 @@ export const useReminderRefresh = (): void => {
     pendingRef.current = fingerprint;
     clearTimer();
     timerRef.current = setTimeout(flush, REFRESH_DEBOUNCE_MS);
-  }, [fingerprint, clearTimer, flush]);
+  }, [isSaving, fingerprint, clearTimer, flush]);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
