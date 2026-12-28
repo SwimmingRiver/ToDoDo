@@ -19,7 +19,8 @@ test.describe('로그인 페이지 UI', () => {
   })
 
   test('Google 로그인 버튼 텍스트가 올바르게 표시되어야 한다', async ({ page }) => {
-    await expect(page.getByText('Google로 로그인')).toBeVisible()
+    // 같은 문구가 버튼 아래 안내에도 나오므로 버튼으로 찾는다
+    await expect(page.getByRole('button', { name: 'Google로 로그인' })).toBeVisible()
   })
 
   test('Google 로그인 버튼 클릭 시 로딩 상태가 표시되어야 한다', async ({ page }) => {
