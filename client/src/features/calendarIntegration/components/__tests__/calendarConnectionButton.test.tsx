@@ -75,6 +75,8 @@ describe("CalendarConnectionButton", () => {
 
     render(<CalendarConnectionButton />, { wrapper: createWrapper() });
     expect(screen.getByText("구글 캘린더 연동")).toBeInTheDocument();
+    // 미검증 앱 경고를 연동 전에 미리 알린다(OAuth 검증 통과 전까지의 임시 안내)
+    expect(screen.getByRole("button", { name: "구글 캘린더 연동" })).toHaveAccessibleDescription(/확인되지 않은 앱/);
   });
 
   it("연동 버튼을 클릭하면 connect가 호출된다", async () => {
@@ -99,6 +101,7 @@ describe("CalendarConnectionButton", () => {
 
     render(<CalendarConnectionButton />, { wrapper: createWrapper() });
     expect(screen.getByText("연동 해제")).toBeInTheDocument();
+    expect(screen.queryByText(/확인되지 않은 앱/)).not.toBeInTheDocument();
   });
 
   it("status가 revoked면 재연결 안내를 보여준다", async () => {

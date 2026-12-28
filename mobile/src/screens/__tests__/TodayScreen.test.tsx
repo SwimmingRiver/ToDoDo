@@ -18,6 +18,12 @@ jest.mock("../../hooks/useCreateTodo", () => ({
   useCreateTodo: () => ({ mutate: mockCreateMutate, isPending: mockCreatePending }),
 }));
 
+const mockMove = jest.fn();
+let mockMoveState: { isPending: boolean; notice: unknown } = { isPending: false, notice: null };
+jest.mock("../../hooks/useMoveTodosToToday", () => ({
+  useMoveTodosToToday: () => ({ move: mockMove, ...mockMoveState }),
+}));
+
 const mockNavigate = jest.fn();
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
@@ -49,6 +55,7 @@ describe("TodayScreen", () => {
     jest.setSystemTime(new Date(2026, 5, 15, 12, 0));
     mockTodos.mockReturnValue({ data: [] });
     mockCreatePending = false;
+    mockMoveState = { isPending: false, notice: null };
   });
 
   afterEach(() => {
@@ -168,6 +175,64 @@ describe("TodayScreen", () => {
       await render(<TodayScreen />);
       expect(screen.getByText("어제")).toBeTruthy();
       expect(screen.queryByTestId("due-badge-m0")).toBeNull();
+    });
+  });
+
+  describe("오늘로 옮기기", () => {
+    const missed = Array.from({ length: 6 }, (_, i) => ({
+      ...baseTodo, id: `m${i}`, title: `놓침${i}`, dueAt: new Date(2026, 5, 14, 9).toISOString(),
+    }));
+    const setup = async (missedTodos: unknown[]) => {
+      mockUseTodayTodos.mockReturnValue(hookResult({ missedTodos, inProgressTodos: [baseTodo] }));
+      const { TodayScreen } = await import("../TodayScreen");
+      await render(<TodayScreen />);
+    };
+
+    it("행 버튼은 그 할 일만 옮기고 상세로 가지 않는다", async () => {
+      await setup(missed.slice(0, 2));
+      await fireEvent.press(screen.getByLabelText("놓침1 오늘로 옮기기"));
+      expect(mockMove).toHaveBeenCalledWith([missed[1]]);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("머리 버튼은 접힌 항목까지 옮기고 전체 개수를 밝힌다", async () => {
+      await setup(missed);
+      await fireEvent.press(screen.getByText("6개 모두 오늘로 옮기기"));
+      expect(mockMove).toHaveBeenCalledWith(missed);
+    });
+
+    it("모두 보이면 개수 없이 '모두 오늘로 옮기기'다", async () => {
+      await setup(missed.slice(0, 2));
+      expect(screen.getByText("모두 오늘로 옮기기")).toBeTruthy();
+    });
+
+    it("놓친 일이 아닌 행에는 버튼이 없다", async () => {
+      await setup([]);
+      expect(screen.queryByText("오늘로")).toBeNull();
+    });
+
+    it("옮기는 중에는 눌러도 반응하지 않는다", async () => {
+      mockMoveState = { isPending: true, notice: null };
+      await setup(missed.slice(0, 1));
+      await fireEvent.press(screen.getByLabelText("놓침0 오늘로 옮기기"));
+      await fireEvent.press(screen.getByText("모두 오늘로 옮기기"));
+      expect(mockMove).not.toHaveBeenCalled();
+    });
+
+    it("옮긴 뒤 안내의 '실행 취소'를 누르면 되돌린다", async () => {
+      const onUndo = jest.fn();
+      mockMoveState = { isPending: false, notice: { message: "1개를 오늘로 옮겼어요", isError: false, onUndo } };
+      await setup([]);
+      expect(screen.getByText("1개를 오늘로 옮겼어요")).toBeTruthy();
+      await fireEvent.press(screen.getByText("실행 취소"));
+      expect(onUndo).toHaveBeenCalledTimes(1);
+    });
+
+    it("실패 안내에는 실행 취소가 없다", async () => {
+      mockMoveState = { isPending: false, notice: { message: "옮기지 못했어요", isError: true } };
+      await setup(missed.slice(0, 1));
+      expect(screen.getByText("옮기지 못했어요")).toBeTruthy();
+      expect(screen.queryByText("실행 취소")).toBeNull();
     });
   });
 

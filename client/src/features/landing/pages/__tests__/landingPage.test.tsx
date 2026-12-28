@@ -22,9 +22,9 @@ describe("LandingPage", () => {
     expect(screen.getByRole("heading", { level: 3, name: "마감 알림" })).toBeInTheDocument();
   });
 
-  it("부제가 최신 기능을 소개한다", () => {
+  it("부제가 '오늘로 옮겨 다시 시작'을 앞세운다", () => {
     renderLanding();
-    expect(screen.getByText("목표 한 줄이면 AI가 할 일과 마감일까지 쪼개 줘요")).toBeInTheDocument();
+    expect(screen.getByText("못 끝낸 일은 오늘로 옮겨 다시 시작해요.")).toBeInTheDocument();
   });
 
   it("푸터에 법적 링크가 있다", () => {

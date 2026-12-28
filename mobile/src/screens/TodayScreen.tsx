@@ -7,10 +7,12 @@ import { Sun, Plus, AlertCircle } from "lucide-react-native";
 import type { Todo } from "@tododo/core";
 import type { TodayStackParamList } from "../navigation/types";
 import { useTodayTodos } from "../hooks/useTodayTodos";
+import { useMoveTodosToToday } from "../hooks/useMoveTodosToToday";
 import { WeekStrip } from "../shared/ui/weekStrip/WeekStrip";
 import { DailyProgress } from "../shared/ui/dailyProgress/DailyProgress";
 import { TodayTodoItem } from "../shared/ui/todayTodoItem/TodayTodoItem";
 import { EmptyState } from "../shared/ui/emptyState/EmptyState";
+import { NoticeBar } from "../shared/ui/noticeBar/NoticeBar";
 import { ListSkeleton } from "../shared/ui/skeleton/ListSkeleton";
 import { QuickAddInput } from "../shared/ui/quickAddInput/QuickAddInput";
 import { getMissedLabel } from "../shared/utils/due";
@@ -66,6 +68,7 @@ export const TodayScreen = () => {
 
   const { dateKind, missedTodos, inProgressTodos, doneTodos, doneCount, totalCount, markers, isLoading, isError, toggleDone } =
     useTodayTodos(selectedDate, windowStart);
+  const { move, isPending: isMoving, notice } = useMoveTodosToToday();
 
   const handleOpenDetail = (todo: Todo) => navigation.navigate("TodoDetail", { id: todo.id });
   const handleAdd = () => {
@@ -115,7 +118,22 @@ export const TodayScreen = () => {
         >
           {missedTodos.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>놓친 일</Text>
+              <View style={styles.missedHeader}>
+                <Text style={[styles.sectionTitle, styles.missedTitle]}>놓친 일</Text>
+                <Pressable
+                  onPress={() => void move(missedTodos)}
+                  disabled={isMoving}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: isMoving }}
+                  style={styles.moveButton}
+                >
+                  {/* 접혀서 안 보이는 항목까지 옮기므로, 그때는 전체 개수를 밝힌다. */}
+                  <Text style={[styles.moveText, isMoving && styles.moveTextDisabled]}>
+                    {!missedExpanded && missedTodos.length > MISSED_VISIBLE_LIMIT ? `${missedTodos.length}개 ` : ""}
+                    모두 오늘로 옮기기
+                  </Text>
+                </Pressable>
+              </View>
               <View>
                 {(missedExpanded ? missedTodos : missedTodos.slice(0, MISSED_VISIBLE_LIMIT)).map((todo, index, shown) => (
                   <TodayTodoItem
@@ -126,6 +144,18 @@ export const TodayScreen = () => {
                     onPress={handleOpenDetail}
                     isLast={index === shown.length - 1}
                     trailingLabel={getMissedLabel(todo)}
+                    trailingAction={
+                      <Pressable
+                        onPress={() => void move([todo])}
+                        disabled={isMoving}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${todo.title} 오늘로 옮기기`}
+                        accessibilityState={{ disabled: isMoving }}
+                        style={[styles.moveButton, styles.rowMoveButton]}
+                      >
+                        <Text style={[styles.moveText, isMoving && styles.moveTextDisabled]}>오늘로</Text>
+                      </Pressable>
+                    }
                   />
                 ))}
               </View>
@@ -174,6 +204,14 @@ export const TodayScreen = () => {
         </ScrollView>
       )}
 
+      {notice && (
+        <NoticeBar
+          message={notice.message}
+          actionLabel={notice.onUndo && "실행 취소"}
+          onAction={notice.onUndo}
+        />
+      )}
+
       <Pressable
         onPress={handleAdd}
         accessibilityRole="button"
@@ -213,6 +251,34 @@ const styles = StyleSheet.create({
   },
   moreText: {
     fontSize: 13,
+    color: colors.text.secondary,
+  },
+  missedHeader: {
+    flexDirection: "row",
+    // 큰 글자에서 버튼이 화면 밖으로 밀리지 않고 다음 줄로 내려가게 한다.
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  // 옆 버튼(44pt)과 가운데를 맞추려고 아래 여백을 뺀다.
+  missedTitle: {
+    marginBottom: 0,
+  },
+  moveButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingLeft: 12,
+  },
+  // 행의 위아래 여백(12)을 되돌려, 누르는 높이는 44pt로 두면서 행이 커지지 않게 한다.
+  rowMoveButton: {
+    marginVertical: -12,
+  },
+  moveText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.brand.strong,
+  },
+  moveTextDisabled: {
     color: colors.text.secondary,
   },
   addButton: {

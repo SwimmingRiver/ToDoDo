@@ -98,8 +98,14 @@ const CalendarContainer = styled.div`
       overflow: hidden !important;
     }
 
+    /* display: none이면 화면낭독기가 바의 이름(제목)을 읽지 못한다 — 시각적으로만 숨긴다 */
     .fc-daygrid-event .fc-event-main {
-      display: none !important;
+      position: absolute !important;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     /* 모바일: 얇은 바만으로는 건수 구분이 안 되므로 "+N개"로 개수를 알린다 */
@@ -229,6 +235,8 @@ const EmptyMessage = styled.p`
 
 const ViewToggleRow = styled.div`
   display: flex;
+  /* 연동 안내 문구가 아래 줄로 내려간다 */
+  flex-wrap: wrap;
   align-items: center;
   flex-shrink: 0;
   margin-bottom: 8px;

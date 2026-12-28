@@ -186,6 +186,22 @@ describe('Calendar 날짜 바텀시트 → 상세 이동', () => {
     expect(screen.queryByRole('button', { name: /시트 회의/ })).toBeNull()
   })
 
+  it('시각이 있는 하루짜리 구글 일정도 종일 일정처럼 바로 그린다(점+글자면 모바일 6px 바에서 글자가 잘린다)', async () => {
+    const { useGoogleCalendarEvents } = await import('@/features/calendarIntegration/hooks')
+    const d = new Date()
+    // 할 일이 몰린 오늘은 "+N개" 뒤로 숨을 수 있어 같은 달의 다른 날을 쓴다
+    const day = d.getDate() > 15 ? 5 : 25
+    const at = (h: number) => new Date(d.getFullYear(), d.getMonth(), day, h).toISOString()
+    vi.mocked(useGoogleCalendarEvents).mockReturnValue({
+      data: [{ id: 'g-timed', title: '시간 회의', start: at(10), end: at(11) }],
+    } as never)
+
+    renderCalendar()
+    const bar = (await screen.findByText('시간 회의')).closest('.fc-daygrid-event')
+    expect(bar).toHaveClass('fc-daygrid-block-event')
+    expect(bar).not.toHaveClass('fc-daygrid-dot-event')
+  })
+
   it('전날 밤에 시작해 오늘로 넘어온 구글 일정은 시작 시각 대신 "전날부터 이어짐"으로 표시된다', async () => {
     const { useGoogleCalendarEvents } = await import('@/features/calendarIntegration/hooks')
     const d = new Date()

@@ -45,7 +45,10 @@ describe("handleOAuthStart", () => {
     expect(body.authUrl).toContain("state=random-state-token");
     expect(body.authUrl).not.toContain("state=user-123");
     expect(body.authUrl).toContain("scope=");
-    expect(body.authUrl).toContain(encodeURIComponent("calendar.events"));
+    // 부분 일치로 보면 더 넓은 calendar.events로 되돌아가도 통과하므로 정확히 비교한다
+    expect(new URL(body.authUrl).searchParams.get("scope")).toBe(
+      "https://www.googleapis.com/auth/calendar.events.owned",
+    );
   });
 
   it("Origin이 허용 목록(localhost 개발 서버)에 있으면 그 origin으로 되돌아가도록 저장한다", async () => {

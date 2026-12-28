@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Todo } from "@tododo/core";
 import { Checkbox } from "../checkbox/Checkbox";
@@ -22,13 +23,15 @@ interface TodayTodoItemProps {
   isLast?: boolean;
   /** 지정하면 이 라벨(예: 놓친 일의 "어제")만 보이고 빨간 초과/D-day 배지는 숨긴다. */
   trailingLabel?: string;
+  /** 행 오른쪽 버튼(예: "오늘로"). 상세로 가는 영역 밖에 두어 VoiceOver에서도 따로 잡힌다. */
+  trailingAction?: ReactNode;
 }
 
 /**
  * 웹 todayTodoItem.tsx 대응 — 카드 없이 하단 구분선으로 나뉜 행. 링크 포함 표시와 삭제
  * 버튼은 제외한다(앱에 링크 감지·열기 기능이 아직 없고, 삭제는 상세 화면에서 한다).
  */
-export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLast = false, trailingLabel }: TodayTodoItemProps) => {
+export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLast = false, trailingLabel, trailingAction }: TodayTodoItemProps) => {
   const isDone = todo.status === "done";
   const now = useMinuteNow();
   // 큰 글자에서는 오른쪽 라벨이 제목 폭을 다 먹어 제목이 "herereserv…"처럼 잘렸다.
@@ -96,6 +99,7 @@ export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLas
         )}
       </Pressable>
       {!isLargeText && trailing}
+      {!isDone && trailingAction}
     </View>
   );
 };
