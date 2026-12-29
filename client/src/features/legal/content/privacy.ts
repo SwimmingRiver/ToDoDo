@@ -1,10 +1,11 @@
 import type { LegalDocument } from "../types/legal.type";
 
 /**
- * 2027-01-06 시행 판. Google OAuth 검증(민감 scope) 요건에 맞춰 구글 캘린더 일정을 읽는다는 사실과
- * 사용 범위·저장 여부·해제 방법, Google API 데이터 정책(제한적 사용) 준수를 적었다(14번).
- * 실제 동작 근거: calendar-proxy/src/handlers/events.ts(읽기), googleCalendar.ts(쓰기), disconnect.ts(해제).
- * 직전 판 원문은 editions/2026-12-28/privacy.ts.
+ * 2027-01-20 시행 판. 앱 1.2.0부터 EAS Update(심사 없이 오류·문구 수정을 받는 기능)를 쓰면서 앱이 Expo 서버에
+ * 접속한다는 사실을 적었다(2·3·4·5·10번). 1.2.0은 이 판이 시행된 뒤에 공개한다.
+ * 보내는 항목 근거: expo-updates의 FileDownloader.swift setManifestHTTPHeaderFields(EAS-Client-ID,
+ * Expo-Platform, Expo-Runtime-Version, Expo-Fatal-Error). 마지막 항목은 Sentry 허용 목록을 거치지 않는다.
+ * 직전 판 원문은 editions/2027-01-06/privacy.ts.
  */
 
 export const PRIVACY: LegalDocument = {
@@ -33,6 +34,7 @@ export const PRIVACY: LegalDocument = {
           ["알림 받을 기기 토큰, 알림 일정, 알림 발송 기록(할 일 제목 포함)", "마감 알림 발송"],
           ["AI 플랜 요청 내용(목표 문장, 날짜, 마감일), 하루 사용 횟수", "AI 할 일 플랜 제공(프리미엄)"],
           ["오류 정보(회원 식별자, 브라우저·OS, 페이지 주소, 오류 내용)", "오류 확인과 수정"],
+          ["앱 업데이트 확인 정보(앱을 설치할 때마다 새로 만드는 임의의 식별자, 운영체제 종류, 앱 구성 버전, 앱이 비정상 종료된 경우 그 오류 내용)", "앱 오류·문구 수정 전달"],
           ["접속 기록(IP 주소 등)", "서비스 운영과 보안"],
         ],
       },
@@ -46,6 +48,7 @@ export const PRIVACY: LegalDocument = {
         "구글 캘린더를 연동하면 이용자가 허용한 권한으로 Google로부터 접근 토큰과 기본 캘린더의 일정을 받습니다.",
         "이용자가 서비스를 이용하며 직접 입력합니다.",
         "서비스 이용 과정에서 오류 정보와 접속 기록이 자동으로 생성됩니다.",
+        "앱을 켜면 새 수정이 있는지 확인하기 위해 앱 업데이트 확인 정보가 자동으로 전송됩니다.",
       ],
     },
     {
@@ -62,6 +65,7 @@ export const PRIVACY: LegalDocument = {
           ["알림 발송 기록", "7일 동안 보여 주며, 지난 기록은 다음 알림 처리 때 삭제(최대 50건)"],
           ["AI 하루 사용 횟수", "2일"],
           ["오류 정보", "Sentry 보관 기간(최대 90일)"],
+          ["앱 업데이트 확인 정보", "Expo 정책에 따른 기간(운영자 서버에는 저장하지 않음)"],
           ["체험 사용 확인값", "체험을 시작할 때부터 회원 기간 동안, 그리고 회원 탈퇴한 날부터 1년"],
         ],
       },
@@ -81,6 +85,7 @@ export const PRIVACY: LegalDocument = {
           ["Cloudflare, Inc. (미국)", "구글 캘린더 접근 토큰, 알림 기기 토큰·일정·발송 기록, AI 사용 횟수, 의견(저장하지 않고 Google로 전달), 구글 캘린더 일정과 캘린더에 동기화하는 할 일(저장하지 않고 전달)", "서버 기능 실행", "4번 항목의 보유 기간"],
           ["Anthropic, PBC (미국)", "AI 플랜 요청 내용", "AI 할 일 플랜 생성", "Anthropic 정책에 따른 기간"],
           ["Functional Software, Inc. (Sentry, 미국)", "오류 정보", "오류 확인과 수정", "최대 90일"],
+          ["650 Industries, Inc. (Expo, 미국)", "앱 업데이트 확인 정보, 접속 기록(IP 주소 등)", "앱 오류·문구 수정 전달", "Expo 정책에 따른 기간"],
         ],
       },
     },
@@ -122,7 +127,7 @@ export const PRIVACY: LegalDocument = {
       items: [
         "모든 통신을 HTTPS로 암호화합니다.",
         "데이터베이스 접근 규칙으로 본인 데이터만 읽고 쓸 수 있게 제한합니다.",
-        "오류 정보에는 할 일 내용과 이메일을 담지 않도록 허용된 항목만 보냅니다.",
+        "Sentry로 보내는 오류 정보에는 할 일 내용과 이메일을 담지 않도록 허용된 항목만 보냅니다.",
       ],
     },
     {
