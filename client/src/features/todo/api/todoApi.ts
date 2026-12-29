@@ -226,17 +226,6 @@ export const deleteTodo = async (id: string) => {
   await coreDeleteTodo(db, getUserId(), id);
 };
 
-export const updateToDone = async (id: string) => {
-  const userId = getUserId();
-  const now = new Date().toISOString();
-  const docRef = doc(db, "todos", id);
-  const existing = await getDoc(docRef);
-  if (!existing.exists()) throw new Error("Todo not found");
-  if (existing.data().userId !== userId) throw new Error("Forbidden");
-  await updateDoc(docRef, { status: "done", doneAt: now, updatedAt: now });
-  return mapDocToTodo(docRef.id, { ...existing.data(), status: "done", doneAt: now, updatedAt: now });
-};
-
 export const updateTodoDueAt = async (
   id: string,
   dueAt: string | null,

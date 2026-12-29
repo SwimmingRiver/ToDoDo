@@ -3,7 +3,6 @@ export { useGetTodos } from "./useGetTodos";
 export { useGetArchivedTodos, ARCHIVED_TODOS_KEY } from "./useGetArchivedTodos";
 export { useDeleteTodo } from "./useDeleteTodo";
 export { useUpdateTodo } from "./useUpdateTodo";
-export { useUpdateToDone } from "./useUpdateToDone";
 export { useUpdateTodoDueAt } from "./useUpdateTodoDueAt";
 export { useCreateTodo } from "./useCreateTodo";
 export { useCreateChildTodo } from "./useCreateChildTodo";

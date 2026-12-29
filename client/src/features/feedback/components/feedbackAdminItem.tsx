@@ -24,6 +24,7 @@ const FeedbackAdminItem = ({ item }: { item: FeedbackItem }) => {
       </Meta>
       <Content>{item.content}</Content>
       <StatusSelect
+        fieldSize="sm"
         aria-label="상태"
         value={item.status}
         disabled={isPending}

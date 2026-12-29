@@ -15,6 +15,19 @@ export const useUpdateTodo = () => {
       await queryClient.cancelQueries({ queryKey: ["todos"] });
       const previous = queryClient.getQueryData<Todo[]>(["todos"]);
 
+      // 상세는 다른 캐시를 본다. 여기서 같이 바꾸지 않으면, 상세에서 상태를 바꾼 직후
+      // (다시 읽어오기 전) "저장"을 눌렀을 때 옛 상태가 함께 저장돼 변경이 되돌아간다.
+      const detailKey = ["todoDetail", updatedTodo.id];
+      await queryClient.cancelQueries({ queryKey: detailKey });
+      const previousDetail = queryClient.getQueryData<Todo>(detailKey);
+      queryClient.setQueryData<Todo>(detailKey, (old) =>
+        old && {
+          ...old,
+          ...updatedTodo,
+          doneAt: resolveDoneAt(old, updatedTodo.status, new Date().toISOString()),
+        },
+      );
+
       queryClient.setQueryData<Todo[]>(["todos"], (old = []) => {
         const now = new Date().toISOString();
         // 완료 시각은 editTodo와 같은 규칙으로 정한다 — 호출부는 status만 넘기는 경우가 많다.
@@ -49,11 +62,14 @@ export const useUpdateTodo = () => {
         return next;
       });
 
-      return { previous };
+      return { previous, previousDetail };
     },
-    onError: (_err, _todo, context) => {
+    onError: (_err, todo, context) => {
       if (context?.previous) {
         queryClient.setQueryData(["todos"], context.previous);
+      }
+      if (context?.previousDetail) {
+        queryClient.setQueryData(["todoDetail", todo.id], context.previousDetail);
       }
     },
     // 상세 페이지(useTodoDetail)는 목록과 별도의 쿼리 키(["todoDetail", id])를 쓴다.
