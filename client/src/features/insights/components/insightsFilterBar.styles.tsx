@@ -1,6 +1,6 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
-import { radius } from "@/styles/radius";
+import { Select } from "@/shared/ui/field";
 
 /** 좁은 화면에선 탭 줄과 select가 두 줄로 wrap된다. */
 const Bar = styled.div`
@@ -36,22 +36,9 @@ const TabButton = styled.button<{ $active: boolean }>`
   }
 `;
 
-/* todoForm.styles.tsx의 Select와 같은 모양. */
-const ProjectSelect = styled.select`
+const ProjectSelect = styled(Select)`
   flex: 0 1 220px;
   min-width: 160px;
-  padding: 8px 12px;
-  font-size: 13px;
-  border: 1px solid ${colors.border.tertiary};
-  border-radius: ${radius.md};
-  background-color: ${colors.background.primary};
-  color: ${colors.text.primary};
-  outline: none;
-  cursor: pointer;
-
-  &:focus {
-    border-color: ${colors.brand.strong};
-  }
 `;
 
 export { Bar, TabList, TabButton, ProjectSelect };
