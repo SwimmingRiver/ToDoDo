@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import type { ReactElement } from "react";
+import { Alert } from "react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
 const mockUseTodos = jest.fn();
@@ -637,6 +639,59 @@ describe("TodoListScreen", () => {
       await fireEvent.press(screen.getByTestId("list-tab-done"));
       expect(await screen.findByText("지난 기록을 불러오지 못했어요")).toBeTruthy();
       expect(screen.queryByText("완료한 할 일이 아직 없어요")).toBeNull();
+    });
+  });
+
+  describe("다시 불러오기", () => {
+    type RefreshElement = ReactElement<{ onRefresh: () => Promise<void> }>;
+    const pull = async () => {
+      const control = screen.getByTestId("todo-list-scroll").props.refreshControl as RefreshElement;
+      await act(async () => {
+        await control.props.onRefresh();
+      });
+    };
+
+    it("불러오기에 실패하면 '다시 시도'로 다시 불러온다", async () => {
+      const refetch = jest.fn();
+      mockUseTodos.mockReturnValue({ isLoading: false, isError: true, data: undefined, refetch });
+      const { TodoListScreen } = await import("../TodoListScreen");
+      await render(<TodoListScreen />);
+
+      await fireEvent.press(screen.getByText("다시 시도"));
+
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("새로고침만 실패했으면 보이던 목록을 그대로 둔다", async () => {
+      mockUseTodos.mockReturnValue({ isLoading: false, isError: true, data: [rootTodo()], refetch: jest.fn() });
+      const { TodoListScreen } = await import("../TodoListScreen");
+      await render(<TodoListScreen />);
+
+      expect(screen.getByText("루트 할 일")).toBeTruthy();
+      expect(screen.queryByText("할 일을 불러오지 못했어요")).toBeNull();
+    });
+
+    it("남은 일 탭에서 당기면 할 일만, 완료 탭에서 당기면 보관분까지 다시 읽는다", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const refetch = jest.fn(async () => ({ isError: false }));
+      const refetchArchived = jest.fn(async () => ({ isError: false }));
+      mockUseTodos.mockReturnValue({ isLoading: false, isError: false, data: [rootTodo()], refetch });
+      mockUseArchivedTodos.mockReturnValue({
+        data: [], isLoading: false, isError: false, refetch: refetchArchived,
+      });
+      const { TodoListScreen } = await import("../TodoListScreen");
+      await render(<TodoListScreen />);
+
+      await pull();
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(refetchArchived).not.toHaveBeenCalled();
+
+      await fireEvent.press(screen.getByText("완료"));
+      await pull();
+      expect(refetch).toHaveBeenCalledTimes(2);
+      expect(refetchArchived).toHaveBeenCalledTimes(1);
+      expect(alertSpy).not.toHaveBeenCalled();
+      alertSpy.mockRestore();
     });
   });
 });
