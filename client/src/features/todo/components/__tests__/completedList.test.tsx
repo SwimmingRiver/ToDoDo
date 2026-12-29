@@ -103,8 +103,8 @@ describe('CompletedList (완료 탭)', () => {
     const headings = screen.getAllByRole('heading').map((h) => h.textContent)
     expect(headings).toEqual(['2026년 11월', '2026년 9월'])
     expect(screen.getByText('기말 과제 제출')).toBeInTheDocument()
-    expect(screen.getByText('11-20 완료')).toBeInTheDocument()
-    expect(screen.getByText('09-02 완료')).toBeInTheDocument()
+    expect(screen.getByText('11월 20일 완료')).toBeInTheDocument()
+    expect(screen.getByText('9월 2일 완료')).toBeInTheDocument()
   })
 
   it('진행 중인 루트는 완료 탭에 나오지 않는다', async () => {
@@ -152,7 +152,7 @@ describe('CompletedList (완료 탭)', () => {
 
     expect(await screen.findByText('3회 완료')).toBeInTheDocument()
     expect(screen.getAllByText('물 마시기')).toHaveLength(1)
-    expect(screen.getByText('11-05 완료')).toBeInTheDocument()
+    expect(screen.getByText('11월 5일 완료')).toBeInTheDocument()
   })
 
   it('보관분 조회가 실패해도 최근 완료 카드는 보이고 안내가 나온다', async () => {

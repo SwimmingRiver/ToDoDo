@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import type { DraftItem, DraftFields } from "../hooks";
-import { Row, TextInput, Select, IconButton } from "./aiPlanModal.styles";
+import { Row, IconButton } from "./aiPlanModal.styles";
+import { Input, Select } from "@/shared/ui/field";
 import { PRIORITY_LABELS } from "./priorityLabels";
 
 interface PlanItemRowProps {
@@ -16,14 +17,14 @@ const PlanItemRow = ({ item, today, onChange, onToggle, onRemove }: PlanItemRowP
   return (
     <Row>
       <input type="checkbox" checked={item.checked} onChange={onToggle} aria-label={`${label} 포함`} />
-      <TextInput
+      <Input $size="sm"
         value={item.title}
         onChange={(e) => onChange({ title: e.target.value })}
         maxLength={100}
         placeholder="할 일 제목"
         aria-label={`${label} 제목`}
       />
-      <TextInput
+      <Input $size="sm"
         type="date"
         value={item.dueDate ?? ""}
         min={today}
@@ -31,6 +32,7 @@ const PlanItemRow = ({ item, today, onChange, onToggle, onRemove }: PlanItemRowP
         aria-label={`${label} 마감일`}
       />
       <Select
+        fieldSize="sm"
         value={item.priority}
         onChange={(e) => onChange({ priority: e.target.value as DraftFields["priority"] })}
         aria-label={`${label} 우선순위`}

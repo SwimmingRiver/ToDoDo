@@ -1,6 +1,7 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
 import { radius } from "@/styles/radius";
+import { Select } from "@/shared/ui/field";
 
 const Card = styled.div`
   display: flex;
@@ -29,15 +30,9 @@ const Content = styled.p`
   word-break: break-word;
 `;
 
-const StatusSelect = styled.select`
+const StatusSelect = styled(Select)`
   align-self: flex-start;
-  padding: 6px 8px;
-  font-size: 13px;
-  font-family: inherit;
-  color: ${colors.text.primary};
-  background-color: ${colors.background.primary};
-  border: 1px solid ${colors.border.secondary};
-  border-radius: ${radius.md};
+  width: auto;
 `;
 
 const ErrorText = styled.span`

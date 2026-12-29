@@ -24,8 +24,6 @@ import {
   AddButtonRow,
   AiPlanButton,
   ListWrapper,
-  ProjectListToolbar,
-  ProjectCountText,
 } from "./todoList.styles";
 import { Plus, ClipboardList, Goal } from "lucide-react";
 import { EmptyState } from "@/shared";
@@ -229,6 +227,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
   return (
     <TodoListContainer>
       <Modal
+        title="할 일 추가"
         isOpen={isOpen}
         setIsOpen={setIsOpen}
         disabled={isAddSubmitting}
@@ -241,6 +240,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         }
       />
       <Modal
+        title="할 일 수정"
         isOpen={isEditOpen}
         setIsOpen={setIsEditOpen}
         disabled={isEditSubmitting}
@@ -284,6 +284,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
         onCancel={() => setDeleteTargetId(null)}
       />
       <Modal
+        title="하위 할 일 추가"
         isOpen={isAddChildOpen}
         setIsOpen={setIsAddChildOpen}
         disabled={isAddChildSubmitting}
@@ -344,11 +345,6 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
           />
         ) : (
           <>
-            <ProjectListToolbar>
-              <ProjectCountText>
-                할 일 {projectCards.length}개
-              </ProjectCountText>
-            </ProjectListToolbar>
             <TodoChecklist
               sections={listSections}
               isProjectExpanded={isProjectExpanded}

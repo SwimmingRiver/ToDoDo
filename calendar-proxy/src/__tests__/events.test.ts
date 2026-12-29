@@ -92,4 +92,71 @@ describe("handleGetEvents", () => {
     const body = (await response.json()) as { error: string };
     expect(body.error).toBe("PREMIUM_REQUIRED");
   });
+
+  describe("일정이 여러 쪽일 때", () => {
+    const setup = async () => {
+      const { verifyFirebaseIdToken } = await import("@tododo/worker-auth");
+      const { getTokenRecord } = await import("../tokenStore");
+      const { refreshAccessToken } = await import("../googleOAuth");
+      vi.mocked(verifyFirebaseIdToken).mockResolvedValue({ uid: "user-1", premium: true, premiumUntil: null, identities: {} });
+      vi.mocked(getTokenRecord).mockResolvedValue({ refreshToken: "rt" });
+      vi.mocked(refreshAccessToken).mockResolvedValue({ access_token: "at", expires_in: 3600 });
+    };
+    const page = (id: string, nextPageToken?: string) => ({
+      ok: true,
+      json: async () => ({
+        items: [{ id, summary: id, start: { date: "2026-09-05" }, end: { date: "2026-09-06" } }],
+        nextPageToken,
+      }),
+    });
+
+    it("nextPageToken이 없을 때까지 같은 범위로 이어 받아 합친다", async () => {
+      await setup();
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(page("a", "t2"))
+        .mockResolvedValueOnce(page("b", "t3"))
+        .mockResolvedValueOnce(page("c"));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const response = await handleGetEvents(makeRequest(), makeEnv());
+      const body = (await response.json()) as { events: { id: string }[] };
+
+      expect(body.events.map((e) => e.id)).toEqual(["a", "b", "c"]);
+      const params = fetchMock.mock.calls.map(([url]) => new URL(url as string).searchParams);
+      expect(params.map((p) => p.get("pageToken"))).toEqual([null, "t2", "t3"]);
+      expect(params.map((p) => p.get("maxResults"))).toEqual(["2500", "2500", "2500"]);
+      // nextPageToken을 fields에서 빠뜨리면 첫 쪽에서 조용히 끝난다
+      expect(params[0].get("fields")).toBe("nextPageToken,items(id,summary,start,end)");
+      // 쪽마다 timeMin·timeMax가 달라지면 구글이 pageToken을 거부한다
+      expect(new Set(params.map((p) => `${p.get("timeMin")}|${p.get("timeMax")}`)).size).toBe(1);
+    });
+
+    it("중간 쪽이 실패하면 일부만 주지 않고 502를 반환한다", async () => {
+      await setup();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValueOnce(page("a", "t2")).mockResolvedValueOnce({ ok: false, status: 500 }),
+      );
+
+      const response = await handleGetEvents(makeRequest(), makeEnv());
+      expect(response.status).toBe(502);
+    });
+
+    it("구글이 nextPageToken을 계속 줘도 10쪽에서 멈추고 받은 만큼 반환한다", async () => {
+      await setup();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const fetchMock = vi.fn().mockImplementation(async () => page("x", "again"));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const response = await handleGetEvents(makeRequest(), makeEnv());
+      const body = (await response.json()) as { events: unknown[] };
+
+      expect(response.status).toBe(200);
+      expect(fetchMock).toHaveBeenCalledTimes(10);
+      expect(body.events).toHaveLength(10);
+      expect(warn).toHaveBeenCalledOnce();
+      warn.mockRestore();
+    });
+  });
 });
