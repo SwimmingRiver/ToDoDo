@@ -11,7 +11,7 @@ import {
   chunkSyncBatch,
   type SyncFailureLog,
 } from "@tododo/core/dist/calendarSync/index.js";
-import { db } from "../firebase";
+import { auth, db } from "../firebase";
 import { useAuthState } from "../auth/useAuthState";
 import { useTodos } from "../hooks/useTodos";
 import { syncTodosToCalendar, CalendarRevokedError, CalendarNotConnectedError } from "./calendarProxyApi";
@@ -144,6 +144,9 @@ export const useSyncTodosToCalendar = (): void => {
     // Firestore update가 batch 전체를 실패시켜 같은 묶음의 다른 항목 googleEventId까지
     // 잃는다(리뷰). 캐시가 비어 있으면(테스트 등) 시작 때 todos로 대신한다.
     const readLatestTodos = (): Todo[] => queryClient.getQueryData<Todo[]>(["todos", uid]) ?? todos;
+    // 루프는 로그아웃·계정 전환 뒤에도 계속 돈다. 이 클로저의 uid는 시작할 때 값이라 지금
+    // 로그인한 사용자를 firebase에서 직접 읽어 비교한다.
+    const isSameUser = (): boolean => auth.currentUser?.uid === uid;
 
     (async () => {
       let wroteAny = false;
@@ -156,6 +159,10 @@ export const useSyncTodosToCalendar = (): void => {
           // 동기화 도중 연동이 해제됐거나 uid가 바뀌어 snapshotRef가 교체됐다면 남은 묶음은
           // 보내지 않는다.
           if (snapshotRef.current !== snapshot) break;
+          // 도중에 로그아웃했거나 계정이 바뀌었다면 멈춘다. 요청은 보내는 순간의 로그인 토큰을
+          // 쓰므로, 계속 보내면 이전 계정의 할 일이 새 계정의 캘린더로 갈 수 있다. 못 보낸
+          // 항목은 스냅샷에 없어 그 계정으로 다시 로그인하면 이어서 보낸다.
+          if (!isSameUser()) break;
 
           // 지워졌거나 더 이상 대상이 아닌 할 일의 upsert는 뺀다(삭제는 스냅샷 기준이라 그대로).
           // 빠진 항목은 다음 실행의 planCalendarSync가 최신 상태로 다시 판단한다.
@@ -228,7 +235,11 @@ export const useSyncTodosToCalendar = (): void => {
           }
         }
       } catch (error) {
-        if (error instanceof CalendarRevokedError) {
+        if (!isSameUser()) {
+          // 로그아웃·계정 전환으로 끊긴 실패다. markCalendarRevoked는 지금 로그인한 사용자의
+          // 문서에 쓰므로, 이전 계정의 revoked를 새 계정에 기록하지 않게 상태도 바꾸지 않는다.
+          console.warn("[calendar] 로그아웃·계정 전환으로 동기화를 멈춥니다", error);
+        } else if (error instanceof CalendarRevokedError) {
           await markCalendarRevoked(queryClient);
         } else if (error instanceof CalendarNotConnectedError) {
           // 다른 기기에서 이미 해제됐는데 이 기기의 연동 캐시가 stale한 경우 —
