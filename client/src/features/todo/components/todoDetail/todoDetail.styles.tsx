@@ -1,9 +1,6 @@
 import { css, keyframes, styled } from "styled-components";
 import { media } from "../../../../styles/breakpoints";
 import { colors } from "@/styles/colors";
-import { statusColors, type Status } from "@/styles/statusColors";
-import { urgencyColors } from "@/styles/urgencyColors";
-import { nativeDateInputReset } from "@/styles/nativeDateInput";
 import { ChildTodoCardList } from "../projectCard.styles";
 
 const slideIn = keyframes`
@@ -148,30 +145,6 @@ const LabelRow = styled.div`
   min-height: 20px;
 `;
 
-const Input = styled.input`
-  width: 100%;
-  padding: 12px 14px;
-  font-size: 14px;
-  border: 1px solid ${colors.border.secondary};
-  border-radius: 8px;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-
-  &::placeholder {
-    color: ${colors.text.tertiary};
-  }
-
-  &:focus {
-    border-color: ${colors.brand.strong};
-    box-shadow: 0 0 0 3px color-mix(in srgb, ${colors.brand.strong} 12%, transparent);
-  }
-
-  &[type="datetime-local"] {
-    ${nativeDateInputReset}
-  }
-`;
-
 /**
  * TextArea와 DescriptionOverlay가 **같은 줄바꿈**을 만들기 위해 픽셀 단위로 일치해야
  * 하는 값들. 한쪽만 수정하는 사고를 막으려고 한 곳에서 정의해 양쪽에 보간한다.
@@ -307,23 +280,6 @@ const DescriptionField = styled.div<{ $highlight: boolean }>`
     `}
 `;
 
-const Select = styled.select`
-  width: 100%;
-  padding: 12px 36px 12px 14px;
-  font-size: 14px;
-  border: 1px solid ${colors.border.secondary};
-  border-radius: 8px;
-  outline: none;
-  box-sizing: border-box;
-  cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-
-  &:focus {
-    border-color: ${colors.brand.strong};
-    box-shadow: 0 0 0 3px color-mix(in srgb, ${colors.brand.strong} 12%, transparent);
-  }
-`;
-
 const InfoRow = styled.div`
   display: flex;
   gap: 16px;
@@ -452,45 +408,6 @@ const Button = styled.button<{ $variant?: "primary" | "secondary" | "danger" }>`
   }
 `;
 
-const StatusBadge = styled.span<{ $status: Status }>`
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
-  background-color: ${({ $status }) => statusColors[$status].light};
-  color: ${({ $status }) => statusColors[$status].main};
-`;
-
-const priorityStyles = {
-  high: {
-    border: colors.danger.main,
-    background: colors.danger.background,
-    text: colors.danger.text,
-  },
-  medium: {
-    border: urgencyColors.soon.text,
-    background: urgencyColors.soon.background,
-    text: urgencyColors.soon.text,
-  },
-  low: {
-    border: colors.border.tertiary,
-    background: colors.background.secondary,
-    text: colors.text.secondary,
-  },
-} as const;
-
-const PriorityBadge = styled.span<{ $priority: keyof typeof priorityStyles }>`
-  display: inline-block;
-  padding: 4px 10px 4px 8px;
-  border-left: 3px solid ${({ $priority }) => priorityStyles[$priority].border};
-  border-radius: 0 4px 4px 0;
-  font-size: 12px;
-  font-weight: 500;
-  background-color: ${({ $priority }) => priorityStyles[$priority].background};
-  color: ${({ $priority }) => priorityStyles[$priority].text};
-`;
-
 const ErrorText = styled.span`
   color: ${colors.danger.text};
   font-size: 12px;
@@ -606,12 +523,10 @@ export {
   FormGroup,
   Label,
   LabelRow,
-  Input,
   TextArea,
   DescriptionField,
   DescriptionOverlay,
   OverlayLink,
-  Select,
   InfoRow,
   InfoItem,
   InfoLabel,
@@ -620,8 +535,6 @@ export {
   PanelFooterActions,
   DeleteButtonLabel,
   Button,
-  StatusBadge,
-  PriorityBadge,
   ErrorText,
   SubtaskSectionHeader,
   SubtaskLabelGroup,

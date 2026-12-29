@@ -15,7 +15,7 @@ const NAV_ITEMS = [
   { path: "/today", icon: <Sun size={16} />, label: "오늘" },
   { path: "/todo", icon: <ListTodo size={16} />, label: "목록" },
   { path: "/calendar", icon: <CalendarDays size={16} />, label: "캘린더" },
-  { path: "/insights", icon: <BarChart3 size={16} />, label: "인사이트" },
+  { path: "/insights", icon: <BarChart3 size={16} />, label: "통계" },
 ];
 
 // 펼침/접기 토글은 헤더(로고 왼쪽)에 있다. 이 컴포넌트는 열림 상태만 받아 그린다.

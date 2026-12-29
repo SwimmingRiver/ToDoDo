@@ -1,5 +1,6 @@
 import { styled, keyframes } from "styled-components";
 import { media } from "@/styles/breakpoints";
+import { fieldBox } from "@/shared/ui/field";
 import { colors } from "@/styles/colors";
 
 const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
@@ -48,24 +49,10 @@ export const Title = styled.h3`
 `;
 
 export const Textarea = styled.textarea`
-  width: 100%;
+  ${fieldBox}
   min-height: 120px;
-  padding: 10px 12px;
-  font-size: 14px;
-  font-family: inherit;
-  border: 1px solid ${colors.border.secondary};
-  border-radius: 8px;
+  padding: 12px 14px;
   resize: vertical;
-
-  &:focus {
-    outline: none;
-    border-color: ${colors.brand.strong};
-  }
-
-  &:disabled {
-    background-color: ${colors.background.secondary};
-    cursor: not-allowed;
-  }
 `;
 
 export const CharCount = styled.span`
