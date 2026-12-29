@@ -44,6 +44,19 @@ describe("TodoListPage", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
+  it("불러오는 동안의 골격도 목록과 같은 가운데 720px 단 안에 그려 로딩이 끝나도 폭이 튀지 않는다", () => {
+    vi.mocked(useGetTodos).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+      refetch,
+    } as unknown as ReturnType<typeof useGetTodos>);
+    const { container } = render(<TodoListPage />);
+
+    const column = container.firstElementChild as HTMLElement;
+    expect(getComputedStyle(column).maxWidth).toBe("720px");
+  });
+
   it("정상이면 목록을 보여 주고 '다시 시도'는 없다", () => {
     vi.mocked(useGetTodos).mockReturnValue({
       data: [],

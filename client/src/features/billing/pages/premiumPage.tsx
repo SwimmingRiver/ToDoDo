@@ -4,7 +4,8 @@ import { DEFAULT_ENTITLEMENT } from "@/features/entitlement/types";
 import { PREMIUM_BENEFITS, PREMIUM_MONTHLY_PRICE_LABEL } from "../config";
 import { useCheckout, useOpenPortal, useStartTrial } from "../hooks";
 import DuplicateSubscriptionBanner from "../components/duplicateSubscriptionBanner";
-import { formatMonthDay, getPremiumView } from "../utils/premiumView";
+import { formatMonthDay } from "@/shared/utils/formatToday";
+import { getPremiumView } from "../utils/premiumView";
 import {
   Actions,
   Benefit,

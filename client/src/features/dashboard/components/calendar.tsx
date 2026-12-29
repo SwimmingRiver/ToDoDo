@@ -592,7 +592,7 @@ const Calendar = () => {
         </AddButton>
       </BottomSheet>
 
-      <Modal isOpen={isCreateModalOpen} setIsOpen={setIsCreateModalOpen} disabled={isCreateSubmitting} submitLabel="추가">
+      <Modal title="할 일 추가" isOpen={isCreateModalOpen} setIsOpen={setIsCreateModalOpen} disabled={isCreateSubmitting} submitLabel="추가">
         <TodoForm
           initialStartDate={selectedDate ?? undefined}
           onClose={() => setIsCreateModalOpen(false)}

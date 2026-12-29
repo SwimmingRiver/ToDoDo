@@ -1,29 +1,9 @@
-import { useForm } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { colors } from "@/styles/colors";
-import {
-  REMINDER_SETTING_OPTIONS,
-  REMINDER_UNIT_OPTIONS,
-  CUSTOM_REMINDER_CHOICE,
-  DEFAULT_CUSTOM_REMINDER,
-  offsetToCustom,
-  resolveReminderChoice,
-  customToOffset,
-  parseReminderSetting,
-  isReminderAlreadyPassed,
-  REMINDER_DISABLED_HINT,
-  REMINDER_PASSED_HINT,
-  REMINDER_RECURRING_HINT,
-  toReminderChoice,
-  useReminderDefault,
-  useReminderPrompt,
-} from "@/features/reminders";
-import {
-  DEFAULT_REMINDER_SETTING,
-  reminderSettingLabel,
-  type ReminderSetting,
-  type ReminderUnit,
-} from "@tododo/core/dist/reminders/index.js";
+import { useReminderPrompt } from "@/features/reminders";
+import type { ReminderSetting } from "@tododo/core/dist/reminders/index.js";
+import { Input, Select } from "@/shared/ui/field";
 
 import {
   useCreateTodo,
@@ -50,10 +30,15 @@ import {
   toRecurrenceRule,
 } from "../recurrence/recurrenceTransform";
 import type { RecurrenceFormValue } from "../recurrence/recurrenceFields.types";
+import ReminderFields from "../reminder/reminderFields";
+import {
+  resolveReminderFormFields,
+  toReminderFormFields,
+  type ReminderFormFields,
+} from "../reminder/reminderFormFields";
 import {
   FormContainer,
   InputLabel,
-  Input,
   DateTimeRow,
   FieldHint,
   TextArea,
@@ -61,31 +46,16 @@ import {
   MoreButtonContainer,
   DetailSection,
   DetailContent,
-  Select,
-  ReminderHint,
-  CustomReminderRow,
-  CustomReminderSuffix,
 } from "./todoForm.styles";
 
 
-interface TodoFormData {
+interface TodoFormData extends ReminderFormFields {
   title: string;
   description?: string;
   priority?: "low" | "medium" | "high";
   startAt?: string;
   dueAt?: string;
-  /** select 값: "default" | "off" | "0" | "10" | ... | "custom" — 저장 전 resolveReminderChoice로 바꾼다. */
-  reminder?: string;
-  /** reminder가 "custom"일 때의 직접 입력 칸. 문서에는 저장하지 않는다. */
-  reminderAmount?: string;
-  reminderUnit?: ReminderUnit;
 }
-
-/** 편집 시 직접 입력 칸 초기값: 저장된 값이 비프리셋이면 그 값을 단위로 풀어 채운다. */
-const initialCustomReminder = (value: unknown) =>
-  toReminderChoice(value) === CUSTOM_REMINDER_CHOICE && typeof value === "number"
-    ? offsetToCustom(value)
-    : DEFAULT_CUSTOM_REMINDER;
 
 interface TodoFormProps {
   todo?: Todo;
@@ -102,13 +72,7 @@ interface TodoFormProps {
 const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChange }: TodoFormProps) => {
   const [showMore, setShowMore] = useState(false);
   const toast = useToast();
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors },
-  } = useForm<TodoFormData>({
+  const form = useForm<TodoFormData>({
     defaultValues: todo
       ? {
           title: todo.title,
@@ -116,17 +80,20 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
           priority: todo.priority,
           startAt: todo.startAt ? toDatetimeLocalValue(todo.startAt) : undefined,
           dueAt: todo.dueAt ? toDatetimeLocalValue(todo.dueAt) : undefined,
-          reminder: toReminderChoice(todo.reminderOffsetMinutes),
-          reminderAmount: initialCustomReminder(todo.reminderOffsetMinutes).amount,
-          reminderUnit: initialCustomReminder(todo.reminderOffsetMinutes).unit,
+          ...toReminderFormFields(todo.reminderOffsetMinutes),
         }
       : {
-          reminder: "default",
-          reminderAmount: DEFAULT_CUSTOM_REMINDER.amount,
-          reminderUnit: DEFAULT_CUSTOM_REMINDER.unit,
+          ...toReminderFormFields(null),
           ...(initialStartDate && { startAt: `${initialStartDate}T00:00` }),
         },
   });
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = form;
   const createTodo = useCreateTodo();
   const updateTodo = useUpdateTodo();
   const createChildTodo = useCreateChildTodo();
@@ -160,9 +127,7 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
   const startTimeUnset = splitStart && !!startDate && !startTime;
 
   const startAtWatch = watch("startAt");
-  const dueAtWatch = watch("dueAt");
   const descriptionWatch = watch("description");
-  const { data: reminderDefault = DEFAULT_REMINDER_SETTING } = useReminderDefault();
   const { offerReminders } = useReminderPrompt();
   // 저장 성공 후 마감이 있으면 알림 안내를 제안한다(조건 판단은 Provider가 한다).
   const offerIfDue = (dueAtIso: string | null) => {
@@ -197,25 +162,6 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
   const [recurrenceValue, setRecurrenceValue] = useState<RecurrenceFormValue | null>(
     () => toFormValue(todo?.recurrence ?? null),
   );
-  // 마감이 없고 반복도 아니면 알림을 걸 수 없다. 숨기지 않고 비활성+이유 안내(앱과 같게).
-  const reminderDisabled = !(dueAtWatch || (recurrenceValue && startAtWatch));
-  const reminderWatch = watch("reminder");
-  const reminderAmountField = register("reminderAmount");
-  const reminderAmountWatch = watch("reminderAmount");
-  const reminderUnitWatch = watch("reminderUnit");
-  // 반복은 회차마다 마감이 달라 판단하지 않는다. 직접 입력이 잘못된 값이면 오류는 저장 때 알린다.
-  const reminderPassed =
-    !reminderDisabled &&
-    !recurrenceValue &&
-    !!dueAtWatch &&
-    isReminderAlreadyPassed(
-      new Date(dueAtWatch).toISOString(),
-      reminderWatch === CUSTOM_REMINDER_CHOICE
-        ? customToOffset({ amount: reminderAmountWatch ?? "", unit: reminderUnitWatch ?? DEFAULT_CUSTOM_REMINDER.unit })
-        : parseReminderSetting(reminderWatch),
-      Date.now(),
-    );
-
   // 반복의 시작 앵커는 startAt이다. startAt이 지워지면(반복이 이미 켜진 상태) 반복
   // 체크박스를 강제 OFF하고 value를 리셋한다.
   useEffect(() => {
@@ -304,10 +250,7 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
     const startAtIso = data.startAt ? new Date(data.startAt).toISOString() : null;
     let reminderOffsetMinutes: ReminderSetting | null = null;
     if (isRecurring || dueAtIso) {
-      const resolved = resolveReminderChoice(reminder ?? "default", {
-        amount: reminderAmount ?? "",
-        unit: reminderUnit ?? DEFAULT_CUSTOM_REMINDER.unit,
-      });
+      const resolved = resolveReminderFormFields({ reminder, reminderAmount, reminderUnit });
       if (!resolved.ok) {
         toast.error("입력 확인", resolved.error);
         return;
@@ -548,56 +491,9 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
               <option value="high">높음</option>
             </Select>
 
-            <InputLabel htmlFor="todo-reminder">알림</InputLabel>
-            <Select
-              id="todo-reminder"
-              aria-label="알림"
-              aria-describedby={
-                reminderDisabled
-                  ? "todo-reminder-hint"
-                  : showRecurrenceSection && recurrenceValue
-                    ? "todo-reminder-recurring-hint"
-                    : undefined
-              }
-              {...register("reminder")}
-              disabled={reminderDisabled}
-            >
-              <option value="default">기본값 ({reminderSettingLabel(reminderDefault)})</option>
-              {REMINDER_SETTING_OPTIONS.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-              <option value={CUSTOM_REMINDER_CHOICE}>직접 입력</option>
-            </Select>
-            {!reminderDisabled && reminderWatch === CUSTOM_REMINDER_CHOICE && (
-              <CustomReminderRow>
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  aria-label="알림 시점 숫자"
-                  {...reminderAmountField}
-                  onChange={(e) => {
-                    // 숫자 외 글자(붙여넣기 포함)는 칸에 남기지 않는다.
-                    e.target.value = e.target.value.replace(/\D/g, "");
-                    reminderAmountField.onChange(e);
-                  }}
-                />
-                <Select aria-label="알림 시점 단위" {...register("reminderUnit")}>
-                  {REMINDER_UNIT_OPTIONS.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-                <CustomReminderSuffix>전</CustomReminderSuffix>
-              </CustomReminderRow>
-            )}
-            {reminderDisabled && <ReminderHint id="todo-reminder-hint">{REMINDER_DISABLED_HINT}</ReminderHint>}
-            {reminderPassed && <ReminderHint role="status">{REMINDER_PASSED_HINT}</ReminderHint>}
-            {!reminderDisabled && showRecurrenceSection && recurrenceValue && (
-              <ReminderHint id="todo-reminder-recurring-hint">{REMINDER_RECURRING_HINT}</ReminderHint>
-            )}
+            <FormProvider {...form}>
+              <ReminderFields isRecurring={showRecurrenceSection && recurrenceValue !== null} />
+            </FormProvider>
 
             {showRecurrenceSection && (
               <RecurrenceFields

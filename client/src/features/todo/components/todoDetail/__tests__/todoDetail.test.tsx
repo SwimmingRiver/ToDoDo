@@ -6,6 +6,7 @@ import TodoDetail from '../todoDetail'
 import type { Todo } from '../../../types/todo.type'
 import { ToastProvider } from '@/shared/ui/toast/toastContext'
 import { setupUser } from '@/test/setupUser'
+import { REMINDER_DISABLED_HINT } from '@/features/reminders'
 
 vi.mock('@/shared/lib/firebase', () => ({
   auth: { currentUser: null },
@@ -35,6 +36,13 @@ const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
   ...overrides,
 })
 
+const { offerRemindersMock } = vi.hoisted(() => ({ offerRemindersMock: vi.fn() }))
+vi.mock('@/features/reminders', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/reminders')>()),
+  useReminderDefault: () => ({ data: 30 }),
+  useReminderPrompt: () => ({ offerReminders: offerRemindersMock }),
+}))
+
 /**
  * 고정 객체를 반환하면 "서버 데이터가 갱신되는" 상황 자체를 재현할 수 없다.
  * useTodoDetail이 매 렌더 읽어가는 가변 홀더로 두어 refetch를 흉내낸다.
@@ -48,6 +56,7 @@ const mockState = vi.hoisted(() => ({
   /** useGetTodos가 돌려줄 전체 목록(하위 할 일 렌더용). */
   allTodos: [] as unknown[],
   updateTodo: vi.fn(),
+  updatePending: false,
 }))
 
 vi.mock('../../../hooks', () => ({
@@ -72,7 +81,7 @@ vi.mock('../../../hooks', () => ({
         }
       : mockState.todo,
   }),
-  useUpdateTodo: () => ({ mutate: mockState.updateTodo }),
+  useUpdateTodo: () => ({ mutate: mockState.updateTodo, isPending: mockState.updatePending }),
   useCreateRecurringTodo: () => ({ mutate: mockState.createRecurringTodo }),
   useEditRecurringSeries: () => ({ mutate: mockState.editRecurringSeries, isPending: false }),
   useDeleteTodo: () => ({ mutate: vi.fn(), isPending: false }),
@@ -105,6 +114,8 @@ beforeEach(() => {
   mockState.byId = false
   mockState.allTodos = []
   mockState.updateTodo.mockReset()
+  mockState.updatePending = false
+  offerRemindersMock.mockReset()
   mockState.editRecurringSeries.mockReset()
   mockState.createRecurringTodo.mockReset()
 })
@@ -413,7 +424,8 @@ describe('하위 할 일 카드의 버튼은 상세 폼을 제출하지 않는�
     await user.click(screen.getByRole('button', { name: '상태 변경' }))
     expect(onSubmit).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: /진행 중/ }))
+    // 상세의 상태 버튼에도 "진행 중"이 있다. 시트는 body 끝에 포털로 붙어 마지막에 온다.
+    await user.click(screen.getAllByRole('button', { name: /진행 중/ }).at(-1)!)
     expect(onSubmit).not.toHaveBeenCalled()
     expect(mockState.updateTodo).toHaveBeenCalledTimes(1)
     expect(mockState.updateTodo.mock.calls[0][0]).toMatchObject({ id: 'child-1', status: 'doing' })
@@ -429,6 +441,124 @@ describe('하위 할 일 카드의 버튼은 상세 폼을 제출하지 않는�
     await user.click(form.getByRole('button', { name: '할 일 편집' }))
     await user.click(form.getByRole('button', { name: '할 일 삭제' }))
     expect(onSubmit).not.toHaveBeenCalled()
+    expect(mockState.updateTodo).not.toHaveBeenCalled()
+  })
+})
+
+describe('상태 버튼', () => {
+  const statusGroup = () => within(screen.getByRole('group', { name: '상태' }))
+
+  it('지금 상태의 버튼만 눌린 상태로 보인다', () => {
+    mockState.todo = makeTodo({ status: 'doing' })
+    renderDetail()
+
+    expect(statusGroup().getByRole('button', { name: '진행 중' })).toHaveAttribute('aria-pressed', 'true')
+    expect(statusGroup().getByRole('button', { name: '할 일' })).toHaveAttribute('aria-pressed', 'false')
+    expect(statusGroup().getByRole('button', { name: '완료' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('누르면 저장 버튼 없이 상태만 바로 저장하고, 작성 중인 제목은 저장하지 않고 남긴다', async () => {
+    const user = setupUser()
+    renderDetail()
+    const title = screen.getByPlaceholderText('할 일 제목')
+    await user.type(title, ' 수정 중')
+
+    await user.click(statusGroup().getByRole('button', { name: '완료' }))
+
+    expect(mockState.updateTodo).toHaveBeenCalledTimes(1)
+    expect(mockState.updateTodo.mock.calls[0][0]).toMatchObject({ id: 'todo-1', status: 'done', title: '테스트 할 일' })
+    expect(title).toHaveValue('테스트 할 일 수정 중')
+  })
+
+  it('이미 선택된 상태나 저장 중에는 다시 저장하지 않는다', async () => {
+    const user = setupUser()
+    const { rerender } = renderDetail()
+    await user.click(statusGroup().getByRole('button', { name: '할 일' }))
+
+    mockState.updatePending = true
+    rerender(detailUi())
+    await user.click(statusGroup().getByRole('button', { name: '완료' }))
+
+    expect(mockState.updateTodo).not.toHaveBeenCalled()
+  })
+
+  it('저장에 실패하면 알려 준다', async () => {
+    mockState.updateTodo.mockImplementation((_todo, options) => options.onError())
+    const user = setupUser()
+    renderDetail()
+    await user.click(statusGroup().getByRole('button', { name: '완료' }))
+    expect(await screen.findByText('변경 실패')).toBeInTheDocument()
+  })
+
+  it('반복 회차도 확인 창 없이 그 회차의 상태만 바꾼다', async () => {
+    mockState.todo = makeTodo({
+      startAt: '2026-06-14T00:00:00.000Z',
+      dueAt: '2026-06-14T00:00:00.000Z',
+      recurrence: { type: 'daily', endType: 'indefinite' },
+      recurrenceId: 'series-1',
+    })
+    const user = setupUser()
+    renderDetail()
+    await user.click(statusGroup().getByRole('button', { name: '완료' }))
+
+    expect(mockState.updateTodo.mock.calls[0][0]).toMatchObject({ status: 'done' })
+    expect(mockState.editRecurringSeries).not.toHaveBeenCalled()
+  })
+
+  it('저장할 때는 폼을 연 때가 아니라 지금 상태를 보낸다', async () => {
+    const { rerender } = renderDetail()
+    mockState.todo = makeTodo({ status: 'done' })
+    rerender(detailUi())
+
+    fireEvent.submit(screen.getByPlaceholderText('할 일 제목').closest('form')!)
+    await waitFor(() => expect(mockState.updateTodo).toHaveBeenCalledTimes(1))
+    expect(mockState.updateTodo.mock.calls[0][0]).toMatchObject({ status: 'done' })
+  })
+})
+
+describe('상세의 알림 설정', () => {
+  const submit = () => fireEvent.submit(screen.getByPlaceholderText('할 일 제목').closest('form')!)
+
+  it('마감이 없으면 알림 칸이 비활성이고 이유를 안내한다', () => {
+    renderDetail()
+    expect(screen.getByRole('combobox', { name: '알림' })).toBeDisabled()
+    expect(screen.getByText(REMINDER_DISABLED_HINT)).toBeInTheDocument()
+  })
+
+  it('저장된 알림을 보여주고, 바꾸면 폼 전용 값 없이 분 단위로 저장한다', async () => {
+    mockState.todo = makeTodo({ dueAt: '2099-06-14T00:00:00.000Z', reminderOffsetMinutes: 60 })
+    const user = setupUser()
+    renderDetail()
+    const select = screen.getByRole('combobox', { name: '알림' })
+    expect(select).toHaveValue('60')
+
+    await user.selectOptions(select, '10')
+    submit()
+
+    await waitFor(() => expect(mockState.updateTodo).toHaveBeenCalledTimes(1))
+    const payload = mockState.updateTodo.mock.calls[0][0]
+    expect(payload).toMatchObject({ reminderOffsetMinutes: 10 })
+    expect(payload).not.toHaveProperty('reminder')
+    expect(payload).not.toHaveProperty('reminderAmount')
+    expect(payload).not.toHaveProperty('reminderUnit')
+  })
+
+  it('알림을 건드리지 않고 저장하면 직접 입력한 값도 그대로 유지된다', async () => {
+    mockState.todo = makeTodo({ dueAt: '2099-06-14T00:00:00.000Z', reminderOffsetMinutes: 45 })
+    renderDetail()
+    expect(screen.getByLabelText('알림 시점 숫자')).toHaveValue('45')
+    submit()
+    await waitFor(() => expect(mockState.updateTodo).toHaveBeenCalledTimes(1))
+    expect(mockState.updateTodo.mock.calls[0][0]).toMatchObject({ reminderOffsetMinutes: 45 })
+  })
+
+  it('직접 입력이 비어 있으면 저장하지 않는다', async () => {
+    mockState.todo = makeTodo({ dueAt: '2099-06-14T00:00:00.000Z', reminderOffsetMinutes: 45 })
+    const user = setupUser()
+    renderDetail()
+    await user.clear(screen.getByLabelText('알림 시점 숫자'))
+    submit()
+    expect(await screen.findByText('입력 확인')).toBeInTheDocument()
     expect(mockState.updateTodo).not.toHaveBeenCalled()
   })
 })
