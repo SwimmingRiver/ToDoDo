@@ -51,21 +51,38 @@ export const fetchAllUserTodos = async (db: Firestore, userId: string): Promise<
   return snapshot.docs.map((d) => mapDocToTodo(d.id, d.data()));
 };
 
+/**
+ * 할 일을 만든다. 하위 할 일이면 상위 상태도 다시 계산한다(웹 createChildTodo와 같은 규칙).
+ * 그러지 않으면 완료된 상위에 새 하위를 추가해도 상위가 완료로 남는다. 두 쓰기는 한 batch로
+ * 묶어 하위만 저장되고 상위가 어긋나는 일을 막는다.
+ */
 export const createTodo = async (
   db: Firestore,
   userId: string,
   fields: TodoFields,
 ): Promise<string> => {
   const now = new Date().toISOString();
-  const docRef = await addDoc(collection(db, "todos"), {
+  const data = {
     ...fields,
     userId,
-    status: "todo",
+    status: "todo" as const,
     doneAt: null,
     archived: false,
     createdAt: now,
     updatedAt: now,
-  });
+  };
+  const todos = collection(db, "todos");
+  if (!fields.parentId) return (await addDoc(todos, data)).id;
+
+  const docRef = doc(todos);
+  const siblings = await fetchChildren(db, userId, fields.parentId);
+  const batch = writeBatch(db);
+  batch.set(docRef, data);
+  await stageParentRecalc(db, batch, fields.parentId, [
+    ...siblings,
+    mapDocToTodo(docRef.id, data),
+  ]);
+  await batch.commit();
   return docRef.id;
 };
 
@@ -139,7 +156,7 @@ export const updateTodo = async (
 
 /**
  * rules는 없는 문서의 읽기를 permission-denied로 거부한다. 그 경우만 "상위 없음"으로 봐야
- * 고아 하위(상위가 이미 없는 문서)를 지울 수 있다. 다른 오류는 그대로 던진다.
+ * 고아 하위(상위가 이미 없는 문서)를 지울 수 있고, 하위 추가도 막히지 않는다. 다른 오류는 그대로 던진다.
  */
 const readParent = async (db: Firestore, parentId: string) => {
   try {
@@ -150,32 +167,32 @@ const readParent = async (db: Firestore, parentId: string) => {
   }
 };
 
+/** userId 조건이 없으면 rules가 쿼리를 통째로 거부한다(deleteTodo의 하위 조회 주석 참고). */
+const fetchChildren = async (db: Firestore, userId: string, parentId: string): Promise<Todo[]> => {
+  const snapshot = await getDocs(
+    query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", parentId)),
+  );
+  return snapshot.docs.map((d) => mapDocToTodo(d.id, d.data()));
+};
+
 /**
- * 하위 삭제 뒤 남은 형제 기준으로 상위 상태를 다시 계산해 batch에 담는다.
- * 남은 형제가 0명이면 calcParentStatus([])가 every()의 빈 배열 특성상 "done"을
+ * 하위가 추가·삭제된 뒤의 형제 목록(siblings)으로 상위 상태를 다시 계산해 batch에 담는다.
+ * 형제가 0명이면 calcParentStatus([])가 every()의 빈 배열 특성상 "done"을
  * 반환하므로 상위를 건드리지 않는다.
  */
 const stageParentRecalc = async (
   db: Firestore,
   batch: WriteBatch,
-  userId: string,
   parentId: string,
-  deletedId: string,
+  siblings: Todo[],
 ): Promise<void> => {
-  const todos = collection(db, "todos");
-  const siblingsSnapshot = await getDocs(
-    query(todos, where("userId", "==", userId), where("parentId", "==", parentId)),
-  );
-  const remaining = siblingsSnapshot.docs
-    .filter((d) => d.id !== deletedId)
-    .map((d) => mapDocToTodo(d.id, d.data()));
-  if (remaining.length === 0) return;
+  if (siblings.length === 0) return;
 
   const parent = await readParent(db, parentId);
   if (!parent?.exists()) return;
 
   const now = new Date().toISOString();
-  const { status } = calcParentStatus(remaining);
+  const { status } = calcParentStatus(siblings);
   batch.update(doc(db, "todos", parentId), {
     status,
     // 이미 완료된 상위는 처음 완료 시각을 유지한다.
@@ -193,7 +210,8 @@ export const deleteTodo = async (db: Firestore, userId: string, id: string): Pro
   batch.delete(docRef);
 
   if (parentId) {
-    await stageParentRecalc(db, batch, userId, parentId, id);
+    const siblings = await fetchChildren(db, userId, parentId);
+    await stageParentRecalc(db, batch, parentId, siblings.filter((sibling) => sibling.id !== id));
   } else {
     // 대상이 루트 할 일이면 하위 할 일도 함께 지워야 parentId가 존재하지 않는
     // 문서를 가리키는 고아 문서가 남지 않는다.
