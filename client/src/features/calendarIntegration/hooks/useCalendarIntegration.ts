@@ -3,7 +3,7 @@ import { doc, getDoc, setDoc, writeBatch } from "firebase/firestore";
 import { db } from "@/shared/lib/firestore";
 import { auth } from "@/shared/lib/firebase";
 import { useIsPremium } from "@/features/entitlement";
-import { getOAuthStartUrl, disconnectCalendar } from "../api";
+import { getOAuthStartUrl, disconnectCalendar, confirmCalendarConnection } from "../api";
 
 interface CalendarIntegrationStatus {
   connected: boolean;
@@ -94,6 +94,11 @@ export const useDisconnectCalendar = () => {
     },
   };
 };
+
+/** OAuth 콜백이 준 확인 코드로 Worker에 본인 확인을 요청한다. confirmed일 때만 연동 상태를 쓴다. */
+export const useConfirmCalendarConnection = () => ({
+  confirm: confirmCalendarConnection,
+});
 
 export const useMarkCalendarConnected = () => {
   const queryClient = useQueryClient();

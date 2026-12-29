@@ -13,6 +13,9 @@ export interface SyncTodoItem {
   dueAt: string;
   googleEventId: string | null;
   action: "upsert" | "delete";
+  /** true면 구글 기본 알림을 남긴다(ToDoDo가 이 할 일 알림을 안 보낼 때). 없으면(옛
+   *  클라이언트 포함) false로 본다. 신뢰 경계상 문제없다 — 자기 일정의 알림만 바뀐다. */
+  keepGoogleReminders?: boolean;
 }
 
 export interface SyncResult {
@@ -36,7 +39,27 @@ const toGoogleEventBody = (todo: SyncTodoItem) => {
     // 영영 안 보이므로, 모든 upsert에 confirmed를 실어 tombstone을 자동으로 되살린다.
     // 살아있는 이벤트에는 no-op.
     status: "confirmed" as const,
+    // 알림은 ToDoDo(reminder-proxy·웹 알림)가 보낸다. 비워 두면 구글이 사용자 캘린더의
+    // 종일 일정 기본 알림을 붙여 같은 할 일 알림이 두 번 온다. ToDoDo가 알림을 안 보내는
+    // 할 일(사용자가 끔)만 구글 기본 알림을 남겨 일정마다 알림이 정확히 하나가 되게 한다.
+    // 이 이벤트에만 적용되고 캘린더 기본 설정은 건드리지 않는다(calendar.events.owned 스코프로는
+    // 바꿀 수도 없다). 모든 upsert에 실으므로 기존 이벤트도 다음 수정 때 반영된다.
+    reminders: todo.keepGoogleReminders
+      ? { useDefault: true }
+      : { useDefault: false, overrides: [] as never[] },
   };
+};
+
+/**
+ * 기존 이벤트(tombstone 포함)를 고칠 때 쓰는 본문. PATCH는 중첩 객체를 기존 값에 병합하므로
+ * useDefault: true만 보내면 전에 실어 둔 overrides가 남아 구글이 400
+ * (cannotUseDefaultRemindersAndSpecifyOverride)으로 거절한다. null은 PATCH에서 필드 삭제를 뜻한다.
+ */
+const toGoogleEventPatchBody = (todo: SyncTodoItem) => {
+  const body = toGoogleEventBody(todo);
+  return todo.keepGoogleReminders
+    ? { ...body, reminders: { useDefault: true, overrides: null } }
+    : body;
 };
 
 export const runWithConcurrencyLimit = async <T, R>(
@@ -227,7 +250,7 @@ const createGoogleEventIdempotently = async (
       const reviveRes = await googleFetch(`${CALENDAR_API_BASE}/${candidateId}`, {
         method: "PATCH",
         headers: authHeaders,
-        body: JSON.stringify({ ...eventBody, status: "confirmed" }),
+        body: JSON.stringify(toGoogleEventPatchBody(todo)),
       });
       if (reviveRes.ok) return (await reviveRes.json()) as { id: string };
       const errText = await reviveRes.text().catch(() => "");
@@ -296,7 +319,7 @@ const syncOneOrThrow = async (
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(toGoogleEventBody(todo)),
+    body: JSON.stringify(toGoogleEventPatchBody(todo)),
   });
 
   // PATCH 대상 이벤트가 구글 쪽에서 이미 사라졌다면(사용자가 직접 삭제했거나,

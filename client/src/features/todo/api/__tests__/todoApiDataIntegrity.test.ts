@@ -252,6 +252,10 @@ describe("deleteTodo 연쇄 삭제 (고아 문서/부모 상태 정합성)", () 
       makeTodo({ id: "child-2", parentId: "parent-1", status: "done" }),
     ];
     vi.mocked(getDocs).mockResolvedValueOnce(toDocSnapshot(siblings) as GetDocsResult);
+    vi.mocked(getDoc).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => makeTodo({ id: "parent-1", status: "doing" }),
+    } as unknown as Awaited<ReturnType<typeof getDoc>>);
 
     const batch = makeBatch();
     vi.mocked(writeBatch).mockReturnValue(batch as unknown as ReturnType<typeof writeBatch>);
@@ -267,6 +271,39 @@ describe("deleteTodo 연쇄 삭제 (고아 문서/부모 상태 정합성)", () 
       expect.objectContaining({ status: "done" }),
     );
     expect(batch.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("이미 완료된 부모는 하위를 삭제해도 처음 완료 시각을 유지한다", async () => {
+    const { getDoc, getDocs, writeBatch } = await import("firebase/firestore");
+
+    vi.mocked(getDoc).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ userId: "test-user-id", parentId: "parent-1" }),
+    } as unknown as Awaited<ReturnType<typeof getDoc>>);
+
+    const doneAt = "2026-06-01T00:00:00.000Z";
+    vi.mocked(getDocs).mockResolvedValueOnce(
+      toDocSnapshot([
+        makeTodo({ id: "child-1", parentId: "parent-1", status: "done" }),
+        makeTodo({ id: "child-2", parentId: "parent-1", status: "done" }),
+      ]) as GetDocsResult,
+    );
+    vi.mocked(getDoc).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => makeTodo({ id: "parent-1", status: "done", doneAt }),
+    } as unknown as Awaited<ReturnType<typeof getDoc>>);
+
+    const batch = makeBatch();
+    vi.mocked(writeBatch).mockReturnValue(batch as unknown as ReturnType<typeof writeBatch>);
+
+    const { deleteTodo } = await import("../todoApi");
+
+    await deleteTodo("child-1");
+
+    expect(batch.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "parent-1" }),
+      expect.objectContaining({ status: "done", doneAt }),
+    );
   });
 
   it("마지막 하위를 삭제해 남은 형제가 0명이면 부모 상태를 건드리지 않는다 (빈 배열 every()의 무조건 done 부작용 방지)", async () => {
@@ -302,12 +339,18 @@ describe("editTodo batch 원자성 (상위/하위 상태 동기화)", () => {
   });
 
   it("상위 done 처리 시 본인+하위 쓰기가 개별 updateDoc이 아니라 단일 batch 커밋으로 실행된다", async () => {
-    const { getDoc, updateDoc, writeBatch } = await import("firebase/firestore");
+    const { getDoc, getDocs, updateDoc, writeBatch } = await import("firebase/firestore");
 
     vi.mocked(getDoc).mockResolvedValueOnce({
       exists: () => true,
       data: () => ({ userId: "test-user-id" }),
     } as unknown as Awaited<ReturnType<typeof getDoc>>);
+    vi.mocked(getDocs).mockResolvedValue(
+      toDocSnapshot([
+        makeTodo({ id: "child-1", parentId: "root-1", status: "todo" }),
+        makeTodo({ id: "child-2", parentId: "root-1", status: "doing" }),
+      ]) as unknown as GetDocsResult,
+    );
 
     const batch = makeBatch();
     vi.mocked(writeBatch).mockReturnValue(batch as unknown as ReturnType<typeof writeBatch>);
@@ -401,8 +444,10 @@ describe("editTodo 완료 시각(doneAt) 기록", () => {
     vi.useRealTimers();
   });
 
-  const setup = async (existing: Record<string, unknown>) => {
-    const { getDoc, writeBatch } = await import("firebase/firestore");
+  // storedChildren: 서버에 저장된 하위 할 일. 상위 완료는 캐시가 아니라 이 조회 결과로 하위를 고른다.
+  const setup = async (existing: Record<string, unknown>, storedChildren: Todo[] = []) => {
+    const { getDoc, getDocs, writeBatch } = await import("firebase/firestore");
+    vi.mocked(getDocs).mockResolvedValue(toDocSnapshot(storedChildren) as unknown as GetDocsResult);
     vi.mocked(getDoc).mockResolvedValueOnce({
       exists: () => true,
       data: () => ({ userId: "test-user-id", ...existing }),
@@ -445,15 +490,13 @@ describe("editTodo 완료 시각(doneAt) 기록", () => {
   });
 
   it("상위를 완료하면 미완료 하위만 지금 시각으로 완료하고, 이미 완료된 하위의 완료 시각은 덮어쓰지 않는다", async () => {
-    const { editTodo, updatesFor } = await setup({ status: "doing", doneAt: null });
-    const root = makeTodo({ id: "root-1", status: "done" });
-    const allTodos = [
-      root,
+    const { editTodo, updatesFor } = await setup({ status: "doing", doneAt: null }, [
       makeTodo({ id: "child-open", parentId: "root-1", status: "doing" }),
       makeTodo({ id: "child-done", parentId: "root-1", status: "done", doneAt: EARLIER }),
-    ];
+    ]);
+    const root = makeTodo({ id: "root-1", status: "done" });
 
-    await editTodo(root, allTodos);
+    await editTodo(root, [root]);
 
     expect(updatesFor("child-open")).toMatchObject({ status: "done", doneAt: NOW.toISOString() });
     expect(updatesFor("child-done")).toBeUndefined();

@@ -11,7 +11,10 @@ export const buildAuthUrl = (state: string, redirectUri: string, clientId: strin
     response_type: "code",
     access_type: "offline",
     prompt: "consent",
-    scope: "https://www.googleapis.com/auth/calendar.events",
+    // 기본 캘린더(primary)만 읽고 쓰므로 "내가 소유한 캘린더"로 좁힌다. 공유받은 캘린더까지 여는
+    // calendar.events는 필요 이상이다. Google OAuth 검증을 받은 뒤 scope를 바꾸면 재검증 대상이 될 수 있다.
+    // 예전에 calendar.events로 연결한 사용자의 토큰은 그대로 동작한다.
+    scope: "https://www.googleapis.com/auth/calendar.events.owned",
     state,
   });
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;
@@ -47,6 +50,15 @@ export const handleOAuthStart = async (request: Request, env: Env): Promise<Resp
   // 원인이었다). CORS 허용 목록과 동일한 기준으로 검증해 임의 오리진으로의
   // 오픈 리다이렉트는 막는다.
   const url = new URL(request.url);
+  // confirm=1: 콜백 뒤 /oauth/confirm으로 본인 확인을 하는 클라이언트. 확인 없이 바로 저장하던 옛 흐름은
+  // 동의 링크를 다른 사람에게 승인시켜 그 사람의 캘린더를 가져올 수 있어(F-1) 받지 않는다. 앱 1.0.0은
+  // 이 값을 보내지 않으므로 새 연동이 실패하고, 1.1.0으로 올리거나 웹에서 연동해야 한다.
+  if (url.searchParams.get("confirm") !== "1") {
+    return new Response(JSON.stringify({ error: "UPDATE_REQUIRED" }), {
+      status: 426,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
   // 앱은 Origin 헤더가 없고 돌아갈 곳이 고정 딥링크라 client=app으로 구분한다.
   let target: OAuthStateTarget;
   if (url.searchParams.get("client") === "app") {

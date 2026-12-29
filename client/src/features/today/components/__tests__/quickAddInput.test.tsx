@@ -266,20 +266,33 @@ describe("QuickAddInput 빠른 입력 인식", () => {
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 
-  it("'매주 월 회의'는 반복 저장(createRecurringTodo)으로 보내고 createTodo는 부르지 않는다", async () => {
+  it("시각 없는 반복은 저장하지 않고 글을 남긴 채 시각을 적어 달라고 알린다", async () => {
+    const user = setupUser();
+    render(<QuickAddInput dateKey={TODAY_KEY()} />);
+    const input = screen.getByLabelText("빠른 할 일 추가");
+
+    await user.type(input, "매일 운동{Enter}");
+
+    expect(mutateRecurring).not.toHaveBeenCalled();
+    expect(mutate).not.toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith("추가 실패", "반복할 시각도 함께 적어 주세요. 예: 매일 오전 9시 운동");
+    expect(input).toHaveValue("매일 운동");
+  });
+
+  it("'매주 월 오전 9시 회의'는 반복 저장(createRecurringTodo)으로 보내고 createTodo는 부르지 않는다", async () => {
     mutateRecurring.mockImplementation(succeed());
     const user = setupUser();
     const dateKey = TODAY_KEY();
     render(<QuickAddInput dateKey={dateKey} />);
     const input = screen.getByLabelText("빠른 할 일 추가");
 
-    await user.type(input, "매주 월 회의{Enter}");
+    await user.type(input, "매주 월 오전 9시 회의{Enter}");
 
     expect(mutate).not.toHaveBeenCalled();
     expect(mutateRecurring).toHaveBeenCalledTimes(1);
     const payload = mutateRecurring.mock.calls[0][0];
     expect(payload.title).toBe("회의");
-    expect(payload.startAt).toBe(parseLocalDateOnly(dateKey).toISOString());
+    expect(payload.startAt).toBe(atTime(today(), 9).toISOString());
     expect(payload.recurrence).toMatchObject({ type: "weekly", weekdays: [1] });
     expect(input).toHaveValue("");
     expect(input).toHaveFocus();
@@ -309,9 +322,9 @@ describe("QuickAddInput 빠른 입력 인식", () => {
     render(<QuickAddInput dateKey={TODAY_KEY()} />);
     const input = screen.getByLabelText("빠른 할 일 추가");
 
-    await user.type(input, "매주 월 회의{Enter}");
+    await user.type(input, "매주 월 오전 9시 회의{Enter}");
 
-    expect(input).toHaveValue("매주 월 회의");
+    expect(input).toHaveValue("매주 월 오전 9시 회의");
     expect(toastError).toHaveBeenCalledWith("추가 실패", "할 일을 추가하지 못했어요. 다시 시도해 주세요");
   });
 
@@ -332,7 +345,7 @@ describe("QuickAddInput 빠른 입력 인식", () => {
     const user = setupUser();
     render(<QuickAddInput dateKey={TODAY_KEY()} />);
 
-    await user.type(screen.getByLabelText("빠른 할 일 추가"), "매주 월 회의{Enter}");
+    await user.type(screen.getByLabelText("빠른 할 일 추가"), "매주 월 오전 9시 회의{Enter}");
 
     expect(toastSuccess).toHaveBeenCalledWith("추가 완료", formatLanding(firstMonday, "부터 반복해요"));
   });
@@ -342,7 +355,7 @@ describe("QuickAddInput 빠른 입력 인식", () => {
     const user = setupUser();
     render(<QuickAddInput dateKey={TODAY_KEY()} />);
 
-    await user.type(screen.getByLabelText("빠른 할 일 추가"), "매일 운동{Enter}");
+    await user.type(screen.getByLabelText("빠른 할 일 추가"), "매일 오전 9시 운동{Enter}");
 
     expect(mutateRecurring).toHaveBeenCalledTimes(1);
     expect(toastSuccess).not.toHaveBeenCalled();
@@ -385,7 +398,7 @@ describe("QuickAddInput 빠른 입력 인식", () => {
       const { user, input } = await expectRejected("매주 월 회의 내일까지");
 
       await user.clear(input);
-      await user.type(input, "매주 월 회의{Enter}");
+      await user.type(input, "매주 월 오전 9시 회의{Enter}");
 
       expect(mutateRecurring).toHaveBeenCalledTimes(1);
     });
@@ -400,7 +413,7 @@ describe("QuickAddInput 빠른 입력 인식", () => {
     render(<QuickAddInput dateKey={TODAY_KEY()} />);
     const input = screen.getByLabelText("빠른 할 일 추가");
 
-    await user.type(input, "매일 운동{Enter}");
+    await user.type(input, "매일 오전 9시 운동{Enter}");
     await user.clear(input);
     await user.type(input, "세탁{Enter}");
     expect(mutate).not.toHaveBeenCalled();

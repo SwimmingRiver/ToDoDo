@@ -47,9 +47,29 @@ const authorizedFetch = async (path: string, init: RequestInit = {}): Promise<Re
   return res;
 };
 
-/** client=app이면 Worker 콜백이 웹 대신 tododo://calendar 딥링크로 복귀시킨다. */
+/** client=app이면 Worker 콜백이 웹 대신 tododo://calendar 딥링크로 복귀시킨다.
+ *  confirm=1이면 콜백이 토큰을 바로 저장하지 않고 calendarConfirm=<코드>를 돌려준다 —
+ *  로그인한 앱이 confirmCalendarConnection으로 본인임을 확인해야 저장된다(F-1). */
 export const getOAuthStartUrl = async (): Promise<string> =>
-  parseOAuthStartResponse(await authorizedFetch("/oauth/start?client=app"));
+  parseOAuthStartResponse(await authorizedFetch("/oauth/start?client=app&confirm=1"));
+
+/** confirmed: 저장됨 / mismatch: 다른 계정이 시작한 연동이라 저장 안 함 / expired: 코드 만료·재사용. */
+export type CalendarConfirmResult = "confirmed" | "mismatch" | "expired";
+
+export const confirmCalendarConnection = async (code: string): Promise<CalendarConfirmResult> => {
+  const res = await authorizedFetch("/oauth/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+  if (res.ok) return "confirmed";
+  if (res.status === 410) return "expired";
+  if (res.status === 403) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    if (body?.error === "CONFIRM_MISMATCH") return "mismatch";
+  }
+  throw new Error(`연동 확인 실패: ${res.status}`);
+};
 
 export const syncTodosToCalendar = async (todos: SyncTodoPayload[]): Promise<SyncTodoResult[]> =>
   parseSyncResponse(

@@ -264,6 +264,17 @@ describe("router", () => {
       expect(written[1].trialIdentities).toEqual({});
     });
 
+    it("시행 뒤에는 로그인 계정(google·apple)이 없는 토큰이면 409, 체험을 쓰지 않는다 — 연결을 끊어 기록 조회를 피하지 못하게", async () => {
+      vi.mocked(verifyFirebaseIdToken).mockResolvedValue({ uid: "u1", premium: false, premiumUntil: null, identities: {} });
+      const { deps, store } = historyDeps(async () => false);
+      const res = await call(post("/trial"), deps, new Date("2026-12-27T15:00:00.000Z"));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "LOGIN_PROVIDER_REQUIRED" });
+      expect(store.hasActive).not.toHaveBeenCalled();
+      expect(deps.store.write).not.toHaveBeenCalled();
+      expect(deps.claims.setPremiumUntil).not.toHaveBeenCalled();
+    });
+
     it("기록이 없으면 체험을 시작한다", async () => {
       vi.mocked(verifyFirebaseIdToken).mockResolvedValue({ uid: "u1", premium: false, premiumUntil: null, identities: { "google.com": ["g1"] } });
       const { deps } = historyDeps(async () => false);

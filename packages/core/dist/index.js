@@ -1,4 +1,5 @@
 export { getTodos, getArchivedTodos, fetchAllUserTodos, createTodo, updateTodo, deleteTodo, calcParentStatus } from "./api/todoApi";
+export { resolveDoneAt } from "./utils/doneAt";
 export { createPlanTodos } from "./api/planTodoApi";
 export * from "./insights";
 export * from "./theme";

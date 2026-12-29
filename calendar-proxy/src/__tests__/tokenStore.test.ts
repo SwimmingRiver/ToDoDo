@@ -1,5 +1,13 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { getTokenRecord, setTokenRecord, deleteTokenRecord, createOAuthState, consumeOAuthState } from "../tokenStore";
+import {
+  getTokenRecord,
+  setTokenRecord,
+  deleteTokenRecord,
+  createOAuthState,
+  consumeOAuthState,
+  createPendingConnection,
+  consumePendingConnection,
+} from "../tokenStore";
 
 class FakeKVNamespace {
   private store = new Map<string, string>();
@@ -64,7 +72,7 @@ describe("createOAuthState / consumeOAuthState", () => {
   it("발급한 state로 원래 uid·returnOrigin을 조회할 수 있다", async () => {
     const state = await createOAuthState(kv as never, "user-1", { kind: "web", returnOrigin: "https://app.example.com" });
     const record = await consumeOAuthState(kv as never, state);
-    expect(record).toEqual({ uid: "user-1", returnOrigin: "https://app.example.com" });
+    expect(record).toEqual({ uid: "user-1", returnOrigin: "https://app.example.com", requireConfirm: true });
   });
 
   it("한 번 소비한 state는 다시 쓸 수 없다(1회용)", async () => {
@@ -85,15 +93,39 @@ describe("createOAuthState / consumeOAuthState", () => {
     expect(state1).not.toBe(state2);
   });
 
-  it("app 대상 state는 app. 접두사가 붙고 레코드에 target:app만 저장된다", async () => {
+  it("app 대상 state는 app. 접두사가 붙고 레코드에 target:app이 저장된다", async () => {
     const state = await createOAuthState(kv as never, "user-1", { kind: "app" });
     expect(state).toMatch(/^app\.[0-9a-f-]{36}$/);
     const record = await consumeOAuthState(kv as never, state);
-    expect(record).toEqual({ uid: "user-1", target: "app" });
+    expect(record).toEqual({ uid: "user-1", target: "app", requireConfirm: true });
   });
 
   it("web 대상 state에는 접두사가 없다", async () => {
     const state = await createOAuthState(kv as never, "user-1", { kind: "web", returnOrigin: "https://app.example.com" });
     expect(state.startsWith("app.")).toBe(false);
+  });
+});
+
+describe("createPendingConnection / consumePendingConnection", () => {
+  let kv: FakeKVNamespace;
+
+  beforeEach(() => {
+    kv = new FakeKVNamespace();
+  });
+
+  it("발급한 확인 코드로 uid·refreshToken을 한 번만 꺼낼 수 있다", async () => {
+    const code = await createPendingConnection(kv as never, "user-1", "rt");
+    expect(code).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await consumePendingConnection(kv as never, code)).toEqual({ uid: "user-1", refreshToken: "rt" });
+    expect(await consumePendingConnection(kv as never, code)).toBeNull();
+  });
+
+  it("대기 중인 연결은 실제 토큰 저장소(token:uid)에 쓰지 않는다", async () => {
+    await createPendingConnection(kv as never, "user-1", "rt");
+    expect(await getTokenRecord(kv as never, "user-1")).toBeNull();
+  });
+
+  it("없는 코드는 null", async () => {
+    expect(await consumePendingConnection(kv as never, "nope")).toBeNull();
   });
 });

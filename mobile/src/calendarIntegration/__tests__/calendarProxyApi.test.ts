@@ -24,12 +24,12 @@ describe("calendarProxyApi", () => {
     jest.restoreAllMocks();
   });
 
-  it("OAuth 시작 URL은 client=app으로 요청하고 토큰을 싣는다", async () => {
+  it("OAuth 시작 URL은 client=app·confirm=1로 요청하고 토큰을 싣는다", async () => {
     const fetchMock = jest.fn<typeof fetch>().mockResolvedValue(ok({ authUrl: "https://accounts.google.com/x" }));
     global.fetch = fetchMock;
     const { getOAuthStartUrl } = await import("../calendarProxyApi");
     await expect(getOAuthStartUrl()).resolves.toBe("https://accounts.google.com/x");
-    expect(fetchMock.mock.calls[0][0]).toBe("https://cal.example.com/oauth/start?client=app");
+    expect(fetchMock.mock.calls[0][0]).toBe("https://cal.example.com/oauth/start?client=app&confirm=1");
     expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toMatchObject({ Authorization: "Bearer tok" });
   });
 
@@ -83,6 +83,29 @@ describe("calendarProxyApi", () => {
     expect(fetchMock.mock.calls[0][0]).toBe(
       "https://cal.example.com/events?timeMin=2026-11-01T00%3A00%3A00Z&timeMax=2026-12-01T00%3A00%3A00Z",
     );
+  });
+
+  it("연동 확인은 코드를 POST /oauth/confirm으로 보내고 결과를 구분한다(F-1)", async () => {
+    const fetchMock = jest.fn<typeof fetch>().mockResolvedValue(ok({ ok: true }));
+    global.fetch = fetchMock;
+    const { confirmCalendarConnection } = await import("../calendarProxyApi");
+    await expect(confirmCalendarConnection("pending-code")).resolves.toBe("confirmed");
+    expect(fetchMock.mock.calls[0][0]).toBe("https://cal.example.com/oauth/confirm");
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe(JSON.stringify({ code: "pending-code" }));
+    expect(init.headers).toMatchObject({ Authorization: "Bearer tok" });
+
+    const mismatch = { ok: false, status: 403, json: async () => ({ error: "CONFIRM_MISMATCH" }) } as unknown as Response;
+    (mismatch as unknown as { clone: () => Response }).clone = () => mismatch;
+    fetchMock.mockResolvedValue(mismatch);
+    await expect(confirmCalendarConnection("c")).resolves.toBe("mismatch");
+
+    fetchMock.mockResolvedValue({ ok: false, status: 410, json: async () => ({ error: "CONFIRM_EXPIRED" }) } as Response);
+    await expect(confirmCalendarConnection("c")).resolves.toBe("expired");
+
+    fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) } as Response);
+    await expect(confirmCalendarConnection("c")).rejects.toThrow("연동 확인 실패");
   });
 
   it("연동 해제는 googleEventIds를 POST한다", async () => {

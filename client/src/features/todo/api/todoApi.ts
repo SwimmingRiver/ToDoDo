@@ -17,6 +17,7 @@ import {
   calcParentStatus,
   createRecurringTodo as coreCreateRecurringTodo,
   deleteRecurringSeries as coreDeleteRecurringSeries,
+  deleteTodo as coreDeleteTodo,
   editRecurringSeries as coreEditRecurringSeries,
   runStartupMaintenance as coreRunStartupMaintenance,
 } from "@tododo/core";
@@ -178,9 +179,15 @@ export const editTodo = async (todo: Todo, allTodos: Todo[]) => {
   ];
 
   // 상위 done → 하위 전부 done. 이미 완료된 하위는 건드리지 않는다(완료 시각 보존).
-  if (data.status === "done") {
-    allTodos
-      .filter((t) => t.parentId === id && t.status !== "done")
+  // 하위는 allTodos(캐시)가 아니라 서버에서 읽는다 — useUpdateTodo의 onMutate가 이 함수보다 먼저
+  // 캐시의 하위를 done으로 바꿔 두므로, 캐시에서 미완료를 찾으면 항상 0건이라 저장되지 않는다.
+  // 하위 할 일은 다시 하위를 갖지 않으므로 조회하지 않는다.
+  if (data.status === "done" && !todo.parentId) {
+    const children = await getDocs(
+      query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", id)),
+    );
+    children.docs
+      .filter((child) => child.data().status !== "done")
       .forEach((child) => {
         writes.push({
           id: child.id,
@@ -214,60 +221,9 @@ export const editTodo = async (todo: Todo, allTodos: Todo[]) => {
   return todo;
 };
 
+/** 하위 연쇄 삭제·상위 상태 재계산은 packages/core(deleteTodo)에 있고, 웹은 db와 현재 uid만 주입한다. */
 export const deleteTodo = async (id: string) => {
-  const userId = getUserId();
-  const docRef = doc(db, "todos", id);
-  const existing = await getDoc(docRef);
-  if (!existing.exists()) throw new Error("Todo not found");
-  const existingData = existing.data();
-  if (existingData.userId !== userId) throw new Error("Forbidden");
-
-  const batch = writeBatch(db);
-  batch.delete(docRef);
-
-  const parentId = (existingData.parentId as string | null) ?? null;
-
-  if (parentId === null) {
-    // 루트(부모) 삭제: 하위 할 일을 함께 삭제해 고아 문서를 남기지 않는다.
-    const childrenSnapshot = await getDocs(
-      query(todosRef, where("userId", "==", userId), where("parentId", "==", id)),
-    );
-    childrenSnapshot.docs.forEach((d) => {
-      batch.delete(d.ref);
-    });
-  } else {
-    // 하위 할 일 삭제: 남은 형제들 기준으로 상위 상태를 재계산한다.
-    // 단, 남은 형제가 0명이면 calcParentStatus([])가 every()의 빈 배열 특성상
-    // 무조건 "done"을 반환하는 부작용이 있으므로 상위 상태를 건드리지 않는다.
-    const siblingsSnapshot = await getDocs(
-      query(todosRef, where("userId", "==", userId), where("parentId", "==", parentId)),
-    );
-    const remainingSiblings = siblingsSnapshot.docs
-      .filter((d) => d.id !== id)
-      .map((d) => mapDocToTodo(d.id, d.data()));
-
-    if (remainingSiblings.length > 0) {
-      const { status, doneAt } = calcParentStatus(remainingSiblings);
-      batch.update(doc(db, "todos", parentId), {
-        status,
-        doneAt,
-        updatedAt: new Date().toISOString(),
-      });
-    }
-  }
-
-  await batch.commit();
-};
-
-export const updateToDone = async (id: string) => {
-  const userId = getUserId();
-  const now = new Date().toISOString();
-  const docRef = doc(db, "todos", id);
-  const existing = await getDoc(docRef);
-  if (!existing.exists()) throw new Error("Todo not found");
-  if (existing.data().userId !== userId) throw new Error("Forbidden");
-  await updateDoc(docRef, { status: "done", doneAt: now, updatedAt: now });
-  return mapDocToTodo(docRef.id, { ...existing.data(), status: "done", doneAt: now, updatedAt: now });
+  await coreDeleteTodo(db, getUserId(), id);
 };
 
 export const updateTodoDueAt = async (

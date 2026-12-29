@@ -1,11 +1,14 @@
 export interface SyncTodoPayload {
   id: string;
   title: string;
-  /** "YYYY-MM-DD" 로컬 캘린더 날짜 키. ISO 타임스탬프가 아니다 — 호출부가
+  /** "YYYY-MM-DD" 로컬 캘린더 날짜 키. 마감일이고, 마감이 없으면 시작일이다. ISO 타임스탬프가 아니다 — 호출부가
    *  planCalendarSync(toDateKeyFromISO)로 변환해서 채운다. */
   dueAt: string;
   googleEventId: string | null;
   action: "upsert" | "delete";
+  /** true면 구글 캘린더 기본 알림을 그대로 둔다(ToDoDo가 이 할 일 알림을 보내지 않을 때).
+   *  없거나 false면 Worker가 구글 알림을 끈다 — 이 값을 보내지 않는 옛 클라이언트도 같다. */
+  keepGoogleReminders?: boolean;
 }
 
 export interface SyncTodoResult {
@@ -35,6 +38,9 @@ export interface DisconnectResult {
 export interface SyncedSnapshotEntry {
   updatedAt: string;
   googleEventId: string | null;
+  /** 마지막으로 보낸 keepGoogleReminders. 알림 기본값만 바뀌면 updatedAt이 그대로라 이걸로
+   *  변화를 잡는다. 없는 옛 항목은 비교하지 않는다(배포 직후 일괄 재동기화 방지). */
+  keepGoogleReminders?: boolean;
 }
 
 export type SyncSnapshot = Map<string, SyncedSnapshotEntry>;

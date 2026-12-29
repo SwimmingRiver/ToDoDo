@@ -18,13 +18,15 @@ vi.mock('@/shared/lib/firestore', () => ({
 vi.mock("@/features/calendarIntegration/components/calendarConnectionButton", () => ({
   default: () => null,
 }));
-const { mockMarkConnected, mockToast } = vi.hoisted(() => ({
+const { mockMarkConnected, mockConfirm, mockToast } = vi.hoisted(() => ({
   mockMarkConnected: vi.fn(async () => {}),
+  mockConfirm: vi.fn(async (_code: string): Promise<"confirmed" | "mismatch" | "expired"> => "confirmed"),
   mockToast: { error: vi.fn(), success: vi.fn() },
 }))
 
 vi.mock("@/features/calendarIntegration/hooks", () => ({
   useMarkCalendarConnected: () => ({ markConnected: mockMarkConnected }),
+  useConfirmCalendarConnection: () => ({ confirm: mockConfirm }),
   useGoogleCalendarEvents: vi.fn(() => ({ data: [] })),
 }));
 
@@ -182,6 +184,22 @@ describe('Calendar 날짜 바텀시트 → 상세 이동', () => {
     expect(sheetRow).toBeInTheDocument()
     // 읽기 전용: 구글 행은 버튼이 아니다
     expect(screen.queryByRole('button', { name: /시트 회의/ })).toBeNull()
+  })
+
+  it('시각이 있는 하루짜리 구글 일정도 종일 일정처럼 바로 그린다(점+글자면 모바일 6px 바에서 글자가 잘린다)', async () => {
+    const { useGoogleCalendarEvents } = await import('@/features/calendarIntegration/hooks')
+    const d = new Date()
+    // 할 일이 몰린 오늘은 "+N개" 뒤로 숨을 수 있어 같은 달의 다른 날을 쓴다
+    const day = d.getDate() > 15 ? 5 : 25
+    const at = (h: number) => new Date(d.getFullYear(), d.getMonth(), day, h).toISOString()
+    vi.mocked(useGoogleCalendarEvents).mockReturnValue({
+      data: [{ id: 'g-timed', title: '시간 회의', start: at(10), end: at(11) }],
+    } as never)
+
+    renderCalendar()
+    const bar = (await screen.findByText('시간 회의')).closest('.fc-daygrid-event')
+    expect(bar).toHaveClass('fc-daygrid-block-event')
+    expect(bar).not.toHaveClass('fc-daygrid-dot-event')
   })
 
   it('전날 밤에 시작해 오늘로 넘어온 구글 일정은 시작 시각 대신 "전날부터 이어짐"으로 표시된다', async () => {
@@ -433,6 +451,12 @@ describe('Calendar OAuth 콜백 파라미터 처리', () => {
     expect(mockMarkConnected).toHaveBeenCalledTimes(1)
   })
 
+  it('연동 완료 토스트가 알림은 ToDoDo 알림 설정을 따른다고 안내한다', async () => {
+    renderWithParams('?calendarConnected=1', true)
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledTimes(1))
+    expect(mockToast.success.mock.calls[0][1]).toContain('알림은 ToDoDo 알림 설정대로')
+  })
+
   it('markConnected가 실패하면 성공 토스트 대신 에러 토스트를 띄운다', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     mockMarkConnected.mockRejectedValue(new Error('firestore down'))
@@ -450,6 +474,55 @@ describe('Calendar OAuth 콜백 파라미터 처리', () => {
     })
     render(<RouterProvider router={router} />)
 
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    expect(router.state.historyAction).toBe('REPLACE')
+  })
+
+  // F-1: 확인 단계 흐름은 calendarConfirm=<코드>로 돌아온다. 로그인한 사용자가 그 코드로
+  // Worker에 본인 확인을 해야 토큰이 저장되므로, 확인이 성공한 뒤에만 연동 상태를 쓴다.
+  it('calendarConfirm 코드가 오면 확인 → 연동 상태 저장 → 성공 토스트를 한 번만 한다', async () => {
+    mockConfirm.mockReset()
+    mockConfirm.mockResolvedValue('confirmed')
+    renderWithParams('?calendarConfirm=pending-code', true)
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledTimes(1))
+    expect(mockConfirm).toHaveBeenCalledTimes(1)
+    expect(mockConfirm).toHaveBeenCalledWith('pending-code')
+    expect(mockMarkConnected).toHaveBeenCalledTimes(1)
+  })
+
+  it('다른 계정이 시작한 연동(mismatch)이면 연동 상태를 쓰지 않고 안내 토스트를 띄운다', async () => {
+    mockConfirm.mockReset()
+    mockConfirm.mockResolvedValue('mismatch')
+    renderWithParams('?calendarConfirm=pending-code')
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledTimes(1))
+    expect(mockToast.error.mock.calls[0][1]).toContain('다른 계정')
+    expect(mockMarkConnected).not.toHaveBeenCalled()
+    expect(mockToast.success).not.toHaveBeenCalled()
+  })
+
+  it('확인 코드가 만료됐거나 확인 요청이 실패하면 연동 실패 토스트', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    // 거부 Promise를 미리 만들어 두면 처리기가 붙기 전에 unhandled rejection이 된다 — 호출 때 만든다.
+    const outcomes = [async () => 'expired' as const, async (): Promise<never> => { throw new Error('network') }]
+    for (const outcome of outcomes) {
+      mockConfirm.mockReset()
+      mockConfirm.mockImplementation(outcome)
+      mockToast.error.mockReset()
+      const { unmount } = renderWithParams('?calendarConfirm=pending-code')
+      await waitFor(() => expect(mockToast.error).toHaveBeenCalledTimes(1))
+      expect(mockMarkConnected).not.toHaveBeenCalled()
+      unmount()
+    }
+    consoleError.mockRestore()
+  })
+
+  it('calendarConfirm 파라미터도 히스토리 교체로 지운다', async () => {
+    mockConfirm.mockReset()
+    mockConfirm.mockResolvedValue('confirmed')
+    const router = createMemoryRouter([{ path: '/calendar', element: <Calendar /> }], {
+      initialEntries: ['/calendar?calendarConfirm=pending-code'],
+    })
+    render(<RouterProvider router={router} />)
     await waitFor(() => expect(router.state.location.search).toBe(''))
     expect(router.state.historyAction).toBe('REPLACE')
   })

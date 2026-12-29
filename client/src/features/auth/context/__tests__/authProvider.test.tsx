@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, act } from '@testing-library/react'
+import { render as rtlRender, screen, waitFor, act } from '@testing-library/react'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
 import type { User } from 'firebase/auth'
 import { signOut } from 'firebase/auth'
 import * as Sentry from '@sentry/react'
@@ -37,6 +39,12 @@ const mockUser = {
   email: 'user@example.com',
   displayName: '테스트 사용자',
 } as User
+
+let queryClient = new QueryClient()
+const render = (ui: ReactElement) => {
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } })
+  return rtlRender(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
+}
 
 const Consumer = () => {
   const { user, loading } = useAuth()
@@ -133,6 +141,52 @@ describe('AuthProvider', () => {
       authStateCallback?.(null)
     })
     await waitFor(() => expect(localStorage.getItem('tododo:signedInHint')).toBeNull())
+  })
+})
+
+describe('계정이 바뀔 때 쿼리 캐시', () => {
+  const A = { uid: 'user-a' } as User
+  const B = { uid: 'user-b' } as User
+
+  it('로그아웃하면 이전 계정의 캐시를 비운다', () => {
+    render(<AuthProvider><Consumer /></AuthProvider>)
+    act(() => authStateCallback?.(A))
+    queryClient.setQueryData(['todos'], ['A의 할 일'])
+
+    act(() => authStateCallback?.(null))
+
+    expect(queryClient.getQueryData(['todos'])).toBeUndefined()
+  })
+
+  it('로그아웃을 거치지 않고 다른 계정으로 바뀌면(다른 탭) 떠 있는 화면도 새 계정 데이터로 다시 받는다', async () => {
+    let respondB: (value: string) => void = () => {}
+    const queryFn = vi
+      .fn<() => Promise<string>>()
+      .mockResolvedValueOnce('A의 할 일')
+      .mockImplementationOnce(() => new Promise((resolve) => (respondB = resolve)))
+    const Todos = () => {
+      const { data } = useQuery({ queryKey: ['todos'], queryFn })
+      return <div>{data ?? '불러오는 중'}</div>
+    }
+    render(<AuthProvider><Todos /></AuthProvider>)
+    act(() => authStateCallback?.(A))
+    await screen.findByText('A의 할 일')
+
+    act(() => authStateCallback?.(B))
+
+    // B의 응답이 오기 전에 이미 A의 데이터가 사라져야 한다.
+    expect(await screen.findByText('불러오는 중')).toBeInTheDocument()
+    expect(screen.queryByText('A의 할 일')).toBeNull()
+    act(() => respondB('B의 할 일'))
+    expect(await screen.findByText('B의 할 일')).toBeInTheDocument()
+  })
+
+  it('같은 계정으로 다시 불리거나 처음 로그인할 때는 비우지 않는다', () => {
+    render(<AuthProvider><Consumer /></AuthProvider>)
+    queryClient.setQueryData(['public'], 1)
+    act(() => authStateCallback?.(A))
+    act(() => authStateCallback?.(A))
+    expect(queryClient.getQueryData(['public'])).toBe(1)
   })
 })
 

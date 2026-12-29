@@ -105,6 +105,11 @@ const QuickAddInput = ({ dateKey }: QuickAddInputProps) => {
       toast.error("추가 실패", "4주 안에 첫 일정이 없어서 반복을 만들 수 없어요. 날짜나 반복을 바꿔 주세요");
       return;
     }
+    // 반복은 시작 시각이 매 회차 마감이 된다. 추가 창(todoForm)과 같이 시각 없는 반복은 막는다.
+    if (request.kind === "recurring" && !request.hasTime) {
+      toast.error("추가 실패", "반복할 시각도 함께 적어 주세요. 예: 매일 오전 9시 운동");
+      return;
+    }
     const submitted = text;
     inFlightRef.current = true;
 

@@ -19,6 +19,24 @@ const makeEnv = (): Env => ({
 });
 
 describe("fetch", () => {
+  it("/oauth/confirm은 POST만 받는다 — GET은 404", async () => {
+    const res = await worker.fetch(new Request("https://proxy.example.com/oauth/confirm"), makeEnv());
+    expect(res.status).toBe(404);
+  });
+
+  it("/oauth/confirm POST는 핸들러로 가고 허용 origin에 CORS를 붙인다(인증 없으면 401)", async () => {
+    const res = await worker.fetch(
+      new Request("https://proxy.example.com/oauth/confirm", {
+        method: "POST",
+        headers: { Origin: "https://app.example.com" },
+        body: "{}",
+      }),
+      makeEnv(),
+    );
+    expect(res.status).toBe(401);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://app.example.com");
+  });
+
   it("/apple/callback은 POST만 받는다 — GET은 404", async () => {
     const response = await worker.fetch(new Request("https://proxy.example.com/apple/callback"), makeEnv());
     expect(response.status).toBe(404);

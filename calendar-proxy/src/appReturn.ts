@@ -12,7 +12,6 @@ export const isAppState = (state: string | null): boolean =>
   state !== null && state.startsWith(APP_STATE_PREFIX);
 
 const RESULT_PARAM = {
-  connected: "calendarConnected",
   error: "calendarError",
   cancelled: "calendarCancelled",
 } as const;
@@ -22,6 +21,13 @@ export const appRedirect = (result: keyof typeof RESULT_PARAM): Response =>
   new Response(null, {
     status: 302,
     headers: { Location: `${APP_RETURN_URL}?${RESULT_PARAM[result]}=1` },
+  });
+
+// 확인 단계 플로우: 연결 결과 대신 1회용 확인 코드를 딥링크로 넘긴다. 코드는 UUID라 인코딩이 필요 없다.
+export const appConfirmRedirect = (code: string): Response =>
+  new Response(null, {
+    status: 302,
+    headers: { Location: `${APP_RETURN_URL}?calendarConfirm=${encodeURIComponent(code)}` },
   });
 
 // 안드로이드 Apple 로그인(설계 2026-12-12)이 돌아갈 고정 딥링크. 캘린더와 무관하지만 같은

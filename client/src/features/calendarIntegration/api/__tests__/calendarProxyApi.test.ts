@@ -10,6 +10,7 @@ vi.stubEnv("VITE_CALENDAR_PROXY_URL", "https://proxy.example.com");
 // Dynamic import to ensure module loads after env is stubbed
 const {
   getOAuthStartUrl,
+  confirmCalendarConnection,
   syncTodosToCalendar,
   getGoogleCalendarEvents,
   disconnectCalendar,
@@ -39,13 +40,47 @@ describe("calendarProxyApi", () => {
 
     expect(authUrl).toBe("https://accounts.google.com/consent");
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://proxy.example.com/oauth/start");
+    // confirm=1: Worker가 콜백에서 토큰을 바로 저장하지 않고 확인 코드를 돌려주게 한다(F-1).
+    expect(url).toBe("https://proxy.example.com/oauth/start?confirm=1");
     expect(init.headers.Authorization).toBe("Bearer id-token");
   });
 
   it("getOAuthStartUrl은 응답이 실패하면 에러를 던진다", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
     await expect(getOAuthStartUrl()).rejects.toThrow("OAuth 시작 실패");
+  });
+
+  it("confirmCalendarConnection은 인증 헤더와 확인 코드를 POST /oauth/confirm으로 보낸다", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(confirmCalendarConnection("pending-code")).resolves.toBe("confirmed");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://proxy.example.com/oauth/confirm");
+    expect(init.method).toBe("POST");
+    expect(init.headers.Authorization).toBe("Bearer id-token");
+    expect(JSON.parse(init.body)).toEqual({ code: "pending-code" });
+  });
+
+  it("confirmCalendarConnection은 다른 사용자가 시작한 연동(403 CONFIRM_MISMATCH)이면 mismatch", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ error: "CONFIRM_MISMATCH" }) }),
+    );
+    await expect(confirmCalendarConnection("c")).resolves.toBe("mismatch");
+  });
+
+  it("confirmCalendarConnection은 만료·재사용(410)이면 expired", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 410, json: async () => ({ error: "CONFIRM_EXPIRED" }) }),
+    );
+    await expect(confirmCalendarConnection("c")).resolves.toBe("expired");
+  });
+
+  it("confirmCalendarConnection은 그 밖의 실패면 에러를 던진다", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }));
+    await expect(confirmCalendarConnection("c")).rejects.toThrow("연동 확인 실패");
   });
 
   it("syncTodosToCalendar는 Authorization 헤더를 붙여 /sync-todos를 호출한다", async () => {
