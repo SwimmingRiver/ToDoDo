@@ -85,6 +85,20 @@ export const LEGAL_REVISIONS: LegalRevision[] = [
       privacyOfficer: "강수영",
     },
   },
+  {
+    // 방침 본문만 바뀌는 판 — 본문은 content/index.ts LEGAL_EDITIONS의 같은 시행일 항목이다.
+    // 화면은 가장 가까운 예정 판 하나만 안내하므로, 먼저 배포해도 이 안내는 5판이 시행되는 01-06부터 보인다.
+    // 7일 전 공지를 지키려면 main 배포가 2027-01-13 전이어야 한다. 늦어지면 시행일을 미룬다.
+    // EAS Update가 든 앱 1.2.0은 이 시행일 뒤에 공개한다.
+    effectiveOn: "2027-01-20",
+    change:
+      "앱이 오류·문구 수정을 스토어 업데이트 없이 받을 수 있도록 Expo(650 Industries, Inc., 미국)의 업데이트 서비스를 쓰게 되어, 개인정보처리방침의 처리 항목과 처리 위탁·국외 이전 표에 앱 업데이트 확인 정보를 추가합니다. 할 일 내용과 계정 정보를 보내는 기능이 아니며, 다음 앱 버전(1.2.0)부터 적용됩니다. 웹 이용자에게 적용되는 내용과 이용약관, 환불 정책은 바뀌지 않습니다.",
+    config: {
+      sellerName: "TODODO",
+      contactEmail: "dodonriver@gmail.com",
+      privacyOfficer: "강수영",
+    },
+  },
 ];
 
 /**
