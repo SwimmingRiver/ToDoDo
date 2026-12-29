@@ -124,7 +124,7 @@ const TodoListItem = memo(({
             />
           ))}
           <AddChildButton onClick={() => onAddChild?.(todo.id)}>
-            <Plus size={14} /> 새 하위 작업 추가
+            <Plus size={14} /> 새 하위 할 일 추가
           </AddChildButton>
         </>
       )}

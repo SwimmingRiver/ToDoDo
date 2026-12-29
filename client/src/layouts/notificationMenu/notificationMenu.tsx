@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, BellOff, ChevronDown, ChevronLeft, Settings } from "lucide-react";
+import { Bell, BellOff, ChevronLeft, Settings } from "lucide-react";
 import * as Sentry from "@sentry/react";
 import { DEFAULT_REMINDER_SETTING } from "@tododo/core/dist/reminders/index.js";
 import {
@@ -21,15 +21,13 @@ import {
   StatusText,
   EnableButton,
   FieldLabel,
-  DefaultSelect,
-  SelectField,
-  SelectArrow,
   TriggerSlot,
   Badge,
   PanelHeader,
   PanelTitle,
   HeaderButton,
 } from "./notificationMenu.styles";
+import { Select } from "@/shared/ui/field";
 import NotificationHistoryList from "./notificationHistoryList";
 
 const STATUS_TEXT: Record<PushPermission, string> = {
@@ -234,31 +232,27 @@ const NotificationMenu = () => {
               </PanelHeader>
               <StatusText>{STATUS_TEXT[permission]}</StatusText>
               <FieldLabel htmlFor="reminder-default">기본 알림</FieldLabel>
-              <SelectField>
-                <DefaultSelect
-                  id="reminder-default"
-                  value={String(reminderDefault)}
-                  onChange={(e) => {
-                    const setting = parseReminderSetting(e.target.value);
-                    if (setting === null) return;
-                    setDefault.mutate(setting, {
-                      onError: (error) => {
-                        Sentry.captureException(error);
-                        toast.error("저장하지 못했어요", "잠시 후 다시 시도해 주세요");
-                      },
-                    });
-                  }}
-                >
-                  {REMINDER_SETTING_OPTIONS.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </DefaultSelect>
-                <SelectArrow aria-hidden="true">
-                  <ChevronDown size={16} />
-                </SelectArrow>
-              </SelectField>
+              <Select
+                fieldSize="sm"
+                id="reminder-default"
+                value={String(reminderDefault)}
+                onChange={(e) => {
+                  const setting = parseReminderSetting(e.target.value);
+                  if (setting === null) return;
+                  setDefault.mutate(setting, {
+                    onError: (error) => {
+                      Sentry.captureException(error);
+                      toast.error("저장하지 못했어요", "잠시 후 다시 시도해 주세요");
+                    },
+                  });
+                }}
+              >
+                {REMINDER_SETTING_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
             </>
           )}
         </Panel>

@@ -147,7 +147,7 @@ describe('Toast 스태킹', () => {
   it('모달·확인 모달·바텀시트가 열려 있어도 토스트가 가장 위에 있어야 한다', () => {
     render(
       <>
-        <Modal isOpen setIsOpen={vi.fn()}>본문</Modal>
+        <Modal title="할 일 추가" isOpen setIsOpen={vi.fn()}>본문</Modal>
         <ConfirmModal isOpen title="확인" message="정말요?" onConfirm={vi.fn()} onCancel={vi.fn()} />
         <BottomSheet isOpen onClose={vi.fn()} title="시트" />
         <Toast toasts={[{ id: 't', type: 'error', title: '오류 토스트', duration: 3000 }]} onClose={vi.fn()} />
