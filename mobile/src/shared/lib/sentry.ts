@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/react-native";
 import type { Breadcrumb, ErrorEvent } from "@sentry/react-native";
+import * as Updates from "expo-updates";
 
 /**
  * 앱 Sentry 설정. 규칙은 웹(client/src/shared/lib/sentry.ts)과 같다 — 허용한 필드만 보내고,
@@ -120,6 +121,12 @@ export const initSentry = (): void => {
     sendDefaultPii: false,
     beforeBreadcrumb: (crumb) => filterBreadcrumb(crumb),
     beforeSend: (event) => scrubEvent(event),
+  });
+  // 앱 버전·빌드 번호가 같아도 EAS Update로 받은 JS는 다를 수 있다. 어느 업데이트에서 난 오류인지
+  // 알아야 되돌릴지 정할 수 있다. SDK의 ota_updates context는 허용 목록에 없어 태그로 남긴다.
+  Sentry.setTags({
+    ota_update_id: Updates.isEmbeddedLaunch ? "embedded" : (Updates.updateId ?? "unknown"),
+    ota_channel: Updates.channel ?? "none",
   });
 };
 

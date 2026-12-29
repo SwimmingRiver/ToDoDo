@@ -6,6 +6,12 @@ const sentry = jest.requireMock("@sentry/react-native") as {
   init: jest.Mock;
   captureException: jest.Mock;
   addBreadcrumb: jest.Mock;
+  setTags: jest.Mock;
+};
+const updates = jest.requireMock("expo-updates") as {
+  isEmbeddedLaunch: boolean;
+  updateId: string | null;
+  channel: string | null;
 };
 
 const g = globalThis as unknown as { __DEV__: boolean };
@@ -82,10 +88,14 @@ describe("initSentry", () => {
   const originalDev = g.__DEV__;
   const originalDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
+  const originalUpdates = { ...updates };
+
   beforeEach(() => {
     sentry.init.mockClear();
+    sentry.setTags.mockClear();
   });
   afterEach(() => {
+    Object.assign(updates, originalUpdates);
     g.__DEV__ = originalDev;
     if (originalDsn === undefined) delete process.env.EXPO_PUBLIC_SENTRY_DSN;
     else process.env.EXPO_PUBLIC_SENTRY_DSN = originalDsn;
@@ -135,6 +145,22 @@ describe("initSentry", () => {
     const kept = beforeBreadcrumb({ category: "fetch", message: "x", data: { url: "https://a.dev/p?t=1", body: "비밀" } });
     expect(kept).toMatchObject({ category: "fetch", data: { url: "https://a.dev/p" } });
     expect(kept?.message).toBeUndefined();
+  });
+
+  it("내려받은 업데이트로 실행 중이면 업데이트 id와 채널을 태그로 남긴다", () => {
+    g.__DEV__ = false;
+    process.env.EXPO_PUBLIC_SENTRY_DSN = "https://k@o0.ingest.sentry.io/0";
+    Object.assign(updates, { isEmbeddedLaunch: false, updateId: "u-1", channel: "production" });
+    initSentry();
+    expect(sentry.setTags).toHaveBeenCalledWith({ ota_update_id: "u-1", ota_channel: "production" });
+  });
+
+  it("빌드에 든 원본으로 실행 중이면 embedded로 남긴다(원본에도 id가 있어 구분이 필요하다)", () => {
+    g.__DEV__ = false;
+    process.env.EXPO_PUBLIC_SENTRY_DSN = "https://k@o0.ingest.sentry.io/0";
+    Object.assign(updates, { isEmbeddedLaunch: true, updateId: "u-0", channel: "production" });
+    initSentry();
+    expect(sentry.setTags).toHaveBeenCalledWith({ ota_update_id: "embedded", ota_channel: "production" });
   });
 });
 
