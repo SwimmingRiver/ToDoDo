@@ -505,4 +505,67 @@ describe("useSyncTodosToCalendar", () => {
     expect(mockSync).toHaveBeenCalledTimes(2);
     expect(mockBatchUpdate).toHaveBeenCalledTimes(5);
   });
+
+  describe("동기화 도중 로그아웃하거나 계정이 바뀌면", () => {
+    const startFirstChunk = async () => {
+      mockTodos = Array.from({ length: 7 }, (_, i) => makeTodo({ id: `t${i + 1}` }));
+      let settle: { resolve: (r: { id: string; googleEventId: string }[]) => void; reject: (e: Error) => void };
+      mockSync.mockReturnValueOnce(new Promise((resolve, reject) => (settle = { resolve, reject })) as never);
+      await renderHook(() => useSyncTodosToCalendar(), { wrapper: wrap(makeClient()) });
+      await waitFor(() => expect(mockSync).toHaveBeenCalledTimes(1));
+      return settle!;
+    };
+    const firstChunkResults = Array.from({ length: 5 }, (_, i) => ({ id: `t${i + 1}`, googleEventId: `evt-${i + 1}` }));
+
+    it.each([
+      ["로그아웃", null],
+      ["다른 계정으로 전환", { uid: "uid-2" }],
+    ])("%s: 남은 묶음은 보내지 않고 오류로 보고하지 않는다", async (_name, nextUser) => {
+      const first = await startFirstChunk();
+      mockAuth.currentUser = nextUser;
+      first.resolve(firstChunkResults);
+      await flush();
+      await flush();
+      expect(mockSync).toHaveBeenCalledTimes(1);
+      // 이미 구글에 만들어진 앞 묶음의 결과는 이전 계정 스냅샷에 남긴다.
+      expect(mockSave).toHaveBeenCalledWith("uid-1", expect.anything());
+      expect(sentryMock.captureException).not.toHaveBeenCalled();
+    });
+
+    it("로그아웃 뒤 도착한 요청 실패는 Sentry로 보고하지 않는다", async () => {
+      const first = await startFirstChunk();
+      mockAuth.currentUser = null;
+      first.reject(new Error("Not authenticated"));
+      await flush();
+      expect(sentryMock.captureException).not.toHaveBeenCalled();
+    });
+
+    it("로그아웃 뒤 앞 묶음의 Firestore 기록이 거부돼도 Sentry로 보고하지 않는다", async () => {
+      mockBatchCommit.mockRejectedValueOnce(new Error("permission-denied"));
+      const first = await startFirstChunk();
+      mockAuth.currentUser = null;
+      first.resolve(firstChunkResults);
+      await flush();
+      await flush();
+      expect(mockBatchCommit).toHaveBeenCalledTimes(1);
+      expect(sentryMock.captureException).not.toHaveBeenCalled();
+    });
+
+    it("이전 계정의 revoked 응답을 새 계정에 기록하지 않는다", async () => {
+      const first = await startFirstChunk();
+      mockAuth.currentUser = { uid: "uid-2" };
+      first.reject(new CalendarRevokedError());
+      await flush();
+      expect(mockRevoked).not.toHaveBeenCalled();
+    });
+
+    it("이전 계정의 not_connected 응답으로 연동 문서를 고치지 않는다", async () => {
+      const first = await startFirstChunk();
+      mockAuth.currentUser = { uid: "uid-2" };
+      first.reject(new CalendarNotConnectedError());
+      await flush();
+      await flush();
+      expect(mockSetDoc).not.toHaveBeenCalled();
+    });
+  });
 });
