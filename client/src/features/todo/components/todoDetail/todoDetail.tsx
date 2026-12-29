@@ -546,7 +546,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
                       aria-disabled={todo.recurrence != null}
                       title={
                         todo.recurrence != null
-                          ? "반복 할 일에는 하위 작업을 추가할 수 없어요"
+                          ? "반복 할 일에는 하위 할 일을 추가할 수 없어요"
                           : undefined
                       }
                       aria-label="하위 할 일 추가"
