@@ -5,6 +5,10 @@ import { colors } from "@/styles/colors";
 const SearchContainer = styled.div`
   position: relative;
   margin-bottom: 12px;
+
+  ${media.mobile} {
+    margin-bottom: 8px;
+  }
 `;
 
 const SearchInputWrapper = styled.div`
