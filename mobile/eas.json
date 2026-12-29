@@ -24,6 +24,7 @@
     "simulator": {
       "distribution": "internal",
       "environment": "preview",
+      "channel": "preview",
       "ios": {
         "simulator": true
       },
@@ -31,8 +32,17 @@
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "channel": "preview",
+      "env": {
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
+    },
     "production": {
       "environment": "production",
+      "channel": "production",
       "autoIncrement": true
     }
   },

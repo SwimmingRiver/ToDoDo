@@ -1,10 +1,15 @@
-import { collection, addDoc, getDoc, getDocs, doc, query, where, writeBatch, } from "firebase/firestore";
+import { collection, addDoc, getDoc, getDocs, getDocsFromServer, doc, query, where, writeBatch, } from "firebase/firestore";
 import { mapDocToTodo } from "./todoDocs";
 import { resolveDoneAt } from "../utils/doneAt";
 const normalizeOrder = (order) => typeof order === "number" && !Number.isNaN(order) ? order : Infinity;
+/**
+ * 목록 조회는 getDocs가 아니라 getDocsFromServer를 쓴다. getDocs는 네트워크가 끊기면 오류 대신
+ * 로컬 캐시(앱은 메모리 캐시라 보통 비어 있다)를 성공으로 돌려줘, "할 일이 없어요"로 보인다.
+ * 실패를 그대로 던져야 화면이 오류와 다시 시도를 보여줄 수 있다.
+ */
 export const getTodos = async (db, userId) => {
     const q = query(collection(db, "todos"), where("userId", "==", userId), where("archived", "==", false));
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocsFromServer(q);
     return snapshot.docs
         .map((d) => mapDocToTodo(d.id, d.data()))
         .sort((a, b) => normalizeOrder(a.order) - normalizeOrder(b.order));
@@ -16,7 +21,7 @@ export const getTodos = async (db, userId) => {
  */
 export const getArchivedTodos = async (db, userId) => {
     const q = query(collection(db, "todos"), where("userId", "==", userId), where("archived", "==", true));
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocsFromServer(q);
     return snapshot.docs.map((d) => mapDocToTodo(d.id, d.data()));
 };
 /** 사용자의 Todo 전체를 한 번 읽는다. archived 문서도 포함한다 — 반복 시리즈의 마지막
@@ -25,9 +30,14 @@ export const fetchAllUserTodos = async (db, userId) => {
     const snapshot = await getDocs(query(collection(db, "todos"), where("userId", "==", userId)));
     return snapshot.docs.map((d) => mapDocToTodo(d.id, d.data()));
 };
+/**
+ * 할 일을 만든다. 하위 할 일이면 상위 상태도 다시 계산한다(웹 createChildTodo와 같은 규칙).
+ * 그러지 않으면 완료된 상위에 새 하위를 추가해도 상위가 완료로 남는다. 두 쓰기는 한 batch로
+ * 묶어 하위만 저장되고 상위가 어긋나는 일을 막는다.
+ */
 export const createTodo = async (db, userId, fields) => {
     const now = new Date().toISOString();
-    const docRef = await addDoc(collection(db, "todos"), {
+    const data = {
         ...fields,
         userId,
         status: "todo",
@@ -35,7 +45,19 @@ export const createTodo = async (db, userId, fields) => {
         archived: false,
         createdAt: now,
         updatedAt: now,
-    });
+    };
+    const todos = collection(db, "todos");
+    if (!fields.parentId)
+        return (await addDoc(todos, data)).id;
+    const docRef = doc(todos);
+    const siblings = await fetchChildren(db, userId, fields.parentId);
+    const batch = writeBatch(db);
+    batch.set(docRef, data);
+    await stageParentRecalc(db, batch, fields.parentId, [
+        ...siblings,
+        mapDocToTodo(docRef.id, data),
+    ]);
+    await batch.commit();
     return docRef.id;
 };
 export const calcParentStatus = (siblings) => {
@@ -49,26 +71,27 @@ export const calcParentStatus = (siblings) => {
     return { status: "todo", doneAt: null };
 };
 /**
+ * 할 일 하나를 고칠 때 함께 바뀌는 문서(하위 전부 완료, 상위 상태 재계산)까지 계산한다.
+ * 저장(updateTodo)과 앱의 즉시 화면 반영이 같은 결과를 쓰도록 순수 함수로 둔다 — 따로
+ * 계산하면 화면에 먼저 보인 상태와 저장된 상태가 어긋난다.
+ *
  * 웹(client/src/features/todo/api/todoApi.ts의 editTodo)과 동일한 부모-자식
- * 캐스케이드를 모바일에도 적용한다. 이게 없으면 모바일에서 부모만 done으로
- * 바꿔도 자식은 그대로 남아, 30일 아카이빙 스윕이 미완료 자식을 놓치는
- * 문제가 생긴다.
+ * 캐스케이드다. 이게 없으면 모바일에서 부모만 done으로 바꿔도 자식은 그대로 남아,
+ * 30일 아카이빙 스윕이 미완료 자식을 놓치는 문제가 생긴다.
  */
-export const updateTodo = async (db, id, fields, allTodos) => {
-    const now = new Date().toISOString();
+export const planTodoUpdate = (id, fields, allTodos, now) => {
     const current = allTodos.find((t) => t.id === id);
-    const writes = [
-        { id, updates: { ...fields, updatedAt: now } },
-    ];
-    // 상위 done → 하위 전부 done
+    // 완료 시각은 저장된 이전 상태로 정한다(resolveDoneAt 참고). 호출부가 넘긴 doneAt은 새로 완료할 때만 쓴다.
+    const updates = fields.status
+        ? { ...fields, doneAt: resolveDoneAt(current, fields.status, fields.doneAt ?? now) }
+        : fields;
+    const writes = [{ id, updates }];
+    // 상위 done → 하위 전부 done. 이미 완료된 하위는 건드리지 않는다(완료 시각 보존).
     if (fields.status === "done") {
         allTodos
-            .filter((t) => t.parentId === id)
+            .filter((t) => t.parentId === id && t.status !== "done")
             .forEach((child) => {
-            writes.push({
-                id: child.id,
-                updates: { status: "done", doneAt: now, updatedAt: now },
-            });
+            writes.push({ id: child.id, updates: { status: "done", doneAt: now } });
         });
     }
     // 하위 변경 → 상위 상태 재계산. fields에 parentId가 포함돼 있으면(재부모
@@ -79,18 +102,23 @@ export const updateTodo = async (db, id, fields, allTodos) => {
     if (parentId) {
         const updatedTodos = allTodos.map((t) => (t.id === id ? { ...t, ...fields } : t));
         const siblings = updatedTodos.filter((t) => t.parentId === parentId);
-        const { status: parentStatus, doneAt } = calcParentStatus(siblings);
-        writes.push({ id: parentId, updates: { status: parentStatus, doneAt, updatedAt: now } });
+        const { status } = calcParentStatus(siblings);
+        const parent = allTodos.find((t) => t.id === parentId);
+        writes.push({ id: parentId, updates: { status, doneAt: resolveDoneAt(parent, status, now) } });
     }
+    return writes;
+};
+export const updateTodo = async (db, id, fields, allTodos) => {
+    const now = new Date().toISOString();
     const batch = writeBatch(db);
-    writes.forEach(({ id: writeId, updates }) => {
-        batch.update(doc(db, "todos", writeId), updates);
+    planTodoUpdate(id, fields, allTodos, now).forEach(({ id: writeId, updates }) => {
+        batch.update(doc(db, "todos", writeId), { ...updates, updatedAt: now });
     });
     await batch.commit();
 };
 /**
  * rules는 없는 문서의 읽기를 permission-denied로 거부한다. 그 경우만 "상위 없음"으로 봐야
- * 고아 하위(상위가 이미 없는 문서)를 지울 수 있다. 다른 오류는 그대로 던진다.
+ * 고아 하위(상위가 이미 없는 문서)를 지울 수 있고, 하위 추가도 막히지 않는다. 다른 오류는 그대로 던진다.
  */
 const readParent = async (db, parentId) => {
     try {
@@ -102,24 +130,24 @@ const readParent = async (db, parentId) => {
         throw error;
     }
 };
+/** userId 조건이 없으면 rules가 쿼리를 통째로 거부한다(deleteTodo의 하위 조회 주석 참고). */
+const fetchChildren = async (db, userId, parentId) => {
+    const snapshot = await getDocs(query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", parentId)));
+    return snapshot.docs.map((d) => mapDocToTodo(d.id, d.data()));
+};
 /**
- * 하위 삭제 뒤 남은 형제 기준으로 상위 상태를 다시 계산해 batch에 담는다.
- * 남은 형제가 0명이면 calcParentStatus([])가 every()의 빈 배열 특성상 "done"을
+ * 하위가 추가·삭제된 뒤의 형제 목록(siblings)으로 상위 상태를 다시 계산해 batch에 담는다.
+ * 형제가 0명이면 calcParentStatus([])가 every()의 빈 배열 특성상 "done"을
  * 반환하므로 상위를 건드리지 않는다.
  */
-const stageParentRecalc = async (db, batch, userId, parentId, deletedId) => {
-    const todos = collection(db, "todos");
-    const siblingsSnapshot = await getDocs(query(todos, where("userId", "==", userId), where("parentId", "==", parentId)));
-    const remaining = siblingsSnapshot.docs
-        .filter((d) => d.id !== deletedId)
-        .map((d) => mapDocToTodo(d.id, d.data()));
-    if (remaining.length === 0)
+const stageParentRecalc = async (db, batch, parentId, siblings) => {
+    if (siblings.length === 0)
         return;
     const parent = await readParent(db, parentId);
     if (!parent?.exists())
         return;
     const now = new Date().toISOString();
-    const { status } = calcParentStatus(remaining);
+    const { status } = calcParentStatus(siblings);
     batch.update(doc(db, "todos", parentId), {
         status,
         // 이미 완료된 상위는 처음 완료 시각을 유지한다.
@@ -134,7 +162,8 @@ export const deleteTodo = async (db, userId, id) => {
     const batch = writeBatch(db);
     batch.delete(docRef);
     if (parentId) {
-        await stageParentRecalc(db, batch, userId, parentId, id);
+        const siblings = await fetchChildren(db, userId, parentId);
+        await stageParentRecalc(db, batch, parentId, siblings.filter((sibling) => sibling.id !== id));
     }
     else {
         // 대상이 루트 할 일이면 하위 할 일도 함께 지워야 parentId가 존재하지 않는

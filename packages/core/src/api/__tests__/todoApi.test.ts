@@ -6,6 +6,7 @@ vi.mock("firebase/firestore", () => ({
   collection: vi.fn(() => ({})),
   addDoc: vi.fn(),
   getDocs: vi.fn(),
+  getDocsFromServer: vi.fn(),
   getDoc: vi.fn(async () => ({ exists: () => true, data: () => ({ userId: "u1", parentId: null }) })),
   doc: vi.fn(() => ({})),
   updateDoc: vi.fn(),
@@ -35,15 +36,15 @@ const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
 
 describe("todoApi", () => {
   it("getTodos는 order 순으로 정렬해서 반환한다", async () => {
-    const { getDocs } = await import("firebase/firestore");
+    const { getDocsFromServer } = await import("firebase/firestore");
     const { getTodos } = await import("../todoApi");
 
-    vi.mocked(getDocs).mockResolvedValueOnce({
+    vi.mocked(getDocsFromServer).mockResolvedValueOnce({
       docs: [
         { id: "todo-2", data: () => ({ userId: "u1", title: "b", order: 1 }) },
         { id: "todo-1", data: () => ({ userId: "u1", title: "a", order: 0 }) },
       ],
-    } as unknown as Awaited<ReturnType<typeof getDocs>>);
+    } as unknown as Awaited<ReturnType<typeof getDocsFromServer>>);
 
     const result = await getTodos(fakeDb, "u1");
 
@@ -51,13 +52,13 @@ describe("todoApi", () => {
   });
 
   it("getArchivedTodos는 내 할 일 중 archived == true만 조회한다", async () => {
-    const { getDocs, where } = await import("firebase/firestore");
+    const { getDocsFromServer, where } = await import("firebase/firestore");
     const { getArchivedTodos } = await import("../todoApi");
     vi.mocked(where).mockClear();
 
-    vi.mocked(getDocs).mockResolvedValueOnce({
+    vi.mocked(getDocsFromServer).mockResolvedValueOnce({
       docs: [{ id: "todo-1", data: () => ({ userId: "u1", title: "a", archived: true }) }],
-    } as unknown as Awaited<ReturnType<typeof getDocs>>);
+    } as unknown as Awaited<ReturnType<typeof getDocsFromServer>>);
 
     const result = await getArchivedTodos(fakeDb, "u1");
 
@@ -65,6 +66,18 @@ describe("todoApi", () => {
     expect(where).toHaveBeenCalledTimes(2);
     expect(where).toHaveBeenCalledWith("userId", "==", "u1");
     expect(where).toHaveBeenCalledWith("archived", "==", true);
+  });
+
+  it("getTodos·getArchivedTodos는 서버에서만 읽어, 오프라인 실패를 빈 목록으로 숨기지 않는다", async () => {
+    const { getDocs, getDocsFromServer } = await import("firebase/firestore");
+    const { getTodos, getArchivedTodos } = await import("../todoApi");
+    vi.mocked(getDocs).mockClear();
+    vi.mocked(getDocsFromServer).mockRejectedValueOnce(new Error("unavailable"));
+    vi.mocked(getDocsFromServer).mockRejectedValueOnce(new Error("unavailable"));
+
+    await expect(getTodos(fakeDb, "u1")).rejects.toThrow("unavailable");
+    await expect(getArchivedTodos(fakeDb, "u1")).rejects.toThrow("unavailable");
+    expect(getDocs).not.toHaveBeenCalled();
   });
 
   it("fetchAllUserTodos는 archived 조건 없이 userId로만 조회한다", async () => {
@@ -438,5 +451,87 @@ describe("deleteTodo 하위 삭제 시 상위 재계산", () => {
     await expect(
       deleteChild([child("child-1", "todo"), child("child-2", "done")], { error: "unavailable" }),
     ).rejects.toMatchObject({ code: "unavailable" });
+  });
+});
+
+describe("createTodo 하위 추가 시 상위 재계산", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** parent-1에 하위를 하나 추가한다. siblings는 이미 저장된 parent-1의 하위 목록이다. */
+  const createChild = async (siblings: Todo[], parent: Todo | { error: string }) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-10T12:00:00.000Z"));
+    const { addDoc, getDoc, getDocs, writeBatch, doc } = await import("firebase/firestore");
+    const { createTodo } = await import("../todoApi");
+
+    vi.mocked(addDoc).mockReset();
+    vi.mocked(doc).mockImplementation(((...args: unknown[]) => ({ id: args[2] ?? "new-id" })) as never);
+    vi.mocked(getDoc).mockReset();
+    if ("error" in parent) {
+      vi.mocked(getDoc).mockRejectedValueOnce(Object.assign(new Error(), { code: parent.error }));
+    } else {
+      vi.mocked(getDoc).mockResolvedValueOnce({ exists: () => true, data: () => parent } as never);
+    }
+    vi.mocked(getDocs).mockReset();
+    vi.mocked(getDocs).mockResolvedValueOnce({
+      docs: siblings.map((t) => ({ id: t.id, ref: { id: t.id }, data: () => t })),
+    } as never);
+    const batch = { set: vi.fn(), update: vi.fn(), commit: vi.fn().mockResolvedValue(undefined) };
+    vi.mocked(writeBatch).mockReturnValue(batch as never);
+
+    const id = await createTodo(fakeDb, "u1", {
+      title: "새 하위",
+      priority: "medium",
+      startAt: null,
+      dueAt: null,
+      parentId: "parent-1",
+      order: siblings.length,
+    });
+    return { id, batch, addDoc: vi.mocked(addDoc) };
+  };
+
+  const child = (id: string, status: Todo["status"]) =>
+    makeTodo({ id, parentId: "parent-1", status });
+
+  it("완료된 상위에 추가하면 상위를 진행 중으로 되돌리고 완료 시각을 지운다", async () => {
+    const { id, batch, addDoc } = await createChild(
+      [child("child-1", "done")],
+      makeTodo({ id: "parent-1", status: "done", doneAt: "2026-03-01T00:00:00.000Z" }),
+    );
+
+    expect(id).toBe("new-id");
+    // 하위 저장과 상위 갱신이 한 batch여야 한쪽만 저장되는 일이 없다.
+    expect(addDoc).not.toHaveBeenCalled();
+    expect(batch.set).toHaveBeenCalledWith(
+      { id: "new-id" },
+      expect.objectContaining({ title: "새 하위", parentId: "parent-1", status: "todo", doneAt: null }),
+    );
+    expect(batch.update).toHaveBeenCalledWith(
+      { id: "parent-1" },
+      { status: "doing", doneAt: null, updatedAt: "2026-03-10T12:00:00.000Z" },
+    );
+    expect(batch.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("하위가 없던 완료 상위에 첫 하위를 추가하면 상위를 할 일로 되돌린다", async () => {
+    const { batch } = await createChild(
+      [],
+      makeTodo({ id: "parent-1", status: "done", doneAt: "2026-03-01T00:00:00.000Z" }),
+    );
+
+    expect(batch.update).toHaveBeenCalledWith(
+      { id: "parent-1" },
+      expect.objectContaining({ status: "todo", doneAt: null }),
+    );
+  });
+
+  it("상위 문서가 이미 없으면 하위만 저장한다", async () => {
+    const { batch } = await createChild([], { error: "permission-denied" });
+
+    expect(batch.set).toHaveBeenCalledTimes(1);
+    expect(batch.update).not.toHaveBeenCalled();
+    expect(batch.commit).toHaveBeenCalledTimes(1);
   });
 });

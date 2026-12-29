@@ -59,4 +59,14 @@ describe("useCalendarTodos", () => {
     expect(result.current.isLoading).toBe(true);
     expect(result.current.getTodosForDate("2026-06-20")).toEqual([]);
   });
+
+  it("재조회만 실패했으면(받아 둔 목록이 있으면) 에러로 보지 않는다", async () => {
+    const { useCalendarTodos } = await import("../useCalendarTodos");
+    mockUseTodos.mockReturnValue({ data: [], isLoading: false, isError: true });
+    const kept = await renderHook(() => useCalendarTodos());
+    expect(kept.result.current.isError).toBe(false);
+    mockUseTodos.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    const failed = await renderHook(() => useCalendarTodos());
+    expect(failed.result.current.isError).toBe(true);
+  });
 });

@@ -4,6 +4,8 @@ import { AppState, type AppStateStatus } from "react-native";
 
 let mockTodos: unknown[] | undefined;
 jest.mock("../../hooks/useTodos", () => ({ useTodos: () => ({ data: mockTodos }) }));
+let mockSavingCount = 0;
+jest.mock("@tanstack/react-query", () => ({ useIsMutating: () => mockSavingCount }));
 jest.mock("../../shared/lib/sentry", () => ({ reportError: jest.fn() }));
 jest.mock("../api/reminderProxyApi", () => ({
   requestReminderRefresh: jest.fn(() => Promise.resolve()),
@@ -26,6 +28,7 @@ describe("useReminderRefresh", () => {
     jest.useFakeTimers();
     jest.clearAllMocks();
     mockTodos = [todo()];
+    mockSavingCount = 0;
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -43,6 +46,19 @@ describe("useReminderRefresh", () => {
     await rerender({});
     await act(async () => { jest.advanceTimersByTime(2000); });
     expect(requestReminderRefresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("상태 저장이 끝나기 전에는 보내지 않고, 끝난 뒤에 보낸다", async () => {
+    const { requestReminderRefresh } = jest.requireMock("../api/reminderProxyApi") as { requestReminderRefresh: AnyMock };
+    const { useReminderRefresh } = await import("../hooks/useReminderRefresh");
+    mockSavingCount = 1;
+    const { rerender } = await renderHook(() => useReminderRefresh());
+    await act(async () => { jest.advanceTimersByTime(5000); });
+    expect(requestReminderRefresh).not.toHaveBeenCalled();
+    mockSavingCount = 0;
+    await rerender({});
+    await act(async () => { jest.advanceTimersByTime(2000); });
+    expect(requestReminderRefresh).toHaveBeenCalledTimes(1);
   });
 
   it("no resend when unrelated field (title) changes", async () => {

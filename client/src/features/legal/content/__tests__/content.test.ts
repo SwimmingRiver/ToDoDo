@@ -157,6 +157,19 @@ describe("법적 문서 본문", () => {
       expect(allText(fourth.document)).not.toContain("구글 캘린더 일정");
     });
 
+    it("6판(2027-01-20): 방침은 앱이 Expo로 보내는 정보와 국외 이전을 적는다(EAS Update)", () => {
+      const sixth = LEGAL_EDITIONS.privacy.find((e) => e.effectiveOn === "2027-01-20")!;
+      const transfer = sixth.document.sections.find((s) => s.heading.includes("국외 이전"));
+      const row = transfer?.table?.rows.find(([name]) => name.includes("650 Industries, Inc."));
+      expect(row?.[1]).toContain("앱 업데이트 확인 정보");
+      const text = allText(sixth.document);
+      expect(text).toContain("비정상 종료된 경우 그 오류 내용");
+      // 이 오류 내용은 Sentry 허용 목록을 거치지 않으므로, 걸러 보낸다는 약속은 Sentry로 한정한다.
+      expect(text).toContain("Sentry로 보내는 오류 정보에는");
+      const fifth = LEGAL_EDITIONS.privacy.find((e) => e.effectiveOn === "2027-01-06")!;
+      expect(allText(fifth.document)).not.toContain("Expo");
+    });
+
     it("4판: 약관 제6조는 탈퇴 후 재가입 1년 제한을 적는다", () => {
       const latest = LEGAL_EDITIONS.terms.at(-1)!;
       expect(latest.effectiveOn).toBe("2026-12-28");
@@ -185,7 +198,7 @@ describe("법적 문서 본문", () => {
 
   it("개인정보처리방침은 국외 이전 대상과 Paddle 안내를 모두 담는다", () => {
     const text = allText(LEGAL_DOCUMENTS.privacy);
-    for (const name of ["Google", "Cloudflare", "Anthropic", "Sentry", "Paddle"]) {
+    for (const name of ["Google", "Cloudflare", "Anthropic", "Sentry", "Expo", "Paddle"]) {
       expect(text).toContain(name);
     }
     expect(text).toContain("{{privacyOfficer}}");

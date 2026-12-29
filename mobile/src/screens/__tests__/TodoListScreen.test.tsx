@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import type { ReactElement } from "react";
+import { Alert } from "react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
 const mockUseTodos = jest.fn();
@@ -254,13 +256,10 @@ describe("TodoListScreen", () => {
     fireEvent.press(screen.getByTestId("status-dot-root-1"));
     fireEvent.press(await screen.findByText("진행 중"));
 
-    expect(mockUpdateTodoMutate).toHaveBeenCalledWith(
-      {
-        id: "root-1",
-        fields: { status: "doing", doneAt: null },
-      },
-      { onError: expect.any(Function) },
-    );
+    expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
+      id: "root-1",
+      fields: { status: "doing", doneAt: null },
+    });
   });
 
   it("바텀시트에서 '완료'를 선택하면 doneAt이 현재 시간으로 설정된다", async () => {
@@ -278,13 +277,10 @@ describe("TodoListScreen", () => {
     const sheet = await screen.findByTestId("bottom-sheet-options");
     fireEvent.press(within(sheet).getByText("완료"));
 
-    expect(mockUpdateTodoMutate).toHaveBeenCalledWith(
-      {
-        id: "root-1",
-        fields: { status: "done", doneAt: expect.any(String) },
-      },
-      { onError: expect.any(Function) },
-    );
+    expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
+      id: "root-1",
+      fields: { status: "done", doneAt: expect.any(String) },
+    });
   });
 
   it("자식 할 일의 상태 점을 눌러도 같은 바텀시트가 해당 자식 기준으로 열린다", async () => {
@@ -301,36 +297,10 @@ describe("TodoListScreen", () => {
     fireEvent.press(await screen.findByTestId("status-dot-child-1"));
     fireEvent.press(await screen.findByText("진행 중"));
 
-    expect(mockUpdateTodoMutate).toHaveBeenCalledWith(
-      {
-        id: "child-1",
-        fields: { status: "doing", doneAt: null },
-      },
-      { onError: expect.any(Function) },
-    );
-  });
-
-  it("상태 변경이 실패하면 알림으로 알려 준다(조용히 끝나지 않음)", async () => {
-    const { Alert } = await import("react-native");
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    mockUpdateTodoMutate.mockImplementation((...args: unknown[]) => {
-      const options = args[1] as { onError: (e: Error) => void };
-      options.onError(new Error("permission-denied"));
+    expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
+      id: "child-1",
+      fields: { status: "doing", doneAt: null },
     });
-    mockUseTodos.mockReturnValue({
-      isLoading: false,
-      isError: false,
-      data: [rootTodo()],
-    });
-
-    const { TodoListScreen } = await import("../TodoListScreen");
-    await render(<TodoListScreen />);
-
-    await fireEvent.press(screen.getByTestId("status-dot-root-1"));
-    await fireEvent.press(await screen.findByText("진행 중"));
-
-    expect(alertSpy).toHaveBeenCalledWith("상태를 바꾸지 못했어요", "잠시 후 다시 시도해주세요");
-    alertSpy.mockRestore();
   });
 
   it("하위 할 일이 없는 할 일은 자기 상태를 부제와 상태 점 라벨에 보여 준다", async () => {
@@ -637,6 +607,59 @@ describe("TodoListScreen", () => {
       await fireEvent.press(screen.getByTestId("list-tab-done"));
       expect(await screen.findByText("지난 기록을 불러오지 못했어요")).toBeTruthy();
       expect(screen.queryByText("완료한 할 일이 아직 없어요")).toBeNull();
+    });
+  });
+
+  describe("다시 불러오기", () => {
+    type RefreshElement = ReactElement<{ onRefresh: () => Promise<void> }>;
+    const pull = async () => {
+      const control = screen.getByTestId("todo-list-scroll").props.refreshControl as RefreshElement;
+      await act(async () => {
+        await control.props.onRefresh();
+      });
+    };
+
+    it("불러오기에 실패하면 '다시 시도'로 다시 불러온다", async () => {
+      const refetch = jest.fn();
+      mockUseTodos.mockReturnValue({ isLoading: false, isError: true, data: undefined, refetch });
+      const { TodoListScreen } = await import("../TodoListScreen");
+      await render(<TodoListScreen />);
+
+      await fireEvent.press(screen.getByText("다시 시도"));
+
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("새로고침만 실패했으면 보이던 목록을 그대로 둔다", async () => {
+      mockUseTodos.mockReturnValue({ isLoading: false, isError: true, data: [rootTodo()], refetch: jest.fn() });
+      const { TodoListScreen } = await import("../TodoListScreen");
+      await render(<TodoListScreen />);
+
+      expect(screen.getByText("루트 할 일")).toBeTruthy();
+      expect(screen.queryByText("할 일을 불러오지 못했어요")).toBeNull();
+    });
+
+    it("남은 일 탭에서 당기면 할 일만, 완료 탭에서 당기면 보관분까지 다시 읽는다", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const refetch = jest.fn(async () => ({ isError: false }));
+      const refetchArchived = jest.fn(async () => ({ isError: false }));
+      mockUseTodos.mockReturnValue({ isLoading: false, isError: false, data: [rootTodo()], refetch });
+      mockUseArchivedTodos.mockReturnValue({
+        data: [], isLoading: false, isError: false, refetch: refetchArchived,
+      });
+      const { TodoListScreen } = await import("../TodoListScreen");
+      await render(<TodoListScreen />);
+
+      await pull();
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(refetchArchived).not.toHaveBeenCalled();
+
+      await fireEvent.press(screen.getByText("완료"));
+      await pull();
+      expect(refetch).toHaveBeenCalledTimes(2);
+      expect(refetchArchived).toHaveBeenCalledTimes(1);
+      expect(alertSpy).not.toHaveBeenCalled();
+      alertSpy.mockRestore();
     });
   });
 });

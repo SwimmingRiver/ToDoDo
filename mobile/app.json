@@ -7,6 +7,12 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/677561a2-4292-4f66-a018-4cbd2df96f53"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.swimmingriver.tododo",

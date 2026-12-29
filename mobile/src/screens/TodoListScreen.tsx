@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -23,6 +23,7 @@ import type { TodoListStackParamList } from "../navigation/types";
 import { useTodos } from "../hooks/useTodos";
 import { useUpdateTodo } from "../hooks/useUpdateTodo";
 import { useArchivedTodos } from "../hooks/useArchivedTodos";
+import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import { ProjectCard } from "../shared/ui/projectCard/ProjectCard";
 import { EmptyState } from "../shared/ui/emptyState/EmptyState";
 import { ListSkeleton } from "../shared/ui/skeleton/ListSkeleton";
@@ -55,10 +56,6 @@ const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
 
 const EMPTY_IDS: ReadonlySet<string> = new Set();
 
-// 상태 변경 실패 안내. 오류 원문(Firestore 영문 메시지 등)은 보여 주지 않는다.
-const STATUS_ERROR_TITLE = "상태를 바꾸지 못했어요";
-const STATUS_ERROR_MESSAGE = "잠시 후 다시 시도해주세요";
-
 /** "YYYY-MM" → "YYYY년 M월" */
 const formatMonth = (monthKey: string) => {
   const [year, month] = monthKey.split("-");
@@ -88,7 +85,7 @@ const SearchEmptyState = ({
 };
 
 export const TodoListScreen = () => {
-  const { data: todos, isLoading, isError } = useTodos();
+  const { data: todos, isLoading, isError, refetch } = useTodos();
   const { mutate: updateTodoMutate, isPending: isTogglingStatus } = useUpdateTodo();
   const [statusSheetTodo, setStatusSheetTodo] = useState<Todo | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -105,6 +102,14 @@ export const TodoListScreen = () => {
   // 보관분(archived == true)은 `완료` 탭을 처음 열 때만 1회 읽는다. 탭을 떠나 enabled가
   // 꺼져도 캐시(staleTime·gcTime Infinity)는 남아 다시 열 때 재조회하지 않는다.
   const archived = useArchivedTodos(tab === "done");
+
+  // 보관분은 자동으로 다시 읽지 않으므로(staleTime Infinity) 완료 탭에서 당길 때 함께 읽는다.
+  const { refetch: refetchArchived } = archived;
+  const refetchTab = useCallback(async () => {
+    const results = await Promise.all(tab === "done" ? [refetch(), refetchArchived()] : [refetch()]);
+    return { isError: results.some((result) => result.isError) };
+  }, [tab, refetch, refetchArchived]);
+  const { refreshing, onRefresh } = usePullToRefresh(refetchTab);
 
   const allTodos = useMemo(() => todos ?? [], [todos]);
 
@@ -160,14 +165,11 @@ export const TodoListScreen = () => {
 
   const handleSelectStatus = (status: Status) => {
     if (!statusSheetTodo) return;
-    updateTodoMutate(
-      {
-        id: statusSheetTodo.id,
-        fields: { status, doneAt: status === "done" ? new Date().toISOString() : null },
-      },
-      // 보고(reportError)는 useUpdateTodo가 한다. 여기서는 사용자에게만 알린다.
-      { onError: () => Alert.alert(STATUS_ERROR_TITLE, STATUS_ERROR_MESSAGE) },
-    );
+    // 실패 시 되돌리기·안내·보고는 useUpdateTodo가 한다.
+    updateTodoMutate({
+      id: statusSheetTodo.id,
+      fields: { status, doneAt: status === "done" ? new Date().toISOString() : null },
+    });
   };
 
   // 펼침 = 사용자가 직접 펼침 || (검색으로 자동 펼침 && 사용자가 접지 않음). 검색을 지우면
@@ -219,13 +221,16 @@ export const TodoListScreen = () => {
     );
   }
 
-  if (isError) {
+  // 받아 둔 목록이 있으면 재조회가 실패해도 계속 보여준다.
+  if (isError && !todos) {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
         <EmptyState
           icon={AlertCircle}
           title="할 일을 불러오지 못했어요"
           description="네트워크 연결을 확인하고 다시 시도해주세요"
+          actionLabel="다시 시도"
+          onAction={() => void refetch()}
         />
       </SafeAreaView>
     );
@@ -353,6 +358,7 @@ export const TodoListScreen = () => {
         testID="todo-list-scroll"
         style={styles.list}
         contentContainerStyle={styles.listContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >

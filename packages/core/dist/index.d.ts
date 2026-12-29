@@ -1,5 +1,5 @@
 export type { Todo, TodoFields, RecurrenceRule } from "./types/todo";
-export { getTodos, getArchivedTodos, fetchAllUserTodos, createTodo, updateTodo, deleteTodo, calcParentStatus } from "./api/todoApi";
+export { getTodos, getArchivedTodos, fetchAllUserTodos, createTodo, updateTodo, planTodoUpdate, deleteTodo, calcParentStatus } from "./api/todoApi";
 export { resolveDoneAt } from "./utils/doneAt";
 export { createPlanTodos, type PlanSubmission, type PlanTodoInput } from "./api/planTodoApi";
 export * from "./insights";

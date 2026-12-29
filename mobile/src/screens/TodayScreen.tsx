@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -8,6 +8,7 @@ import type { Todo } from "@tododo/core";
 import type { TodayStackParamList } from "../navigation/types";
 import { useTodayTodos } from "../hooks/useTodayTodos";
 import { useMoveTodosToToday } from "../hooks/useMoveTodosToToday";
+import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import { WeekStrip } from "../shared/ui/weekStrip/WeekStrip";
 import { DailyProgress } from "../shared/ui/dailyProgress/DailyProgress";
 import { TodayTodoItem } from "../shared/ui/todayTodoItem/TodayTodoItem";
@@ -66,9 +67,10 @@ export const TodayScreen = () => {
     setSelectedDate(today);
   };
 
-  const { dateKind, missedTodos, inProgressTodos, doneTodos, doneCount, totalCount, markers, isLoading, isError, toggleDone } =
+  const { dateKind, missedTodos, inProgressTodos, doneTodos, doneCount, totalCount, markers, isLoading, isError, refetch, toggleDone } =
     useTodayTodos(selectedDate, windowStart);
   const { move, isPending: isMoving, notice } = useMoveTodosToToday();
+  const { refreshing, onRefresh } = usePullToRefresh(refetch);
 
   const handleOpenDetail = (todo: Todo) => navigation.navigate("TodoDetail", { id: todo.id });
   const handleAdd = () => {
@@ -101,21 +103,26 @@ export const TodayScreen = () => {
           icon={AlertCircle}
           title="할 일을 불러오지 못했어요"
           description="네트워크 연결을 확인하고 다시 시도해주세요"
-        />
-      ) : !hasTodos ? (
-        <EmptyState
-          icon={Sun}
-          title="오늘 할 일이 없어요"
-          description="여유로운 하루네요. 새로운 할 일을 추가해보세요"
+          actionLabel="다시 시도"
+          onAction={() => void refetch()}
         />
       ) : (
         // 연속 입력 중에도 행·체크박스 탭이 먹고(handled), 스크롤하면 키보드가 닫히게 한다.
         <ScrollView
           testID="today-list"
           contentContainerStyle={styles.listContent}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
+          {/* 빈 상태도 스크롤 안에 둬야 당겨서 새로고침할 수 있다. */}
+          {!hasTodos && (
+            <EmptyState
+              icon={Sun}
+              title="오늘 할 일이 없어요"
+              description="여유로운 하루네요. 새로운 할 일을 추가해보세요"
+            />
+          )}
           {missedTodos.length > 0 && (
             <View style={styles.section}>
               <View style={styles.missedHeader}>
@@ -233,6 +240,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background.primary,
   },
   listContent: {
+    flexGrow: 1,
     paddingVertical: spacing.xs,
   },
   section: {

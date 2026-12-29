@@ -9,6 +9,7 @@ export interface UseCalendarTodosResult {
   todos: Todo[];
   markedDates: CalendarMarkedDates;
   isLoading: boolean;
+  /** 보여줄 목록이 아예 없을 때만 true. 받아 둔 목록이 있으면 재조회 실패로 화면을 비우지 않는다. */
   isError: boolean;
   getTodosForDate: (dateKey: string) => Todo[];
 }
@@ -29,5 +30,5 @@ export const useCalendarTodos = (): UseCalendarTodosResult => {
     [todos],
   );
 
-  return { todos, markedDates, isLoading, isError, getTodosForDate };
+  return { todos, markedDates, isLoading, isError: isError && !data, getTodosForDate };
 };

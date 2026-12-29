@@ -17,9 +17,14 @@ jest.mock("@sentry/react-native", () => ({
   init: jest.fn(),
   captureException: jest.fn(),
   setUser: jest.fn(),
+  setTags: jest.fn(),
   addBreadcrumb: jest.fn(),
   wrap: (component) => component,
 }));
+
+// expo-updates는 실행 중인 업데이트 정보를 네이티브에서 읽는다. 테스트 기본값은 "빌드에 든 원본".
+// __esModule이 없으면 `import * as`가 값을 복사해 가서, 테스트에서 바꾼 값이 앱 코드에 보이지 않는다.
+jest.mock("expo-updates", () => ({ __esModule: true, isEmbeddedLaunch: true, updateId: null, channel: null }));
 
 // @react-native-firebase/*는 네이티브 모듈이라 jest에서 그대로 불러오면 초기화가 실패한다.
 // 앱 코드가 쓰는 modular API만 전역 목으로 둔다. 테스트는 jest.requireMock("@react-native-firebase/messaging")로 꺼내 단언한다.

@@ -8,6 +8,7 @@
 |---|---|---|---|
 | `development` | 개발용 앱(dev client), iOS 시뮬레이터 | `preview` | Sentry 소스맵 업로드 끔 |
 | `simulator` | 시뮬레이터용 일반 빌드 | `preview` | Sentry 소스맵 업로드 끔 |
+| `preview` | EAS Update 시험용 일반 빌드(실기기) | `preview` | 업데이트 채널 `preview`, Sentry 소스맵 업로드 끔 |
 | `production` | 스토어 제출용 | `production` | 빌드 번호 자동 증가, Sentry 소스맵 업로드 켬 |
 
 ```bash
@@ -19,12 +20,42 @@ eas build --platform android --profile production
 ### 버전
 
 - `cli.appVersionSource: "remote"` — 빌드 번호(iOS `buildNumber`, Android `versionCode`)는 EAS 서버가 관리하고, `production` 빌드마다 1씩 올린다(`autoIncrement`). `app.json`에 빌드 번호를 쓰지 않는다(써도 무시됨).
-- 사용자에게 보이는 버전은 `app.json`의 `"version"`(현재 `1.0.0`)이며 **자동으로 올라가지 않는다**. 기능 릴리스 때 직접 올려 커밋한다.
+- 사용자에게 보이는 버전은 `app.json`의 `"version"`(현재 `1.1.0`)이며 **자동으로 올라가지 않는다**. 기능 릴리스 때 직접 올려 커밋한다.
 - 첫 빌드는 빌드 번호 1로 시작한다. 이미 스토어에 올린 빌드가 있으면 첫 빌드 전에 `eas build:version:set`으로 마지막 제출 번호를 맞춘다.
 
 ### Sentry
 
 `production`은 Sentry 소스맵 업로드를 켠 채로 빌드한다(`SENTRY_DISABLE_AUTO_UPLOAD`를 넣지 않는다). `SENTRY_AUTH_TOKEN`이 없으면 iOS 빌드의 소스맵 업로드 단계에서 실패한다. 토큰 없이 시험 빌드가 필요하면 그 빌드에만 일회성으로 `SENTRY_DISABLE_AUTO_UPLOAD=true`를 준다(프로필에 고정하지 않는다).
+
+## 심사 없이 수정 보내기 (EAS Update)
+
+JS만 바뀐 수정은 새 빌드 없이 보낼 수 있다. 이 설정이 든 빌드(1.2.0)부터 받으며, 1.1.0 이하는 받지 못한다. 앱은 켤 때 새 업데이트를 내려받고 **다음에 켤 때** 적용한다.
+
+**쓰는 기준(2026-12-26 결정):** 오류 수정과 문구 수정에만 쓴다. 새 기능·화면 개편·결제 관련 변경은 새 빌드와 심사를 거친다(App Store 심사 지침 2.5.2).
+
+**받는 대상:** `runtimeVersion`이 `fingerprint`라 네이티브 구성이 빌드와 같은 업데이트만 간다. 패키지 추가, `app.json`·`eas.json` 변경 등은 지문을 바꾼다. 지문이 다르면 오류 없이 **아무에게도 가지 않으므로** 보내기 전에 비교한다. 수정은 develop 최신이 아니라 **스토어에 나간 빌드의 커밋**에서 브랜치를 만들어 시작하는 편이 안전하다.
+
+```bash
+cd mobile && npm ci
+npx expo-updates runtimeversion:resolve --platform ios   # 스토어 빌드의 runtime version(expo.dev 빌드 페이지)과 같아야 한다
+```
+
+지문 계산은 설정 읽기에 실패해도 멈추지 않고 **경고만 낸 채 틀린 값**을 만든다. `Cannot get Expo config from an Expo project` 경고가 보이면 그 값을 믿지 않는다. 2026-12-29에 Xcode가 `/usr/local/bin/node`(21.5.0)를 먼저 집어 이렇게 됐다(`parseEnv is not a function`). 로컬 Xcode 빌드에만 해당하고, EAS 빌드의 값은 위 명령으로 비교해 확인한다.
+
+**보내기(먼저 `preview`로 받기·적용·되돌리기를 확인한 뒤):**
+
+```bash
+eas update --channel production --environment production --platform ios --rollout-percentage=10 --message "무엇을 고쳤는지"
+eas update:edit       # 비율 늘리기
+eas update:revert-update-rollout   # 일부만 배포 중일 때 되돌리기
+eas update:rollback   # 100% 배포한 뒤, 이전 업데이트 또는 빌드에 든 원본으로 되돌리기
+```
+
+- `--environment`를 빼거나 틀리면 `EXPO_PUBLIC_*`가 비어 로그인·결제가 깨진다. 아래 표의 변수가 모두 있는지 먼저 본다.
+- Sentry 오류의 `ota_update_id` 태그로 어느 업데이트에서 났는지 구분한다(`embedded` = 빌드에 든 원본).
+- 소스맵은 따로 올려야 스택이 `src/` 경로로 보인다. `SENTRY_AUTH_TOKEN`은 EAS secret이라 로컬에서 읽을 수 없으므로 본인 터미널에 토큰을 두고 `npx sentry-expo-upload-sourcemaps dist`를 실행한다.
+
+위 `eas update` 명령들은 아직 실행해 본 적이 없다. 1.2.0 제출 전에 `preview`에서 한 번 해 본다.
 
 ## EAS 환경 변수
 
