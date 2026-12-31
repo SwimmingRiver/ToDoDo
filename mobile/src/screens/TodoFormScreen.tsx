@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  useIsFocused,
   useNavigation,
   usePreventRemove,
   useRoute,
@@ -121,13 +122,20 @@ export const TodoFormScreen = () => {
     ]);
   });
 
+  // 시트가 열린 채 알림을 누르면 상세가 시트 위에 뜬다. goBack은 맨 위 화면을 닫으므로, 그동안 저장이 끝나면
+  // 상세를 닫고 시트로 돌아왔을 때 닫는다.
+  const isFocused = useIsFocused();
   useEffect(() => {
-    if (saved) navigation.goBack();
-  }, [saved, navigation]);
+    if (saved && isFocused) navigation.goBack();
+  }, [saved, isFocused, navigation]);
 
   useEffect(() => {
-    if (discardAction) navigation.dispatch(discardAction);
-  }, [discardAction, navigation]);
+    if (discardAction && isFocused) navigation.dispatch(discardAction);
+  }, [discardAction, isFocused, navigation]);
+
+  // 상세가 시트 위에 뜰 때 iOS가 열려 있던 날짜 창을 걷어 내는데, 필드는 이를 몰라 다시 열리지 않는다.
+  // 포커스가 바뀌면 날짜 필드를 새로 만들어 닫힌 상태로 되돌린다(값은 이 화면이 갖고 있어 그대로다).
+  const pickerKey = isFocused ? "focused" : "covered";
 
   const scrollRef = useRef<ScrollView>(null);
   // 오류는 폼 맨 위에 보이므로, "더보기"까지 내려가 있었다면 위로 올린다.
@@ -223,7 +231,7 @@ export const TodoFormScreen = () => {
   useLayoutEffect(() => {
     submitRef.current = handleSubmit;
   });
-  const canSubmit = title.trim() !== "" && !isPending;
+  const canSubmit = title.trim() !== "" && !isPending && !saved;
   useLayoutEffect(() => {
     navigation.setOptions({
       headerLeft: () => (
@@ -272,13 +280,16 @@ export const TodoFormScreen = () => {
         />
 
         <DateTimeField
+          key={`start-${pickerKey}`}
           label="시작일시"
           value={startAt}
           onChange={handleStartChange}
           timeUnset={startTimeUnset}
           hint={startTimeUnset && isRecurring ? "반복하려면 시작 시각을 정해 주세요" : undefined}
         />
-        {!hideDueAt && <DateTimeField label="마감일시" value={dueAt} onChange={setDueAt} />}
+        {!hideDueAt && (
+          <DateTimeField key={`due-${pickerKey}`} label="마감일시" value={dueAt} onChange={setDueAt} />
+        )}
         {dateValidationError && <Text style={styles.fieldError}>{dateValidationError}</Text>}
 
         {showMore && (
@@ -310,6 +321,7 @@ export const TodoFormScreen = () => {
             />
             {!parentId && (
               <RecurrenceSection
+                key={`recurrence-${pickerKey}`}
                 disabled={!startAt}
                 disabledReason="noStartAt"
                 startAt={startAt}

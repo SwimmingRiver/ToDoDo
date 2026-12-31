@@ -46,6 +46,16 @@ jest.mock("../../hooks/useCreateRecurringTodo", () => {
 // 네이티브 피커 대신 값을 즉시 설정/해제하는 스텁 (startAt 제어용)
 jest.mock("../../shared/ui/dateTimeField/DateTimeField", () => {
   const { Pressable, Text } = require("react-native");
+  const { useState } = require("react");
+  // 실제 컴포넌트처럼 피커가 열렸는지를 안에서 들고 있는다.
+  const PickerState = ({ label }: { label: string }) => {
+    const [open, setOpen] = useState(false);
+    return (
+      <Pressable onPress={() => setOpen(true)}>
+        <Text>{open ? `${label} 피커 열림` : `${label} 피커 열기`}</Text>
+      </Pressable>
+    );
+  };
   return {
     DateTimeField: ({
       label,
@@ -62,6 +72,7 @@ jest.mock("../../shared/ui/dateTimeField/DateTimeField", () => {
     }) => (
       <>
         <Text>{label}</Text>
+        <PickerState label={label} />
         <Text>{`${label} 값: ${value ?? "없음"}`}</Text>
         {timeUnset && <Text>{`${label} 시각 비어 있음`}</Text>}
         {hint && <Text>{hint}</Text>}
@@ -125,9 +136,25 @@ const HeaderHost = () => {
 type PreventCb = (o: { data: { action: unknown } }) => void;
 let mockPreventFlag: boolean | undefined;
 let mockPreventCb: PreventCb | undefined;
+// 시트 위에 알림으로 상세가 열리면 false가 된다.
+let mockIsFocused = true;
+const mockFocusListeners = new Set<() => void>();
+const setFocused = (focused: boolean) =>
+  act(async () => {
+    mockIsFocused = focused;
+    mockFocusListeners.forEach((listener) => listener());
+  });
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => mockNavigation,
   useRoute: () => ({ params: mockRouteParams }),
+  useIsFocused: () =>
+    require("react").useSyncExternalStore(
+      (listener: () => void) => {
+        mockFocusListeners.add(listener);
+        return () => mockFocusListeners.delete(listener);
+      },
+      () => mockIsFocused,
+    ),
   usePreventRemove: (flag: boolean, cb: PreventCb) => {
     mockPreventFlag = flag;
     mockPreventCb = cb;
@@ -146,6 +173,7 @@ describe("TodoFormScreen", () => {
     mockHeaderOptions = {};
     mockPreventFlag = undefined;
     mockPreventCb = undefined;
+    mockIsFocused = true;
   });
 
   it("제목이 공백뿐이면 생성 요청을 보내지 않는다", async () => {
@@ -755,6 +783,49 @@ describe("TodoFormScreen", () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+
+    it("저장 중 시트 위에 다른 화면이 열렸으면, 그 화면을 닫고 돌아왔을 때 시트를 닫는다", async () => {
+      let finishSave: (id: string) => void = () => {};
+      mockMutateAsync.mockReturnValue(new Promise((resolve) => (finishSave = resolve)));
+      await renderForm();
+      await typeTitle("저장 중 할 일");
+      await act(async () => {
+        void fireEvent.press(screen.getByText("추가"));
+      });
+      await setFocused(false);
+      await act(async () => finishSave("id"));
+      // goBack은 맨 위 화면(상세)을 닫으므로 아직 부르면 안 되고, 다시 추가할 수도 없어야 한다.
+      expect(mockGoBack).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("추가").props.accessibilityState.disabled).toBe(true);
+
+      await setFocused(true);
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it("버리기를 눌렀을 때 위에 다른 화면이 있으면 돌아온 뒤에 닫는다", async () => {
+      await renderForm();
+      await typeTitle("쓰던 할 일");
+      await act(async () => mockPreventCb?.({ data: { action } }));
+      await setFocused(false);
+      await act(async () => alertButtons().find((b) => b.text === "버리기")?.onPress?.());
+      expect(mockDispatch).not.toHaveBeenCalled();
+      await setFocused(true);
+      expect(mockDispatch).toHaveBeenCalledWith(action);
+    });
+
+    it("시트 위에 다른 화면이 열리면 날짜 피커를 닫고, 쓴 값은 남긴다", async () => {
+      await renderForm();
+      await typeTitle("쓰던 할 일");
+      await fireEvent.press(screen.getByText("마감일시 설정"));
+      await fireEvent.press(screen.getByText("마감일시 피커 열기"));
+      expect(screen.getByText("마감일시 피커 열림")).toBeTruthy();
+      await setFocused(false);
+      await setFocused(true);
+      expect(screen.getByText("마감일시 피커 열기")).toBeTruthy();
+      expect(screen.getByText("마감일시 값: 2026-11-10T01:00:00.000Z")).toBeTruthy();
+      expect(screen.getByDisplayValue("쓰던 할 일")).toBeTruthy();
     });
 
     it("저장에 성공하면 막기를 푼 뒤에 닫는다", async () => {

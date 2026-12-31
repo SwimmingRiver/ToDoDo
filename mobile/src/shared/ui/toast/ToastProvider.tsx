@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  AccessibilityInfo,
   Animated,
   Dimensions,
   Keyboard,
@@ -20,6 +19,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
+import { useReduceMotionEnabled, useScreenReaderEnabled } from "../../lib/accessibilitySettings";
 import { NoticeBar } from "../noticeBar/NoticeBar";
 
 const SHORT_DURATION_MS = 3000;
@@ -43,31 +43,6 @@ export interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue>({ show: () => {}, setBottomOffset: () => {} });
 
 export const useToast = (): ToastContextValue => useContext(ToastContext);
-
-/** 접근성 설정 하나를 구독한다. */
-const useAccessibilitySetting = (
-  read: () => Promise<boolean>,
-  event: "screenReaderChanged" | "reduceMotionChanged",
-): boolean => {
-  const [enabled, setEnabled] = useState(false);
-  useEffect(() => {
-    let active = true;
-    read()
-      .then((value) => {
-        if (active) setEnabled(value);
-      })
-      .catch(() => {});
-    const subscription = AccessibilityInfo.addEventListener(event, setEnabled);
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, [read, event]);
-  return enabled;
-};
-
-const readScreenReader = () => AccessibilityInfo.isScreenReaderEnabled();
-const readReduceMotion = () => AccessibilityInfo.isReduceMotionEnabled();
 
 /** 키보드가 화면 아래에서 가리는 높이. Android는 창 크기가 줄어들므로 0이다. */
 const useKeyboardOverlap = (): number => {
@@ -145,8 +120,8 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toast, setToast] = useState<ToastData | null>(null);
   const [bottomOffset, setBottomOffset] = useState(0);
   const nextId = useRef(0);
-  const screenReaderEnabled = useAccessibilitySetting(readScreenReader, "screenReaderChanged");
-  const reduceMotion = useAccessibilitySetting(readReduceMotion, "reduceMotionChanged");
+  const screenReaderEnabled = useScreenReaderEnabled();
+  const reduceMotion = useReduceMotionEnabled();
 
   const show = useCallback((title: string, description?: string) => {
     nextId.current += 1;
