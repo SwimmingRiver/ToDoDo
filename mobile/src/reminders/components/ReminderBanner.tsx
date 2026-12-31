@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FullWindowOverlay } from "react-native-screens";
+import { useScreenReaderEnabled } from "../../shared/lib/accessibilitySettings";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 import { openTodoDetail } from "../../navigation/navigationRef";
@@ -15,6 +17,7 @@ export const useReminderBanner = (): BannerContextValue => useContext(ReminderBa
 
 export const ReminderBannerProvider = ({ children }: { children: ReactNode }) => {
   const insets = useSafeAreaInsets();
+  const screenReaderEnabled = useScreenReaderEnabled();
   const [banner, setBanner] = useState<{ title: string; body: string; todoId?: string } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -44,26 +47,35 @@ export const ReminderBannerProvider = ({ children }: { children: ReactNode }) =>
 
   const value = useMemo(() => ({ show }), [show]);
 
+  const renderBanner = () => {
+    if (!banner) return null;
+    const content = (
+      <View pointerEvents="box-none" style={[styles.overlay, { top: insets.top + spacing.sm }]}>
+        <Pressable
+          accessibilityRole="alert"
+          accessibilityLabel={`${banner.title}. ${banner.body}`}
+          onPress={handlePress}
+          style={styles.banner}
+        >
+          <Text style={styles.title} numberOfLines={1}>
+            {banner.title}
+          </Text>
+          <Text style={styles.body} numberOfLines={2}>
+            {banner.body}
+          </Text>
+        </Pressable>
+      </View>
+    );
+    // 할 일 추가 시트·RN Modal은 일반 뷰보다 위에 뜬다. iOS에서는 창 맨 위에 직접 붙인다(ToastProvider와 같은 방식).
+    // 붙는 순간 VoiceOver 초점을 가져가므로 VoiceOver 사용 중에는 일반 뷰로 둔다.
+    if (Platform.OS !== "ios" || screenReaderEnabled) return content;
+    return <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>{content}</FullWindowOverlay>;
+  };
+
   return (
     <ReminderBannerContext.Provider value={value}>
       {children}
-      {banner && (
-        <View pointerEvents="box-none" style={[styles.overlay, { top: insets.top + spacing.sm }]}>
-          <Pressable
-            accessibilityRole="alert"
-            accessibilityLabel={`${banner.title}. ${banner.body}`}
-            onPress={handlePress}
-            style={styles.banner}
-          >
-            <Text style={styles.title} numberOfLines={1}>
-              {banner.title}
-            </Text>
-            <Text style={styles.body} numberOfLines={2}>
-              {banner.body}
-            </Text>
-          </Pressable>
-        </View>
-      )}
+      {renderBanner()}
     </ReminderBannerContext.Provider>
   );
 };

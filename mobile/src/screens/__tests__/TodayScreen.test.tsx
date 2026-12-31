@@ -1,7 +1,11 @@
 import type { ReactElement } from "react";
-import { Alert, AppState, Keyboard } from "react-native";
+import { AppState, Keyboard } from "react-native";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+
+const mockShowToast = jest.fn();
+const mockSetBottomOffset = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast, setBottomOffset: mockSetBottomOffset }) }));
 
 const mockUseTodayTodos = jest.fn();
 jest.mock("../../hooks/useTodayTodos", () => ({
@@ -128,7 +132,7 @@ describe("TodayScreen", () => {
     ["목록", { inProgressTodos: [baseTodo], totalCount: 1 }],
     ["빈 상태", {}],
   ])("%s에서 당겨서 새로고침하고, 실패하면 화면은 두고 알린다", async (_name, state) => {
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockShowToast.mockClear();
     const refetch = jest.fn(async () => ({ isError: true }));
     mockUseTodayTodos.mockReturnValue(hookResult({ ...state, refetch }));
     const { TodayScreen } = await import("../TodayScreen");
@@ -138,9 +142,22 @@ describe("TodayScreen", () => {
       await control.props.onRefresh();
     });
     expect(refetch).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith("새로고침하지 못했어요", "네트워크 연결을 확인하고 다시 시도해주세요");
+    expect(mockShowToast).toHaveBeenCalledWith("새로고침하지 못했어요", "네트워크 연결을 확인하고 다시 시도해주세요");
     expect(screen.getByTestId("today-list")).toBeTruthy();
-    alertSpy.mockRestore();
+  });
+
+  it("실행 취소 안내가 떠 있는 동안 토스트를 그 높이만큼 올리고, 사라지면 되돌린다", async () => {
+    mockSetBottomOffset.mockClear();
+    mockUseTodayTodos.mockReturnValue(hookResult());
+    mockMoveState = { isPending: false, notice: { message: "2개를 오늘로 옮겼어요", isError: false, onUndo: jest.fn() } };
+    const { TodayScreen } = await import("../TodayScreen");
+    const view = await render(<TodayScreen />);
+    await fireEvent(screen.getByTestId("today-notice"), "layout", { nativeEvent: { layout: { height: 56 } } });
+    expect(mockSetBottomOffset).toHaveBeenLastCalledWith(56);
+
+    mockMoveState = { isPending: false, notice: null };
+    await view.rerender(<TodayScreen />);
+    expect(mockSetBottomOffset).toHaveBeenLastCalledWith(0);
   });
 
   describe("섹션 제목", () => {

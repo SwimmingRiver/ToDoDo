@@ -1,6 +1,7 @@
 import { css, keyframes, styled } from "styled-components";
 import { media } from "../../../../styles/breakpoints";
 import { colors } from "@/styles/colors";
+import { fontSize } from "@/styles/fontSize";
 import { buttonBox } from "@/shared/ui/button";
 import { ChildTodoCardList } from "../projectCard.styles";
 
@@ -52,6 +53,8 @@ const Panel = styled.div`
   }
   display: flex;
   flex-direction: column;
+  /* 열릴 때 포커스를 받는 틀이라 테두리를 그리지 않는다. 안쪽 요소의 포커스 표시는 그대로다. */
+  outline: none;
 
   ${media.tablet} {
     width: 70%;
@@ -86,7 +89,11 @@ const CloseButton = styled.button`
   border: none;
   cursor: pointer;
   color: ${colors.text.secondary};
-  padding: 8px;
+  /* 누르는 영역은 44px, 음수 여백으로 머리말 높이와 아이콘 위치는 그대로 둔다. */
+  width: 44px;
+  height: 44px;
+  margin: -4px;
+  padding: 0;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -163,6 +170,12 @@ const textBoxMetrics = css`
   white-space: pre-wrap;
   overflow-wrap: break-word;
   word-break: normal;
+
+  /* index.css가 터치 기기의 textarea를 16px로 키운다(iOS 자동 확대 방지). 오버레이도 같이
+     키우지 않으면 보이는 글자와 실제 커서 위치가 어긋난다. */
+  @media (hover: none) and (pointer: coarse) {
+    font-size: 16px;
+  }
 `;
 
 const TextArea = styled.textarea`
@@ -281,31 +294,54 @@ const DescriptionField = styled.div<{ $highlight: boolean }>`
     `}
 `;
 
-const InfoRow = styled.div`
-  display: flex;
-  gap: 16px;
-
-  ${media.mobile} {
-    flex-direction: column;
-    gap: 12px;
-  }
+/** 칸 하나가 날짜와 시각을 다 보여줄 폭(240px)이 나오면 나란히, 좁으면 위아래로 둔다. */
+const DateRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 20px 12px;
+  align-items: start;
 `;
 
-const InfoItem = styled.div`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`;
-
-const InfoLabel = styled.span`
-  font-size: 12px;
+/** 가끔만 찾는 기록. 맨 아래에 작게 둔다. */
+const MetaText = styled.p`
+  font-size: ${fontSize.caption};
+  line-height: 1.5;
   color: ${colors.text.tertiary};
 `;
 
-const InfoValue = styled.span`
-  font-size: 14px;
-  color: ${colors.text.primary};
+const ParentLink = styled.button`
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  margin: -12px 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: ${colors.text.secondary};
+  font-size: ${fontSize.sub};
+  cursor: pointer;
+
+  & > svg {
+    flex-shrink: 0;
+  }
+
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    color: ${colors.brand.strong};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${colors.brand.strong};
+    outline-offset: 2px;
+  }
 `;
 
 const PanelFooter = styled.div`
@@ -400,6 +436,7 @@ const Button = styled.button<{ $variant?: "primary" | "secondary" | "danger" }>`
 `;
 
 const ErrorText = styled.span`
+  scroll-margin-block: 16px;
   color: ${colors.danger.text};
   font-size: 12px;
 `;
@@ -518,10 +555,9 @@ export {
   DescriptionField,
   DescriptionOverlay,
   OverlayLink,
-  InfoRow,
-  InfoItem,
-  InfoLabel,
-  InfoValue,
+  DateRow,
+  MetaText,
+  ParentLink,
   PanelFooter,
   PanelFooterActions,
   DeleteButtonLabel,

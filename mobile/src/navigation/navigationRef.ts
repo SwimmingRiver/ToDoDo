@@ -6,9 +6,21 @@ export const navigationRef = createNavigationContainerRef();
 // 컨테이너가 준비되기 전(콜드 스타트로 알림을 눌러 열린 경우)에 들어온 이동은 한 건만 보류한다.
 let pendingTodoId: string | null = null;
 
+type TabState = { index: number; routes: { name: string; state?: { routes: { name: string }[] } }[] };
+
+/**
+ * 상세는 오늘 탭에서 연다. 단, 할 일 추가 시트가 떠 있으면 다른 탭으로 가도 시트가 화면을 계속 덮어
+ * 상세가 보이지 않으므로, 그 시트가 있는 탭에서 시트 위에 연다(쓰던 내용도 그대로 남는다).
+ */
+const detailTabName = (): string => {
+  const state = navigationRef.getRootState() as unknown as TabState | undefined;
+  const tab = state?.routes[state.index];
+  return tab?.state?.routes.some((route) => route.name === "TodoForm") ? tab.name : "오늘";
+};
+
 const navigateToTodoDetail = (todoId: string): void => {
   // 루트 ParamList를 따로 선언하지 않아 navigate 인자가 never로 좁혀진다. 탭 이름은 RootNavigator의 Tab.Screen과 같다.
-  (navigationRef.navigate as (name: string, params: object) => void)("오늘", {
+  (navigationRef.navigate as (name: string, params: object) => void)(detailTabName(), {
     screen: "TodoDetail",
     params: { id: todoId },
   });

@@ -31,7 +31,11 @@ jest.mock("../../reminders", () => ({
   cancelLegacyLocalRemindersOnce: jest.fn(() => Promise.resolve()),
 }));
 // 탭은 각 스택 컴포넌트를 렌더하고, 스택은 등록된 Screen(name/options)을 mockStackScreens에 모은다.
-const mockStackScreens: { name: string; options?: { title?: string } }[] = [];
+type MockScreenOptions = { title?: string; presentation?: string; headerRight?: unknown };
+const mockStackScreens: { name: string; options?: MockScreenOptions | ((p: object) => MockScreenOptions) }[] = [];
+const optionsOf = (s: (typeof mockStackScreens)[number]): MockScreenOptions =>
+  (typeof s.options === "function" ? s.options({ navigation: { navigate: jest.fn(), getState: () => ({ routes: [] }) }, route: { key: "" } }) : s.options) ?? {};
+const mockNavigatorOptions: unknown[] = [];
 jest.mock("@react-navigation/bottom-tabs", () => ({
   createBottomTabNavigator: () => ({
     Navigator: ({ children }: { children: unknown }) => children,
@@ -40,8 +44,11 @@ jest.mock("@react-navigation/bottom-tabs", () => ({
 }));
 jest.mock("@react-navigation/native-stack", () => ({
   createNativeStackNavigator: () => ({
-    Navigator: ({ children }: { children: unknown }) => children,
-    Screen: (props: { name: string; options?: { title?: string } }) => {
+    Navigator: ({ children, screenOptions }: { children: unknown; screenOptions?: unknown }) => {
+      mockNavigatorOptions.push(screenOptions);
+      return children;
+    },
+    Screen: (props: (typeof mockStackScreens)[number]) => {
       mockStackScreens.push(props);
       return null;
     },
@@ -141,7 +148,7 @@ describe("RootNavigator 라우트", () => {
     );
     const aiPlan = mockStackScreens.filter((s) => s.name === "AiPlan");
     expect(aiPlan).toHaveLength(1);
-    expect(aiPlan[0].options?.title).toBe("AI로 계획");
+    expect(optionsOf(aiPlan[0]).title).toBe("AI로 계획");
   });
 
   it("로그인하면 통계 스택에 Insights·Account가 등록된다", async () => {
@@ -154,9 +161,48 @@ describe("RootNavigator 라우트", () => {
     );
     const insights = mockStackScreens.filter((s) => s.name === "Insights");
     expect(insights).toHaveLength(1);
-    expect(insights[0].options?.title).toBe("통계");
+    expect(optionsOf(insights[0]).title).toBe("통계");
     expect(mockStackScreens.filter((s) => s.name === "Account")).toHaveLength(4);
     expect(mockStackScreens.filter((s) => s.name === "Notifications")).toHaveLength(4);
+  });
+
+  it("할 일 추가는 세 스택 모두 시트로 열고, 벨·계정 아이콘은 네 탭의 첫 화면에만 둔다", async () => {
+    mockStackScreens.length = 0;
+    mockNavigatorOptions.length = 0;
+    authMock.mockReturnValue({ user: { uid: "u1" }, loading: false });
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RootNavigator />
+      </QueryClientProvider>,
+    );
+    const forms = mockStackScreens.filter((s) => s.name === "TodoForm");
+    expect(forms.map((s) => optionsOf(s).presentation)).toEqual(["pageSheet", "pageSheet", "pageSheet"]);
+    expect(mockNavigatorOptions.every((o) => o === undefined)).toBe(true);
+    const withActions = mockStackScreens.filter((s) => optionsOf(s).headerRight).map((s) => s.name);
+    expect(withActions).toEqual(["Today", "TodoList", "Calendar", "Insights"]);
+  });
+
+  it("할 일 추가 시트 위에 열린 상세에만 닫기 버튼을 둔다", async () => {
+    mockStackScreens.length = 0;
+    authMock.mockReturnValue({ user: { uid: "u1" }, loading: false });
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RootNavigator />
+      </QueryClientProvider>,
+    );
+    const details = mockStackScreens.filter((s) => s.name === "TodoDetail");
+    expect(details).toHaveLength(3);
+    const headerLeft = (screen: (typeof mockStackScreens)[number], names: string[], key: string) => {
+      const routes = names.map((name) => ({ name, key: name }));
+      const navigation = { getState: () => ({ routes }), goBack: jest.fn() };
+      return (screen.options as (p: object) => { headerLeft?: unknown })({ navigation, route: { key } }).headerLeft;
+    };
+    for (const d of details) {
+      expect(headerLeft(d, ["Today", "TodoForm", "TodoDetail"], "TodoDetail")).toBeDefined();
+      expect(headerLeft(d, ["Today", "TodoDetail"], "TodoDetail")).toBeUndefined();
+      // 상세에서 하위 할 일을 추가하는 중이면 상세는 시트 아래에 있다.
+      expect(headerLeft(d, ["Today", "TodoDetail", "TodoForm"], "TodoDetail")).toBeUndefined();
+    }
   });
 
   it("인증 상태를 확인하는 동안은 스플래시를 유지하고, 정해지면 숨긴다", async () => {

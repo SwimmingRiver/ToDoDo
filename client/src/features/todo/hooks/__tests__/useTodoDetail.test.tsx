@@ -71,4 +71,31 @@ describe('useTodoDetail 훅', () => {
 
     expect(result.current.todo).toBeUndefined()
   })
+
+  // Firestore 규칙은 없는 문서를 읽으면 "없음"이 아니라 permission-denied를 돌려준다.
+  it.each([
+    ['문서가 없을 때', new Error('Todo not found')],
+    ['규칙이 읽기를 거부할 때', Object.assign(new Error('denied'), { code: 'permission-denied' })],
+    ['남의 할 일일 때', new Error('Forbidden')],
+  ])('%s는 다시 시도하지 않고 없는 할 일로 알린다', async (_name, error) => {
+    const { getTodoDetail } = await import('../../api')
+    vi.mocked(getTodoDetail).mockReset().mockRejectedValue(error)
+    const { result } = renderHook(() => useTodoDetail({ id: 'x' }), { wrapper: createWrapper() })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.isMissing).toBe(true)
+    expect(getTodoDetail).toHaveBeenCalledTimes(1)
+  })
+
+  it('네트워크 오류는 없는 할 일로 보지 않고 다시 시도한다', async () => {
+    const { getTodoDetail } = await import('../../api')
+    vi.mocked(getTodoDetail)
+      .mockReset()
+      .mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'unavailable' }))
+      .mockResolvedValueOnce(makeTodo())
+    const { result } = renderHook(() => useTodoDetail({ id: 'x' }), { wrapper: createWrapper() })
+
+    await waitFor(() => expect(result.current.todo).toBeDefined(), { timeout: 3000 })
+    expect(result.current.isMissing).toBe(false)
+  })
 })

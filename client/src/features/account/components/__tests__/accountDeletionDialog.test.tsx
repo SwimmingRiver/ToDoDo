@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setupUser } from "@/test/setupUser";
 
@@ -191,9 +191,10 @@ describe("AccountDeletionDialog", () => {
 
     it("재인증 안내를 보여주고, 구글 사용자에게는 보이지 않는다", async () => {
       fakeAuth.currentUser.providerData = [{ providerId: "apple.com" }];
-      const { unmount } = await renderDialog().then((r) => ({ ...r, unmount: () => document.body.replaceChildren() }));
+      await renderDialog();
       expect(screen.getByText(NOTICE)).toBeInTheDocument();
-      unmount();
+      // body를 직접 비우면 body에 붙은 확인창(portal)을 React가 정리하지 못한다.
+      cleanup();
       fakeAuth.currentUser.providerData = [{ providerId: "google.com" }];
       await renderDialog();
       expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();

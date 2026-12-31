@@ -11,6 +11,9 @@ jest.mock("../../premium", () => ({
   useIsPremium: () => ({ isPremium: mockIsPremium, isLoading: mockIsLoading }),
 }));
 
+const mockShowToast = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
+
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
 const mockDispatch = jest.fn();
@@ -109,6 +112,7 @@ describe("AiPlanScreen", () => {
     mockCreateIsPending = false;
     mockGenerateMutate.mockReset();
     mockCreateMutate.mockReset();
+    mockShowToast.mockReset();
     jest.spyOn(Alert, "alert").mockImplementation(() => {});
   });
   afterEach(() => {
@@ -154,7 +158,7 @@ describe("AiPlanScreen", () => {
     expect(screen.getByText("업체 예약 마감일: 2020-01-01")).toBeTruthy();
   });
 
-  it("생성 실패 DAILY_LIMIT → Alert, 목표 입력 유지", async () => {
+  it("생성 실패 DAILY_LIMIT → 토스트, 목표 입력 유지", async () => {
     const { AiPlanScreen } = await import("../AiPlanScreen");
     await render(<AiPlanScreen />);
     await fireEvent.changeText(screen.getByLabelText("목표"), "이사 준비");
@@ -162,7 +166,7 @@ describe("AiPlanScreen", () => {
     await act(async () => {
       mockGenerateMutate.mock.calls[0][1].onError?.(new AiPlanError("DAILY_LIMIT", 429));
     });
-    expect(Alert.alert).toHaveBeenCalledWith("오늘 사용 횟수를 다 썼어요", "내일 다시 시도해 주세요");
+    expect(mockShowToast).toHaveBeenCalledWith("오늘 사용 횟수를 다 썼어요", "내일 다시 시도해 주세요");
     expect(screen.getByDisplayValue("이사 준비")).toBeTruthy();
   });
 
@@ -175,7 +179,7 @@ describe("AiPlanScreen", () => {
       mockGenerateMutate.mock.calls[0][1].onError?.(new AiPlanError("PREMIUM_REQUIRED", 403));
     });
     expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능이에요")).toBeTruthy();
-    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(mockShowToast).not.toHaveBeenCalled();
     await view.rerender(<AiPlanScreen />);
     expect(screen.getByText("AI 할 일 플랜은 프리미엄 기능이에요")).toBeTruthy();
   });
@@ -217,7 +221,7 @@ describe("AiPlanScreen", () => {
     expect(mockGenerateMutate).toHaveBeenCalledTimes(1);
   });
 
-  it("「2개 추가」 2회 탭 → mutate 1회, 성공 → Alert + goBack", async () => {
+  it("「2개 추가」 2회 탭 → mutate 1회, 성공 → 토스트 + goBack", async () => {
     await generateAndPreview();
     const button = screen.getByText("2개 추가");
     await act(async () => {
@@ -228,17 +232,17 @@ describe("AiPlanScreen", () => {
     await act(async () => {
       mockCreateMutate.mock.calls[0][1].onSuccess?.({ parentId: "p", count: 3 });
     });
-    expect(Alert.alert).toHaveBeenCalledWith("계획 추가 완료", "할 일 2개를 추가했어요");
+    expect(mockShowToast).toHaveBeenCalledWith("할 일 2개를 추가했어요");
     expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 
-  it("추가 실패 → Alert, 화면 유지", async () => {
+  it("추가 실패 → 토스트, 화면 유지", async () => {
     await generateAndPreview();
     await fireEvent.press(screen.getByText("2개 추가"));
     await act(async () => {
       mockCreateMutate.mock.calls[0][1].onError?.(new Error("x"));
     });
-    expect(Alert.alert).toHaveBeenCalledWith("추가하지 못했어요", "잠시 후 다시 시도해 주세요");
+    expect(mockShowToast).toHaveBeenCalledWith("추가하지 못했어요", "잠시 후 다시 시도해 주세요");
     expect(mockGoBack).not.toHaveBeenCalled();
   });
 

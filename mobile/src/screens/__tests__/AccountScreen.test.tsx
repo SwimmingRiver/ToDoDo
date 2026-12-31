@@ -1,7 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { Alert, Platform, type AlertButton } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const mockShowToast = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
 
 const mockNavigate = jest.fn();
 jest.mock("@react-navigation/native", () => ({ useNavigation: () => ({ navigate: mockNavigate }) }));
@@ -125,14 +128,22 @@ describe("AccountScreen", () => {
     expect(mockSignOut).not.toHaveBeenCalled();
   });
 
-  it("signOut이 실패하면 안내 창을 띄우고 버튼을 다시 누를 수 있게 한다", async () => {
+  it("내용이 길어도 회원 탈퇴까지 닿도록 스크롤 영역 안에 둔다", async () => {
+    await renderScreen();
+    const scroll = within(screen.getByTestId("account-scroll"));
+    for (const name of ["알림 설정", "의견 보내기", "로그아웃", "회원 탈퇴"]) {
+      expect(scroll.getByRole("button", { name })).toBeTruthy();
+    }
+  });
+
+  it("signOut이 실패하면 토스트를 띄우고 버튼을 다시 누를 수 있게 한다", async () => {
     mockSignOut.mockRejectedValueOnce(new Error("network"));
     await renderScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "로그아웃" }));
     await pressAlertButton(alertSpy, "로그아웃");
 
-    expect(alertSpy).toHaveBeenLastCalledWith("로그아웃 실패", "잠시 후 다시 시도해주세요.");
+    expect(mockShowToast).toHaveBeenLastCalledWith("로그아웃 실패", "잠시 후 다시 시도해주세요.");
     expect(screen.getByRole("button", { name: "로그아웃" }).props.accessibilityState).toMatchObject({
       disabled: false,
     });

@@ -75,10 +75,9 @@ describe('ConfirmModal 컴포넌트', () => {
     const onCancel = vi.fn()
     const user = userEvent.setup()
 
-    const { container } = render(<ConfirmModal {...defaultProps} onCancel={onCancel} />)
+    render(<ConfirmModal {...defaultProps} onCancel={onCancel} />)
 
-    // Overlay는 컨테이너의 첫 번째 자식
-    const overlay = container.firstChild as HTMLElement
+    const overlay = screen.getByRole('alertdialog').parentElement as HTMLElement
     await user.click(overlay)
 
     expect(onCancel).toHaveBeenCalledTimes(1)

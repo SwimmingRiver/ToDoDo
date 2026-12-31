@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import { useEntitlement } from "../premium/useEntitlement";
 import { purchaseClient } from "../premium/iap/purchaseClient";
 import { reportError } from "../shared/lib/sentry";
 import { FeedbackModal } from "../feedback";
-import { Button } from "../shared/ui/button/Button";
+import { useToast } from "../shared/ui/toast/ToastProvider";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../theme/spacing";
 
@@ -42,11 +42,35 @@ const STEP_LABEL: Record<AccountDeletionStep, string> = {
 };
 const KEEP_OPEN_NOTICE = "완료될 때까지 앱을 닫지 마세요.";
 
+interface AccountRowProps {
+  title: string;
+  onPress: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  /** 다른 화면으로 넘어가는 행에만 화살표를 둔다. */
+  showChevron?: boolean;
+}
+
+const AccountRow = ({ title, onPress, disabled = false, danger = false, showChevron = false }: AccountRowProps) => (
+  <Pressable
+    onPress={onPress}
+    disabled={disabled}
+    accessibilityRole="button"
+    accessibilityLabel={title}
+    accessibilityState={{ disabled }}
+    style={({ pressed }) => [styles.row, pressed && styles.rowPressed, disabled && styles.rowDisabled]}
+  >
+    <Text style={[styles.rowLabel, danger && styles.rowLabelDanger]}>{title}</Text>
+    {showChevron && <ChevronRight size={18} color={colors.text.tertiary} />}
+  </Pressable>
+);
+
 export const AccountScreen = () => {
   const navigation = useNavigation<{ navigate: (name: "Notifications") => void }>();
   const { user } = useAuthState();
   const { data: entitlement } = useEntitlement();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deletionStep, setDeletionStep] = useState<AccountDeletionStep | null>(null);
@@ -60,7 +84,7 @@ export const AccountScreen = () => {
       await signOut(queryClient);
     } catch {
       setIsSigningOut(false);
-      Alert.alert("로그아웃 실패", "잠시 후 다시 시도해주세요.");
+      toast.show("로그아웃 실패", "잠시 후 다시 시도해주세요.");
     }
   };
 
@@ -133,33 +157,25 @@ export const AccountScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <View style={styles.section}>
-        <Text style={styles.label}>로그인 계정</Text>
-        <Text style={styles.email}>{user?.email ?? ""}</Text>
-      </View>
-      <PremiumSection />
-      <Pressable
-        onPress={() => navigation.navigate("Notifications")}
-        accessibilityRole="button"
-        accessibilityLabel="알림 설정"
-        style={styles.linkRow}
-      >
-        <Text style={styles.linkLabel}>알림 설정</Text>
-        <ChevronRight size={18} color={colors.text.tertiary} />
-      </Pressable>
-      <Button title="의견 보내기" variant="outline" onPress={() => setFeedbackOpen(true)} />
-      <Button
-        title="로그아웃"
-        variant="outline"
-        onPress={handleSignOutPress}
-        disabled={isSigningOut || isDeleting}
-      />
-      <Button
-        title="회원 탈퇴"
-        variant="dangerText"
-        onPress={handleDeletePress}
-        disabled={isSigningOut || isDeleting}
-      />
+      {/* 구독 안내가 길거나 글자가 커도 맨 아래 회원 탈퇴까지 닿아야 한다. */}
+      <ScrollView testID="account-scroll" contentContainerStyle={styles.content}>
+        <View style={styles.section}>
+          <Text style={styles.label}>로그인 계정</Text>
+          <Text style={styles.email}>{user?.email ?? ""}</Text>
+        </View>
+        <PremiumSection />
+        <View style={styles.group}>
+          <AccountRow title="알림 설정" onPress={() => navigation.navigate("Notifications")} showChevron />
+          <View style={styles.divider} />
+          <AccountRow title="의견 보내기" onPress={() => setFeedbackOpen(true)} />
+        </View>
+        <View style={styles.group}>
+          <AccountRow title="로그아웃" onPress={handleSignOutPress} disabled={isSigningOut || isDeleting} />
+        </View>
+        <View style={styles.group}>
+          <AccountRow title="회원 탈퇴" onPress={handleDeletePress} disabled={isSigningOut || isDeleting} danger />
+        </View>
+      </ScrollView>
       <FeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       {/* 진행 중에는 닫을 수 없다(Android 뒤로 가기도 무시). 끝나면 로그인 화면으로 바뀌거나 실패 안내가 뜬다. */}
       <Modal
@@ -186,6 +202,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background.secondary,
+  },
+  content: {
     padding: spacing.lg,
     gap: spacing.lg,
   },
@@ -195,18 +213,36 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.xs,
   },
-  linkRow: {
+  group: {
+    backgroundColor: colors.background.primary,
+    borderRadius: radius.lg,
+    overflow: "hidden",
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: spacing.lg,
+    backgroundColor: colors.border.secondary,
+  },
+  row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     minHeight: MIN_TOUCH_TARGET,
-    backgroundColor: colors.background.primary,
-    borderRadius: radius.lg,
     padding: spacing.lg,
   },
-  linkLabel: {
+  rowPressed: {
+    backgroundColor: colors.background.secondary,
+  },
+  rowDisabled: {
+    opacity: 0.6,
+  },
+  rowLabel: {
+    flexShrink: 1,
     fontSize: 16,
     color: colors.text.primary,
+  },
+  rowLabelDanger: {
+    color: colors.danger.text,
   },
   label: {
     fontSize: 13,

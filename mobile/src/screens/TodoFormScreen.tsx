@@ -1,7 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import {
+  useIsFocused,
+  useNavigation,
+  usePreventRemove,
+  useRoute,
+  type NavigationAction,
+  type RouteProp,
+} from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { TodoListStackParamList } from "../navigation/types";
 import { getRecurrenceValidationError, toRecurrenceRule, type RecurrenceFormValue } from "@tododo/core";
 import {
@@ -25,11 +33,14 @@ import { reportError } from "../shared/lib/sentry";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/spacing";
 
+// 오프라인이면 Firestore 쓰기가 연결될 때까지 끝나지 않는다. 이 시간이 지나면 확인을 받고 닫게 해 준다.
+const SLOW_SAVE_MS = 5000;
+
 export const TodoFormScreen = () => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<TodoListStackParamList, "TodoForm">>();
   const route = useRoute<RouteProp<TodoListStackParamList, "TodoForm">>();
   // 오늘·캘린더가 고른 날짜의 0시를 넘긴 값. 날짜만 정해진 것이라 시각은 비어 있는 것으로 보여준다.
   const prefilledStartAt = route.params?.startAt ?? null;
@@ -43,7 +54,8 @@ export const TodoFormScreen = () => {
   const startTimeUnset = !!startAt && !startTimeSet;
   const [error, setError] = useState<string | null>(null);
   const parentId = route.params?.parentId ?? null;
-  const [dueAt, setDueAt] = useState<string | null>(route.params?.dueAt ?? null);
+  const prefilledDueAt = route.params?.dueAt ?? null;
+  const [dueAt, setDueAt] = useState<string | null>(prefilledDueAt);
   // 날짜 필드는 "더보기" 밖에 항상 보이므로 펼침 상태는 설명·우선순위·알림·반복만 가른다.
   const [showMore, setShowMore] = useState(false);
   const [recurrenceValue, setRecurrenceValue] = useState<RecurrenceFormValue | null>(null);
@@ -72,24 +84,84 @@ export const TodoFormScreen = () => {
     if (!startAt) setRecurrenceValue(null);
   }, [startAt]);
 
+  // 미리 채워진 날짜는 사용자가 쓴 내용이 아니므로 그대로면 묻지 않고 닫는다.
+  const isDirty =
+    title.trim() !== "" ||
+    description.trim() !== "" ||
+    startAt !== prefilledStartAt ||
+    dueAt !== prefilledDueAt ||
+    priority !== "medium" ||
+    reminderChoice !== "default" ||
+    recurrenceValue !== null;
+
+  // usePreventRemove는 플래그가 true인 동안 항상 막으므로, 통과시킬 때는 플래그를 먼저 false로 만든 뒤
+  // 다음 렌더의 effect에서 goBack/dispatch 한다(AiPlanScreen과 같은 방식).
+  const [saved, setSaved] = useState(false);
+  const [discardAction, setDiscardAction] = useState<NavigationAction | null>(null);
+  const [isSlowSave, setIsSlowSave] = useState(false);
+  useEffect(() => {
+    if (!isPending) return;
+    const timer = setTimeout(() => setIsSlowSave(true), SLOW_SAVE_MS);
+    return () => {
+      clearTimeout(timer);
+      setIsSlowSave(false);
+    };
+  }, [isPending]);
+  usePreventRemove(!saved && discardAction === null && (isPending || isDirty), ({ data }) => {
+    if (isPending) {
+      if (!isSlowSave) return; // 저장 중에는 조용히 막는다.
+      Alert.alert("아직 저장하고 있어요", "인터넷 연결을 확인해 주세요. 지금 닫으면 저장되지 않을 수 있어요.", [
+        { text: "기다리기", style: "cancel" },
+        { text: "닫기", style: "destructive", onPress: () => setDiscardAction(data.action) },
+      ]);
+      return;
+    }
+    Alert.alert("작성 중인 내용을 버릴까요?", undefined, [
+      { text: "계속 작성", style: "cancel" },
+      { text: "버리기", style: "destructive", onPress: () => setDiscardAction(data.action) },
+    ]);
+  });
+
+  // 시트가 열린 채 알림을 누르면 상세가 시트 위에 뜬다. goBack은 맨 위 화면을 닫으므로, 그동안 저장이 끝나면
+  // 상세를 닫고 시트로 돌아왔을 때 닫는다.
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (saved && isFocused) navigation.goBack();
+  }, [saved, isFocused, navigation]);
+
+  useEffect(() => {
+    if (discardAction && isFocused) navigation.dispatch(discardAction);
+  }, [discardAction, isFocused, navigation]);
+
+  // 상세가 시트 위에 뜰 때 iOS가 열려 있던 날짜 창을 걷어 내는데, 필드는 이를 몰라 다시 열리지 않는다.
+  // 포커스가 바뀌면 날짜 필드를 새로 만들어 닫힌 상태로 되돌린다(값은 이 화면이 갖고 있어 그대로다).
+  const pickerKey = isFocused ? "focused" : "covered";
+
+  const scrollRef = useRef<ScrollView>(null);
+  // 오류는 폼 맨 위에 보이므로, "더보기"까지 내려가 있었다면 위로 올린다.
+  const showError = (message: string) => {
+    setError(message);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
   const handleSubmit = async () => {
     if (submitInFlightRef.current || isPending) return;
     if (!title.trim()) return;
     if (dateValidationError) {
-      setError(dateValidationError);
+      showError(dateValidationError);
       return;
     }
 
     // 반복은 시작 시각이 매 회차 마감이 된다. 시각을 고르지 않은 채 반복을 켜면
     // 0시 마감 회차가 쌓이므로 막는다 (웹 todoForm과 동일).
     if (startTimeUnset && recurrenceValue !== null) {
-      setError("반복할 시각을 정해 주세요");
+      showError("반복할 시각을 정해 주세요");
       return;
     }
 
     const recurrenceError = getRecurrenceValidationError(recurrenceValue, startAt);
     if (recurrenceError) {
-      setError(recurrenceError);
+      showError(recurrenceError);
       setShowMore(true);
       return;
     }
@@ -99,7 +171,7 @@ export const TodoFormScreen = () => {
     if (showReminder) {
       const resolved = resolveReminderChoice(reminderChoice, customReminder);
       if (!resolved.ok) {
-        setError(resolved.error);
+        showError(resolved.error);
         setShowMore(true);
         return;
       }
@@ -123,7 +195,7 @@ export const TodoFormScreen = () => {
         });
         // 반복이면 회차마다 마감이 생긴다. startAt이 없으면 반복 검증에서 이미 막혔다.
         if (startAt) maybePrompt();
-        navigation.goBack();
+        setSaved(true);
         return;
       }
       const siblingOrders = (todos ?? [])
@@ -144,98 +216,129 @@ export const TodoFormScreen = () => {
         reminderOffsetMinutes,
       });
       if (dueAt) maybePrompt();
-      navigation.goBack();
+      setSaved(true);
     } catch (e) {
       // 오류 원문(Firestore 영문 메시지 등)은 보이지 않고 reportError로만 보낸다.
       reportError(e);
-      setError("할 일을 추가하지 못했어요. 다시 시도해주세요");
+      showError("할 일을 추가하지 못했어요. 다시 시도해주세요");
     } finally {
       submitInFlightRef.current = false;
     }
   };
 
+  // 헤더 버튼은 화면 밖에 그려지므로, 누를 때마다 최신 렌더의 handleSubmit을 부르도록 ref로 잇는다.
+  const submitRef = useRef(handleSubmit);
+  useLayoutEffect(() => {
+    submitRef.current = handleSubmit;
+  });
+  const canSubmit = title.trim() !== "" && !isPending && !saved;
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerLeft: () => (
+        <Button
+          title="취소"
+          variant="text"
+          onPress={() => navigation.goBack()}
+          disabled={isPending && !isSlowSave}
+          style={styles.headerButton}
+        />
+      ),
+      headerRight: () => (
+        <Button
+          title={isPending ? "추가 중..." : "추가"}
+          variant="text"
+          onPress={() => void submitRef.current()}
+          disabled={!canSubmit}
+          style={styles.headerButton}
+        />
+      ),
+    });
+  }, [navigation, isPending, isSlowSave, canSubmit]);
+
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <SafeAreaView style={styles.screen} edges={["bottom"]}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-          <Text style={styles.label}>할 일</Text>
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            placeholder="할 일 제목"
-            placeholderTextColor={colors.text.tertiary}
-            style={styles.input}
-            autoFocus
-          />
+        {error && (
+          <Text accessibilityRole="alert" style={styles.formError}>
+            {error}
+          </Text>
+        )}
+        <Text style={styles.label}>할 일</Text>
+        <TextInput
+          value={title}
+          onChangeText={setTitle}
+          placeholder="할 일 제목"
+          placeholderTextColor={colors.text.tertiary}
+          style={styles.input}
+          autoFocus
+        />
 
-          <DateTimeField
-            label="시작일시"
-            value={startAt}
-            onChange={handleStartChange}
-            timeUnset={startTimeUnset}
-            hint={startTimeUnset && isRecurring ? "반복하려면 시작 시각을 정해 주세요" : undefined}
-          />
-          {!hideDueAt && <DateTimeField label="마감일시" value={dueAt} onChange={setDueAt} />}
-          {dateValidationError && <Text style={styles.fieldError}>{dateValidationError}</Text>}
+        <DateTimeField
+          key={`start-${pickerKey}`}
+          label="시작일시"
+          value={startAt}
+          onChange={handleStartChange}
+          timeUnset={startTimeUnset}
+          hint={startTimeUnset && isRecurring ? "반복하려면 시작 시각을 정해 주세요" : undefined}
+        />
+        {!hideDueAt && (
+          <DateTimeField key={`due-${pickerKey}`} label="마감일시" value={dueAt} onChange={setDueAt} />
+        )}
+        {dateValidationError && <Text style={styles.fieldError}>{dateValidationError}</Text>}
 
-          {showMore && (
-            <View style={styles.detail}>
-              <Text style={styles.label}>설명</Text>
-              <TextInput
-                value={description}
-                onChangeText={setDescription}
-                placeholder="상세 설명을 입력하세요"
-                placeholderTextColor={colors.text.tertiary}
-                style={[styles.input, styles.textArea]}
-                multiline
-                numberOfLines={2}
+        {showMore && (
+          <View style={styles.detail}>
+            <Text style={styles.label}>설명</Text>
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder="상세 설명을 입력하세요"
+              placeholderTextColor={colors.text.tertiary}
+              style={[styles.input, styles.textArea]}
+              multiline
+              numberOfLines={2}
+            />
+
+            <Text style={styles.label}>우선순위</Text>
+            <PriorityChips value={priority} onChange={setPriority} />
+
+            <Text style={styles.label}>알림</Text>
+            <ReminderField
+              value={reminderChoice}
+              onChange={setReminderChoice}
+              custom={customReminder}
+              onCustomChange={setCustomReminder}
+              dueAt={isRecurring ? null : dueAt}
+              defaultSetting={reminderDefault}
+              disabled={!showReminder}
+              recurring={isRecurring}
+            />
+            {!parentId && (
+              <RecurrenceSection
+                key={`recurrence-${pickerKey}`}
+                disabled={!startAt}
+                disabledReason="noStartAt"
+                startAt={startAt}
+                value={recurrenceValue}
+                onChange={setRecurrenceValue}
               />
+            )}
+          </View>
+        )}
 
-              <Text style={styles.label}>우선순위</Text>
-              <PriorityChips value={priority} onChange={setPriority} />
-
-              <Text style={styles.label}>알림</Text>
-              <ReminderField
-                value={reminderChoice}
-                onChange={setReminderChoice}
-                custom={customReminder}
-                onCustomChange={setCustomReminder}
-                dueAt={isRecurring ? null : dueAt}
-                defaultSetting={reminderDefault}
-                disabled={!showReminder}
-                recurring={isRecurring}
-              />
-              {!parentId && (
-                <RecurrenceSection
-                  disabled={!startAt}
-                  disabledReason="noStartAt"
-                  startAt={startAt}
-                  value={recurrenceValue}
-                  onChange={setRecurrenceValue}
-                />
-              )}
-            </View>
-          )}
-
-          <Button
-            title={showMore ? "간단히" : "더보기"}
-            onPress={() => setShowMore(!showMore)}
-            variant="text"
-            style={styles.moreButton}
-          />
-
-          <Button
-            title={isPending ? "추가 중..." : "추가"}
-            onPress={handleSubmit}
-            disabled={isPending}
-            loading={isPending}
-          />
-          {error && <Text style={styles.formError}>{error}</Text>}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <Button
+          title={showMore ? "간단히" : "더보기"}
+          onPress={() => setShowMore(!showMore)}
+          variant="text"
+          style={styles.moreButton}
+        />
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -245,8 +348,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background.primary,
   },
-  flex: {
-    flex: 1,
+  headerButton: {
+    paddingHorizontal: spacing.sm,
   },
   content: {
     padding: spacing.lg,
