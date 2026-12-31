@@ -231,7 +231,8 @@ describe("AiPlanModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "다시 만들기" }));
     vi.setSystemTime(new Date(2026, 8, 26, 0, 5));
     rerender();
-    fireEvent.click(screen.getAllByRole("button", { name: "다시 만들기" }).at(0)!);
+    // 확인창은 AI 창 뒤(위)에 붙으므로 마지막 버튼이 확인창의 것이다.
+    fireEvent.click(screen.getAllByRole("button", { name: "다시 만들기" }).at(-1)!);
     expect(generateMutate).toHaveBeenLastCalledWith(
       { goal: "다음 달 이사 준비", dueDate: null, today: "2026-09-26" },
       expect.any(Object),

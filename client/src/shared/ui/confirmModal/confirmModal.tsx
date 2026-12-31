@@ -1,3 +1,5 @@
+import { useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import {
   Overlay,
@@ -9,6 +11,7 @@ import {
   ButtonGroup,
   Button,
 } from "./confirmModal.styles";
+import useDialogKeyboard from "../../hooks/useDialogKeyboard";
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -41,17 +44,30 @@ const ConfirmModal = ({
   pending = false,
   statusMessage,
 }: ConfirmModalProps) => {
-  if (!isOpen) return null;
-
-  const handleOverlayClick = () => {
+  const id = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const handleDismiss = () => {
     if (!pending) onCancel();
   };
+  useDialogKeyboard(containerRef, isOpen, handleDismiss);
 
-  return (
-    <Overlay onClick={handleOverlayClick}>
-      <Container onClick={(e) => e.stopPropagation()} aria-busy={pending || undefined}>
-        <Title>{title}</Title>
-        <Message>{message}</Message>
+  if (!isOpen) return null;
+
+  // body 끝에 붙여 먼저 열린 창(하위 할 일·AI 플랜 등)보다 항상 위에 보이게 한다.
+  return createPortal(
+    <Overlay onClick={handleDismiss}>
+      <Container
+        ref={containerRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-message`}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        aria-busy={pending || undefined}
+      >
+        <Title id={`${id}-title`}>{title}</Title>
+        <Message id={`${id}-message`}>{message}</Message>
         {statusMessage && (
           <StatusArea role="status">
             {pending && (
@@ -63,10 +79,10 @@ const ConfirmModal = ({
           </StatusArea>
         )}
         <ButtonGroup>
-          <Button onClick={onCancel} disabled={pending}>
+          <Button type="button" onClick={onCancel} disabled={pending}>
             {cancelText}
           </Button>
-          <Button $variant="danger" onClick={onConfirm} disabled={confirmDisabled || pending}>
+          <Button type="button" $variant="danger" onClick={onConfirm} disabled={confirmDisabled || pending}>
             {pending && (
               <Spinner aria-hidden="true">
                 <Loader2 size={16} />
@@ -76,7 +92,8 @@ const ConfirmModal = ({
           </Button>
         </ButtonGroup>
       </Container>
-    </Overlay>
+    </Overlay>,
+    document.body,
   );
 };
 

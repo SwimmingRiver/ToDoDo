@@ -52,6 +52,8 @@ const Panel = styled.div`
   }
   display: flex;
   flex-direction: column;
+  /* 열릴 때 포커스를 받는 틀이라 테두리를 그리지 않는다. 안쪽 요소의 포커스 표시는 그대로다. */
+  outline: none;
 
   ${media.tablet} {
     width: 70%;
@@ -163,6 +165,12 @@ const textBoxMetrics = css`
   white-space: pre-wrap;
   overflow-wrap: break-word;
   word-break: normal;
+
+  /* index.css가 터치 기기의 textarea를 16px로 키운다(iOS 자동 확대 방지). 오버레이도 같이
+     키우지 않으면 보이는 글자와 실제 커서 위치가 어긋난다. */
+  @media (hover: none) and (pointer: coarse) {
+    font-size: 16px;
+  }
 `;
 
 const TextArea = styled.textarea`
@@ -400,6 +408,7 @@ const Button = styled.button<{ $variant?: "primary" | "secondary" | "danger" }>`
 `;
 
 const ErrorText = styled.span`
+  scroll-margin-block: 16px;
   color: ${colors.danger.text};
   font-size: 12px;
 `;
