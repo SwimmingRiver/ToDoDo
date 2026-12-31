@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { navigationRef, onNavigationReady, onNavigationStateChange } from "../navigationRef";
+import { navigationRef, onNavigationReady, onNavigationStateChange, openTodoDetail } from "../navigationRef";
 
 const sentry = jest.requireMock("@sentry/react-native") as { addBreadcrumb: jest.Mock };
 const crumbs = () => sentry.addBreadcrumb.mock.calls.map((c) => c[0] as { category: string; data: Record<string, unknown> });
@@ -33,5 +33,36 @@ describe("화면 이동 breadcrumb", () => {
     sentry.addBreadcrumb.mockClear();
     onNavigationStateChange();
     expect(crumbs()).toEqual([]);
+  });
+});
+
+describe("알림으로 할 일 상세 열기", () => {
+  const navigate = jest.fn();
+  const openWith = (focusedTab: string, stackRoutes?: string[]) => {
+    const tabs = ["오늘", "목록", "캘린더", "통계"];
+    jest.spyOn(navigationRef, "isReady").mockReturnValue(true);
+    jest.spyOn(navigationRef, "getRootState").mockReturnValue({
+      index: tabs.indexOf(focusedTab),
+      routes: tabs.map((name) => ({
+        name,
+        key: name,
+        state: name === focusedTab && stackRoutes ? { routes: stackRoutes.map((r) => ({ name: r })) } : undefined,
+      })),
+    } as never);
+    jest.spyOn(navigationRef, "navigate").mockImplementation(navigate as never);
+    navigate.mockClear();
+    openTodoDetail("t1");
+    return navigate.mock.calls[0];
+  };
+  const detail = { screen: "TodoDetail", params: { id: "t1" } };
+
+  it("보통은 오늘 탭에서 연다", () => {
+    expect(openWith("목록", ["TodoList"])).toEqual(["오늘", detail]);
+    expect(openWith("통계")).toEqual(["오늘", detail]);
+  });
+
+  it("할 일 추가 시트가 떠 있으면 시트에 가리지 않게 같은 탭에서 연다", () => {
+    expect(openWith("목록", ["TodoList", "TodoForm"])).toEqual(["목록", detail]);
+    expect(openWith("캘린더", ["Calendar", "TodoDetail", "TodoForm"])).toEqual(["캘린더", detail]);
   });
 });

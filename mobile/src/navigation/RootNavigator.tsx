@@ -20,7 +20,9 @@ import { AiPlanScreen } from "../screens/AiPlanScreen";
 import { HeaderActions } from "./HeaderActions";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
 import type { TodayStackParamList, TodoListStackParamList, CalendarStackParamList, InsightsStackParamList } from "./types";
+import { Button } from "../shared/ui/button/Button";
 import { colors } from "../theme/colors";
+import { spacing } from "../theme/spacing";
 import { useEntitlementSync } from "../premium";
 import { useStartupMaintenance } from "../maintenance/useStartupMaintenance";
 import { resumePendingPurchases } from "../premium/iap/resumePending";
@@ -46,59 +48,77 @@ const CalendarStack = createNativeStackNavigator<CalendarStackParamList>();
 const InsightsStack = createNativeStackNavigator<InsightsStackParamList>();
 const Tab = createBottomTabNavigator();
 
-// 네 스택 모두 Account·Notifications 라우트를 가지므로 어느 탭에서든 헤더 아이콘으로 두 화면에 간다.
-// 각 화면 자신은 options에서 자기 아이콘을 지운다. navigation 타입을 스택별 ParamList가
+// 벨·계정 아이콘은 네 탭의 첫 화면에만 둔다. navigation 타입을 스택별 ParamList가
 // 아니라 navigate만 요구하는 모양으로 좁혀야 네 스택에 같은 함수를 넘길 수 있다.
 type HeaderNavigation = { navigate: (name: "Notifications" | "Account") => void };
 
-const accountHeaderOptions = ({ navigation }: { navigation: HeaderNavigation }): NativeStackNavigationOptions => ({
-  headerRight: () => <HeaderActions navigate={navigation.navigate} />,
-});
+const rootScreenOptions =
+  (title: string) =>
+  ({ navigation }: { navigation: HeaderNavigation }): NativeStackNavigationOptions => ({
+    title,
+    headerRight: () => <HeaderActions navigate={navigation.navigate} />,
+  });
 
-const accountScreenOptions: NativeStackNavigationOptions = { title: "계정", headerRight: undefined };
+// 잠깐 적고 돌아오는 화면이라 시트로 연다(Android는 전체 화면 모달). 취소·추가 버튼은 TodoFormScreen이 채운다.
+const todoFormScreenOptions: NativeStackNavigationOptions = { title: "할 일 추가", presentation: "pageSheet" };
 
-// 알림 화면에서는 벨만 숨기고 계정 아이콘은 그대로 둔다.
-const notificationsScreenOptions = ({ navigation }: { navigation: HeaderNavigation }): NativeStackNavigationOptions => ({
-  title: "알림",
-  headerRight: () => <HeaderActions navigate={navigation.navigate} showBell={false} />,
-});
+// 추가 시트가 열린 채 알림으로 상세에 들어오면 상세도 시트로 겹쳐 뜬다. 이때는 뒤로가기 버튼이 없어 닫기를 둔다.
+type DetailNavigation = { getState: () => { routes: { key: string; name: string }[] }; goBack: () => void };
+
+const todoDetailScreenOptions = ({
+  navigation,
+  route,
+}: {
+  navigation: DetailNavigation;
+  route: { key: string };
+}): NativeStackNavigationOptions => {
+  const { routes } = navigation.getState();
+  const below = routes.slice(0, routes.findIndex((r) => r.key === route.key));
+  if (!below.some((r) => r.name === "TodoForm")) return { title: "할 일 상세" };
+  return {
+    title: "할 일 상세",
+    headerLeft: () => (
+      <Button title="닫기" variant="text" onPress={navigation.goBack} style={{ paddingHorizontal: spacing.sm }} />
+    ),
+  };
+};
 
 const TodayTabStack = () => (
-  <TodayStack.Navigator screenOptions={accountHeaderOptions}>
-    <TodayStack.Screen name="Today" component={TodayScreen} options={{ title: "오늘" }} />
-    <TodayStack.Screen name="TodoForm" component={TodoFormScreen} options={{ title: "할 일 추가" }} />
-    <TodayStack.Screen name="TodoDetail" component={TodoDetailScreen} options={{ title: "할 일 상세" }} />
-    <TodayStack.Screen name="Account" component={AccountScreen} options={accountScreenOptions} />
-    <TodayStack.Screen name="Notifications" component={NotificationsScreen} options={notificationsScreenOptions} />
+  <TodayStack.Navigator>
+    <TodayStack.Screen name="Today" component={TodayScreen} options={rootScreenOptions("오늘")} />
+    <TodayStack.Screen name="TodoForm" component={TodoFormScreen} options={todoFormScreenOptions} />
+    <TodayStack.Screen name="TodoDetail" component={TodoDetailScreen} options={todoDetailScreenOptions} />
+    <TodayStack.Screen name="Account" component={AccountScreen} options={{ title: "계정" }} />
+    <TodayStack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "알림" }} />
   </TodayStack.Navigator>
 );
 
 const TodoListTabStack = () => (
-  <TodoListStack.Navigator screenOptions={accountHeaderOptions}>
-    <TodoListStack.Screen name="TodoList" component={TodoListScreen} options={{ title: "목록" }} />
-    <TodoListStack.Screen name="TodoForm" component={TodoFormScreen} options={{ title: "할 일 추가" }} />
-    <TodoListStack.Screen name="TodoDetail" component={TodoDetailScreen} options={{ title: "할 일 상세" }} />
+  <TodoListStack.Navigator>
+    <TodoListStack.Screen name="TodoList" component={TodoListScreen} options={rootScreenOptions("목록")} />
+    <TodoListStack.Screen name="TodoForm" component={TodoFormScreen} options={todoFormScreenOptions} />
+    <TodoListStack.Screen name="TodoDetail" component={TodoDetailScreen} options={todoDetailScreenOptions} />
     <TodoListStack.Screen name="AiPlan" component={AiPlanScreen} options={{ title: "AI로 계획" }} />
-    <TodoListStack.Screen name="Account" component={AccountScreen} options={accountScreenOptions} />
-    <TodoListStack.Screen name="Notifications" component={NotificationsScreen} options={notificationsScreenOptions} />
+    <TodoListStack.Screen name="Account" component={AccountScreen} options={{ title: "계정" }} />
+    <TodoListStack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "알림" }} />
   </TodoListStack.Navigator>
 );
 
 const CalendarTabStack = () => (
-  <CalendarStack.Navigator screenOptions={accountHeaderOptions}>
-    <CalendarStack.Screen name="Calendar" component={CalendarScreen} options={{ title: "캘린더" }} />
-    <CalendarStack.Screen name="TodoForm" component={TodoFormScreen} options={{ title: "할 일 추가" }} />
-    <CalendarStack.Screen name="TodoDetail" component={TodoDetailScreen} options={{ title: "할 일 상세" }} />
-    <CalendarStack.Screen name="Account" component={AccountScreen} options={accountScreenOptions} />
-    <CalendarStack.Screen name="Notifications" component={NotificationsScreen} options={notificationsScreenOptions} />
+  <CalendarStack.Navigator>
+    <CalendarStack.Screen name="Calendar" component={CalendarScreen} options={rootScreenOptions("캘린더")} />
+    <CalendarStack.Screen name="TodoForm" component={TodoFormScreen} options={todoFormScreenOptions} />
+    <CalendarStack.Screen name="TodoDetail" component={TodoDetailScreen} options={todoDetailScreenOptions} />
+    <CalendarStack.Screen name="Account" component={AccountScreen} options={{ title: "계정" }} />
+    <CalendarStack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "알림" }} />
   </CalendarStack.Navigator>
 );
 
 const InsightsTabStack = () => (
-  <InsightsStack.Navigator screenOptions={accountHeaderOptions}>
-    <InsightsStack.Screen name="Insights" component={InsightsScreen} options={{ title: "통계" }} />
-    <InsightsStack.Screen name="Account" component={AccountScreen} options={accountScreenOptions} />
-    <InsightsStack.Screen name="Notifications" component={NotificationsScreen} options={notificationsScreenOptions} />
+  <InsightsStack.Navigator>
+    <InsightsStack.Screen name="Insights" component={InsightsScreen} options={rootScreenOptions("통계")} />
+    <InsightsStack.Screen name="Account" component={AccountScreen} options={{ title: "계정" }} />
+    <InsightsStack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "알림" }} />
   </InsightsStack.Navigator>
 );
 

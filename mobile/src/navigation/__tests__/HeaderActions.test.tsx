@@ -34,11 +34,4 @@ describe("HeaderActions", () => {
     await fireEvent.press(screen.getByLabelText("계정"));
     expect(navigate).toHaveBeenCalledWith("Account");
   });
-
-  it("hides the bell when showBell is false", async () => {
-    mockHistory = undefined;
-    await render(<HeaderActions navigate={jest.fn()} showBell={false} />);
-    expect(screen.queryByLabelText("알림")).toBeNull();
-    expect(screen.getByLabelText("계정")).toBeTruthy();
-  });
 });
