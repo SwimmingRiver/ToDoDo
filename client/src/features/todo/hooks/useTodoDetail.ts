@@ -1,10 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { getTodoDetail } from "../api";
 
+/**
+ * 다시 불러와도 소용없는 오류인지. Firestore 규칙은 없는 문서를 읽으면 "없음" 대신
+ * permission-denied를 돌려주므로(규칙이 resource.data를 읽는다) 그것도 없는 할 일로 본다.
+ */
+const isMissingTodoError = (error: unknown) => {
+  if (!(error instanceof Error)) return false;
+  return (
+    error.message === "Todo not found" ||
+    error.message === "Forbidden" ||
+    (error as { code?: unknown }).code === "permission-denied"
+  );
+};
+
 export const useTodoDetail = ({ id }: { id: string }) => {
-  const { data: todo } = useQuery({
+  const { data: todo, error, isError, refetch } = useQuery({
     queryKey: ["todoDetail", id],
     queryFn: () => getTodoDetail(id),
+    retry: (failureCount, err) => !isMissingTodoError(err) && failureCount < 3,
   });
-  return { todo };
+  return { todo, isError, isMissing: isMissingTodoError(error), refetch };
 };

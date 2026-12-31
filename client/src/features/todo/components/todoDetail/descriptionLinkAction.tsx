@@ -35,16 +35,19 @@ const DescriptionLinkAction = ({ links }: DescriptionLinkActionProps) => {
       if (!containerRef.current?.contains(e.target as Node)) setIsOpen(false);
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
+      if (e.key !== "Escape") return;
+      // 상세 패널도 Esc로 닫힌다. 목록만 닫히도록 먼저(capture) 받아 처리했다고 표시한다.
+      e.preventDefault();
+      setIsOpen(false);
     };
 
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("touchstart", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
     return () => {
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("touchstart", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
     };
   }, [isOpen]);
 

@@ -44,6 +44,7 @@ const Container = styled.div`
   padding: 24px;
   min-width: 320px;
   max-width: 400px;
+  outline: none;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   animation: ${scaleIn} 0.2s ease-out;
 

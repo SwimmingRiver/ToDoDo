@@ -1,3 +1,4 @@
+import { useId, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import {
   Overlay,
@@ -9,6 +10,7 @@ import {
   ButtonGroup,
   Button,
 } from "./confirmModal.styles";
+import useDialogKeyboard from "../../hooks/useDialogKeyboard";
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -41,17 +43,29 @@ const ConfirmModal = ({
   pending = false,
   statusMessage,
 }: ConfirmModalProps) => {
-  if (!isOpen) return null;
-
-  const handleOverlayClick = () => {
+  const id = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const handleDismiss = () => {
     if (!pending) onCancel();
   };
+  useDialogKeyboard(containerRef, isOpen, handleDismiss);
+
+  if (!isOpen) return null;
 
   return (
-    <Overlay onClick={handleOverlayClick}>
-      <Container onClick={(e) => e.stopPropagation()} aria-busy={pending || undefined}>
-        <Title>{title}</Title>
-        <Message>{message}</Message>
+    <Overlay onClick={handleDismiss}>
+      <Container
+        ref={containerRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-message`}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        aria-busy={pending || undefined}
+      >
+        <Title id={`${id}-title`}>{title}</Title>
+        <Message id={`${id}-message`}>{message}</Message>
         {statusMessage && (
           <StatusArea role="status">
             {pending && (
@@ -63,10 +77,11 @@ const ConfirmModal = ({
           </StatusArea>
         )}
         <ButtonGroup>
-          <Button onClick={onCancel} disabled={pending}>
+          {/* 상세의 하위 카드처럼 <form> 안에서 열리기도 한다. type이 없으면 그 폼이 제출된다. */}
+          <Button type="button" onClick={onCancel} disabled={pending}>
             {cancelText}
           </Button>
-          <Button $variant="danger" onClick={onConfirm} disabled={confirmDisabled || pending}>
+          <Button type="button" $variant="danger" onClick={onConfirm} disabled={confirmDisabled || pending}>
             {pending && (
               <Spinner aria-hidden="true">
                 <Loader2 size={16} />

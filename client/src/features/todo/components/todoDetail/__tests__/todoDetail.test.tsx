@@ -1,7 +1,8 @@
+import { createContext, useContext, useState } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router-dom'
 import TodoDetail from '../todoDetail'
 import type { Todo } from '../../../types/todo.type'
 import { ToastProvider } from '@/shared/ui/toast/toastContext'
@@ -16,6 +17,10 @@ vi.mock('@/shared/lib/firebase', () => ({
 vi.mock('@/shared/lib/firestore', () => ({
   db: {},
 }))
+
+// 상세는 컴포넌트가 많아, 새 스타일이 처음 들어오는 테스트마다 jsdom이 쌓인 스타일시트를 다시
+// 읽느라 단독 실행에도 수 초가 걸린다. 병렬 실행에서 기본 5초를 넘겨 파일 전체를 15초로 둔다.
+vi.setConfig({ testTimeout: 15_000 })
 
 const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
   id: 'todo-1',
@@ -49,6 +54,10 @@ vi.mock('@/features/reminders', async (importOriginal) => ({
  */
 const mockState = vi.hoisted(() => ({
   todo: null as unknown,
+  isMissing: false,
+  isError: false,
+  refetch: vi.fn(),
+  deleteTodo: vi.fn(),
   editRecurringSeries: vi.fn(),
   createRecurringTodo: vi.fn(),
   /** true면 요청받은 id에 맞는 todo를 만들어 반환한다(다른 todo로 이동하는 시나리오용). */
@@ -80,45 +89,20 @@ vi.mock('../../../hooks', () => ({
           updatedAt: '2026-06-14T00:00:00.000Z',
         }
       : mockState.todo,
+    isMissing: mockState.isMissing,
+    isError: mockState.isError,
+    refetch: mockState.refetch,
   }),
   useUpdateTodo: () => ({ mutate: mockState.updateTodo, isPending: mockState.updatePending }),
   useCreateRecurringTodo: () => ({ mutate: mockState.createRecurringTodo }),
   useEditRecurringSeries: () => ({ mutate: mockState.editRecurringSeries, isPending: false }),
-  useDeleteTodo: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteTodo: () => ({ mutate: mockState.deleteTodo, isPending: false }),
   useDeleteRecurringSeries: () => ({ mutate: vi.fn(), isPending: false }),
   useGetTodos: () => ({ data: mockState.allTodos }),
   // 하위 카드 "편집"이 여는 TodoForm 모달용
   useCreateTodo: () => ({ mutate: vi.fn(), isPending: false }),
   useCreateChildTodo: () => ({ mutate: vi.fn(), isPending: false }),
 }))
-
-/**
- * 매번 새 엘리먼트를 만들어야 한다. 같은 엘리먼트 객체를 rerender에 넘기면 React가
- * 참조 동일성으로 서브트리 렌더를 통째로 건너뛰어, 리렌더가 일어난 것처럼 보이지만
- * 실제로는 아무 일도 일어나지 않는다(테스트가 거짓 통과한다).
- */
-const detailUi = () => (
-  <ToastProvider>
-    <MemoryRouter initialEntries={['/todo/todo-1']}>
-      <Routes>
-        <Route path="/todo/:id" element={<TodoDetail />} />
-      </Routes>
-    </MemoryRouter>
-  </ToastProvider>
-)
-
-const renderDetail = () => render(detailUi())
-
-beforeEach(() => {
-  mockState.todo = makeTodo()
-  mockState.byId = false
-  mockState.allTodos = []
-  mockState.updateTodo.mockReset()
-  mockState.updatePending = false
-  offerRemindersMock.mockReset()
-  mockState.editRecurringSeries.mockReset()
-  mockState.createRecurringTodo.mockReset()
-})
 
 const GoToOtherTodo = () => {
   const navigate = useNavigate()
@@ -128,6 +112,61 @@ const GoToOtherTodo = () => {
     </button>
   )
 }
+
+/**
+ * 이동 차단(useBlocker)은 data router에서만 동작하므로 실제 앱과 같은 종류의 라우터를 쓴다.
+ * 라우터는 한 번만 만들어 rerender 뒤에도 이동 기록과 폼 상태가 유지된다. 대신 라우트
+ * 엘리먼트는 부모가 다시 렌더돼도 그대로라, 값이 매번 바뀌는 컨텍스트로 갱신을 전달한다.
+ */
+const RefreshContext = createContext({})
+const DetailRoute = () => {
+  useContext(RefreshContext)
+  return (
+    <>
+      <GoToOtherTodo />
+      <TodoDetail />
+    </>
+  )
+}
+const DetailRouter = ({ entries }: { entries: string[] }) => {
+  const [router] = useState(() =>
+    createMemoryRouter(
+      [
+        { path: '/today', element: <p>오늘 화면</p> },
+        { path: '/todo', element: <p>목록 화면</p> },
+        { path: '/todo/:id', element: <DetailRoute /> },
+      ],
+      { initialEntries: entries },
+    ),
+  )
+  return (
+    <RefreshContext.Provider value={{}}>
+      <RouterProvider router={router} />
+    </RefreshContext.Provider>
+  )
+}
+const detailUi = (entries = ['/todo/todo-1']) => (
+  <ToastProvider>
+    <DetailRouter entries={entries} />
+  </ToastProvider>
+)
+
+const renderDetail = () => render(detailUi())
+
+beforeEach(() => {
+  mockState.todo = makeTodo()
+  mockState.isMissing = false
+  mockState.isError = false
+  mockState.refetch.mockReset()
+  mockState.deleteTodo.mockReset()
+  mockState.byId = false
+  mockState.allTodos = []
+  mockState.updateTodo.mockReset()
+  mockState.updatePending = false
+  offerRemindersMock.mockReset()
+  mockState.editRecurringSeries.mockReset()
+  mockState.createRecurringTodo.mockReset()
+})
 
 describe('TodoDetail 컴포넌트', () => {
   it('기존 description이 설명 textarea에 표시되어야 한다', () => {
@@ -189,22 +228,14 @@ describe('TodoDetail 컴포넌트', () => {
     it('다른 todo로 이동하면 이전 편집 내용을 가져가지 않는다', async () => {
       mockState.byId = true
       const user = setupUser()
-      render(
-        <ToastProvider>
-          <MemoryRouter initialEntries={['/todo/A']}>
-            <GoToOtherTodo />
-            <Routes>
-              <Route path="/todo/:id" element={<TodoDetail />} />
-            </Routes>
-          </MemoryRouter>
-        </ToastProvider>,
-      )
+      render(detailUi(['/todo/A']))
 
       const desc = screen.getByPlaceholderText('상세 설명을 입력하세요')
       await user.clear(desc)
       await user.type(desc, 'A에서 작성중')
 
       await user.click(screen.getByRole('button', { name: 'B로 이동' }))
+      await user.click(screen.getByRole('button', { name: '저장하지 않고 나가기' }))
 
       expect(screen.getByPlaceholderText('할 일 제목')).toHaveValue('B 제목')
       expect(screen.getByPlaceholderText('상세 설명을 입력하세요')).toHaveValue('B 설명')
@@ -390,9 +421,7 @@ describe('반복 종료 컨트롤과 마감일시 숨김', () => {
   })
 })
 
-// 하위 카드 "편집"이 무거운 TodoForm을 열어 단독 실행에도 2~3초 걸린다.
-// pre-commit 전체 테스트(병렬)에서는 기본 5초를 넘겨 커밋을 막았으므로 이 묶음만 15초로 둔다.
-describe('하위 할 일 카드의 버튼은 상세 폼을 제출하지 않는다', { timeout: 15_000 }, () => {
+describe('하위 할 일 카드의 버튼은 상세 폼을 제출하지 않는다', () => {
   // 하위 카드는 상세 <form> 안에 렌더된다. 카드 버튼에 type이 없으면 기본값 submit이라
   // 상태 배지 클릭이 곧 상위 할 일 "저장"이 되던 버그의 회귀 테스트.
   beforeEach(() => {
@@ -442,6 +471,18 @@ describe('하위 할 일 카드의 버튼은 상세 폼을 제출하지 않는�
     await user.click(form.getByRole('button', { name: '할 일 삭제' }))
     expect(onSubmit).not.toHaveBeenCalled()
     expect(mockState.updateTodo).not.toHaveBeenCalled()
+  })
+
+  it('하위 할 일 삭제를 확인해도 상위 할 일은 저장되지 않는다', async () => {
+    const user = setupUser()
+    renderWithQuery()
+    const onSubmit = watchSubmit()
+
+    const form = within(screen.getByPlaceholderText('할 일 제목').closest('form')!)
+    await user.click(form.getByRole('button', { name: '할 일 삭제' }))
+    await user.click(screen.getByRole('button', { name: '삭제' }))
+    expect(mockState.deleteTodo).toHaveBeenCalledTimes(1)
+    expect(onSubmit).not.toHaveBeenCalled()
   })
 })
 
@@ -560,5 +601,227 @@ describe('상세의 알림 설정', () => {
     submit()
     expect(await screen.findByText('입력 확인')).toBeInTheDocument()
     expect(mockState.updateTodo).not.toHaveBeenCalled()
+  })
+})
+
+describe('저장하지 않은 내용 보호', () => {
+  const GUARD_TITLE = '저장하지 않은 내용이 있어요'
+  const title = () => screen.getByPlaceholderText('할 일 제목')
+  const cancel = () => screen.getByRole('button', { name: '취소' })
+
+  it('고친 게 없으면 묻지 않고 닫는다', async () => {
+    const user = setupUser()
+    renderDetail()
+    await user.click(cancel())
+    expect(await screen.findByText('오늘 화면')).toBeInTheDocument()
+  })
+
+  it('알림·날짜·반복이 저장돼 있어도 고치지 않았으면 묻지 않는다', async () => {
+    mockState.todo = makeTodo({
+      startAt: '2099-06-14T00:00:00.000Z',
+      dueAt: '2099-06-14T00:00:00.000Z',
+      reminderOffsetMinutes: 45,
+      recurrence: { type: 'daily', endType: 'indefinite', endDate: null },
+      recurrenceId: 'series-1',
+    })
+    const user = setupUser()
+    renderDetail()
+    await user.click(cancel())
+    expect(await screen.findByText('오늘 화면')).toBeInTheDocument()
+  })
+
+  it('고친 뒤 닫으면 묻고, "계속 수정"을 누르면 내용이 그대로 남는다', async () => {
+    const user = setupUser()
+    renderDetail()
+    await user.type(title(), ' 수정')
+    await user.click(cancel())
+
+    expect(screen.getByRole('alertdialog', { name: GUARD_TITLE })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '계속 수정' }))
+
+    expect(screen.queryByText(GUARD_TITLE)).not.toBeInTheDocument()
+    expect(title()).toHaveValue('테스트 할 일 수정')
+  })
+
+  it('"저장하지 않고 나가기"를 누르면 닫힌다', async () => {
+    const user = setupUser()
+    renderDetail()
+    await user.type(title(), ' 수정')
+    await user.click(cancel())
+    await user.click(screen.getByRole('button', { name: '저장하지 않고 나가기' }))
+    expect(await screen.findByText('오늘 화면')).toBeInTheDocument()
+  })
+
+  it('고친 값을 원래대로 되돌리면 묻지 않는다', async () => {
+    const user = setupUser()
+    renderDetail()
+    await user.type(title(), '!')
+    await user.type(title(), '{Backspace}')
+    await user.click(cancel())
+    expect(await screen.findByText('오늘 화면')).toBeInTheDocument()
+  })
+
+  // 상태를 바꾸면 서버 값이 폼에 다시 들어온다. 그때 "고친 내용 있음" 표시가 풀리면 안 된다.
+  it('고치는 중에 상태가 바뀌어도 닫을 때 묻는다', async () => {
+    const user = setupUser()
+    const { rerender } = renderDetail()
+    await user.type(title(), ' 수정')
+    mockState.todo = makeTodo({ status: 'doing' })
+    rerender(detailUi())
+    await user.click(cancel())
+    expect(screen.getByText(GUARD_TITLE)).toBeInTheDocument()
+  })
+
+  it('반복만 켜고 닫아도 묻는다', async () => {
+    mockState.todo = makeTodo({ startAt: '2099-06-14T00:00:00.000Z' })
+    const user = setupUser()
+    renderDetail()
+    await user.click(screen.getByLabelText('이 할 일을 반복해요'))
+    await user.click(cancel())
+    expect(screen.getByText(GUARD_TITLE)).toBeInTheDocument()
+  })
+
+  it('저장에 성공하면 묻지 않고 닫는다', async () => {
+    mockState.updateTodo.mockImplementation((_todo, options) => options.onSuccess())
+    const user = setupUser()
+    renderDetail()
+    await user.type(title(), ' 수정')
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    expect(await screen.findByText('오늘 화면')).toBeInTheDocument()
+    expect(screen.queryByText(GUARD_TITLE)).not.toBeInTheDocument()
+  })
+
+  it('고친 뒤 삭제하면 묻지 않고 닫는다', async () => {
+    mockState.deleteTodo.mockImplementation((_id, options) => options.onSuccess())
+    const user = setupUser()
+    renderDetail()
+    await user.type(title(), ' 수정')
+    await user.click(screen.getByRole('button', { name: '할 일 삭제' }))
+    const confirm = within(screen.getByRole('alertdialog', { name: '할 일 삭제' }))
+    await user.click(confirm.getByRole('button', { name: '삭제' }))
+    expect(await screen.findByText('오늘 화면')).toBeInTheDocument()
+  })
+})
+
+describe('키보드와 화면 낭독기', () => {
+  it('열면 이름 있는 창으로 읽히고 포커스가 창 안으로 들어온다', () => {
+    renderDetail()
+    const panel = screen.getByRole('dialog', { name: '할 일 상세' })
+    expect(panel).toHaveAttribute('aria-modal', 'true')
+    expect(panel).toHaveFocus()
+  })
+
+  it('Esc를 누르면 닫힌다', async () => {
+    const user = setupUser()
+    renderDetail()
+    await user.keyboard('{Escape}')
+    expect(await screen.findByText('오늘 화면')).toBeInTheDocument()
+  })
+
+  it('한글을 조합하는 중의 Esc로는 닫히지 않는다', () => {
+    renderDetail()
+    fireEvent.keyDown(screen.getByPlaceholderText('할 일 제목'), { key: 'Escape', isComposing: true })
+    expect(screen.getByRole('dialog', { name: '할 일 상세' })).toBeInTheDocument()
+  })
+
+  it('삭제 확인창이 떠 있으면 Esc는 확인창만 닫는다', async () => {
+    const user = setupUser()
+    renderDetail()
+    await user.click(screen.getByRole('button', { name: '할 일 삭제' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: '할 일 상세' })).toBeInTheDocument()
+  })
+
+  it('링크 목록이 열려 있으면 Esc는 목록만 닫는다', async () => {
+    mockState.todo = makeTodo({ description: 'https://a.example.com https://b.example.com' })
+    const user = setupUser()
+    renderDetail()
+    // 여기도 같은 이유로 getByRole 대신 글자로 찾는다.
+    await user.click(screen.getByText('링크 2'))
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
+    await user.keyboard('{Escape}')
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(screen.getByText('할 일 상세')).toBeInTheDocument()
+  })
+
+  it('Tab은 창 안에서만 돈다', async () => {
+    const user = setupUser()
+    renderDetail()
+    screen.getByRole('button', { name: '저장' }).focus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: '닫기' })).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('button', { name: '저장' })).toHaveFocus()
+  })
+
+  it('제목·시작일시·마감일시 칸에 이름이 연결돼 있다', () => {
+    renderDetail()
+    expect(screen.getByLabelText('제목')).toHaveAttribute('name', 'title')
+    expect(screen.getByLabelText('시작일시')).toHaveAttribute('name', 'startAt')
+    expect(screen.getByLabelText('마감일시')).toHaveAttribute('name', 'dueAt')
+  })
+})
+
+describe('불러오는 중이거나 불러오지 못했을 때', () => {
+  beforeEach(() => {
+    mockState.todo = undefined
+  })
+
+  it('불러오는 동안 빈 화면 대신 불러오는 중이라고 알린다', () => {
+    renderDetail()
+    // getByRole은 스타일이 쌓인 jsdom에서 수 초가 걸려 병렬 실행 때 시간 초과가 난다.
+    expect(screen.getByLabelText('할 일을 불러오는 중')).toHaveAttribute('role', 'status')
+  })
+
+  it('없는 할 일이면 안내하고 목록으로 보내 준다', async () => {
+    mockState.isError = true
+    mockState.isMissing = true
+    const user = setupUser()
+    renderDetail()
+    expect(screen.getByText('할 일을 찾을 수 없어요')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '목록으로 가기' }))
+    expect(await screen.findByText('목록 화면')).toBeInTheDocument()
+  })
+
+  it('불러오지 못했으면 다시 시도할 수 있다', async () => {
+    mockState.isError = true
+    const user = setupUser()
+    renderDetail()
+    expect(screen.getByText('할 일을 불러오지 못했어요')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(mockState.refetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('날짜 오류', () => {
+  const DATE_ERROR = '시작일시는 마감일시보다 늦을 수 없어요'
+  beforeEach(() => {
+    mockState.todo = makeTodo({ startAt: '2099-06-14T00:00:00.000Z', dueAt: '2099-06-13T00:00:00.000Z' })
+  })
+
+  it('마감 칸에 오류를 표시하고 그 칸으로 이동하며 저장하지 않는다', async () => {
+    const user = setupUser()
+    renderDetail()
+    await user.click(screen.getByRole('button', { name: '저장' }))
+
+    const due = screen.getByLabelText('마감일시')
+    await waitFor(() => expect(due).toHaveAccessibleDescription(DATE_ERROR))
+    expect(due).toBeInvalid()
+    expect(due).toHaveFocus()
+    expect(screen.queryByText('입력 확인')).not.toBeInTheDocument()
+    expect(mockState.updateTodo).not.toHaveBeenCalled()
+  })
+
+  it('시작일시를 고치면 오류가 사라지고 저장할 수 있다', async () => {
+    const user = setupUser()
+    renderDetail()
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    expect(await screen.findByText(DATE_ERROR)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('시작일시'), { target: { value: '2099-06-01T09:00' } })
+    expect(screen.queryByText(DATE_ERROR)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(mockState.updateTodo).toHaveBeenCalledTimes(1))
   })
 })
