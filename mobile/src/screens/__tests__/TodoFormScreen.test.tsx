@@ -1,10 +1,29 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { describe, it, expect, jest, beforeEach } from "@jest/globals";
+import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { Alert } from "react-native";
 
-const mockMutateAsync = jest.fn<() => Promise<string>>();
-jest.mock("../../hooks/useCreateTodo", () => ({
-  useCreateTodo: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
-}));
+const mockMutateAsync = jest.fn<(input: unknown) => Promise<string>>();
+// 실제 useMutation처럼 저장하는 동안만 isPending이 true다.
+jest.mock("../../hooks/useCreateTodo", () => {
+  const { useState } = require("react");
+  return {
+    useCreateTodo: () => {
+      const [isPending, setPending] = useState(false);
+      return {
+        mutateAsync: async (input: unknown) => {
+          setPending(true);
+          try {
+            return await mockMutateAsync(input);
+          } finally {
+            setPending(false);
+          }
+        },
+        isPending,
+      };
+    },
+  };
+});
 
 const mockCreateRecurring = jest.fn<(input: unknown) => Promise<unknown[]>>();
 // 실제 useMutation처럼 mutateAsync 호출 시 isPending이 true로 바뀌어 리렌더되게 한다.
@@ -73,9 +92,46 @@ jest.mock("../../reminders", () => ({
 
 const mockGoBack = jest.fn();
 let mockRouteParams: { parentId?: string; dueAt?: string; startAt?: string } | undefined = undefined;
+const mockDispatch = jest.fn();
+// 화면이 setOptions로 넘긴 헤더 버튼을 HeaderHost가 실제 헤더처럼 그린다.
+type HeaderOptions = { headerLeft?: () => ReactNode; headerRight?: () => ReactNode };
+let mockHeaderOptions: HeaderOptions = {};
+const mockHeaderListeners = new Set<() => void>();
+// useNavigation이 렌더마다 같은 객체를 돌려줘야 effect가 다시 돌지 않는다(실제 react-navigation도 동일).
+const mockNavigation = {
+  goBack: mockGoBack,
+  dispatch: mockDispatch,
+  setOptions: (options: HeaderOptions) => {
+    mockHeaderOptions = { ...mockHeaderOptions, ...options };
+    mockHeaderListeners.forEach((listener) => listener());
+  },
+};
+const HeaderHost = () => {
+  const options = useSyncExternalStore(
+    (listener) => {
+      mockHeaderListeners.add(listener);
+      return () => mockHeaderListeners.delete(listener);
+    },
+    () => mockHeaderOptions,
+  );
+  return (
+    <>
+      {options.headerLeft?.()}
+      {options.headerRight?.()}
+    </>
+  );
+};
+// usePreventRemove(flag, cb)의 가장 최근 인자. 실제 훅은 flag가 true인 동안 항상 막는다.
+type PreventCb = (o: { data: { action: unknown } }) => void;
+let mockPreventFlag: boolean | undefined;
+let mockPreventCb: PreventCb | undefined;
 jest.mock("@react-navigation/native", () => ({
-  useNavigation: () => ({ goBack: mockGoBack }),
+  useNavigation: () => mockNavigation,
   useRoute: () => ({ params: mockRouteParams }),
+  usePreventRemove: (flag: boolean, cb: PreventCb) => {
+    mockPreventFlag = flag;
+    mockPreventCb = cb;
+  },
 }));
 
 describe("TodoFormScreen", () => {
@@ -86,11 +142,15 @@ describe("TodoFormScreen", () => {
     mockUseTodos.mockReturnValue({ data: [] });
     mockRouteParams = undefined;
     mockMaybePrompt.mockReset();
+    mockDispatch.mockReset();
+    mockHeaderOptions = {};
+    mockPreventFlag = undefined;
+    mockPreventCb = undefined;
   });
 
   it("제목이 공백뿐이면 생성 요청을 보내지 않는다", async () => {
     const { TodoFormScreen } = await import("../TodoFormScreen");
-    await render(<TodoFormScreen />);
+    await render(<><HeaderHost /><TodoFormScreen /></>);
 
     fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "   ");
     // changeText로 예약된 상태 갱신이 커밋된 뒤에 눌러야 press가 최신 title을
@@ -108,7 +168,7 @@ describe("TodoFormScreen", () => {
     mockMutateAsync.mockRejectedValue(new Error("Missing or insufficient permissions."));
 
     const { TodoFormScreen } = await import("../TodoFormScreen");
-    await render(<TodoFormScreen />);
+    await render(<><HeaderHost /><TodoFormScreen /></>);
 
     fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "새 할 일");
     // changeText로 예약된 setTitle 상태 갱신이 실제로 반영된 뒤에 제출해야 한다.
@@ -130,7 +190,7 @@ describe("TodoFormScreen", () => {
   // 설명/우선순위가 나타난다(날짜 필드는 더보기와 무관하게 항상 보인다, 아래 별도 테스트).
   it("더보기를 누르면 설명/우선순위 필드가 나타난다", async () => {
     const { TodoFormScreen } = await import("../TodoFormScreen");
-    await render(<TodoFormScreen />);
+    await render(<><HeaderHost /><TodoFormScreen /></>);
 
     expect(screen.queryByPlaceholderText("상세 설명을 입력하세요")).toBeNull();
 
@@ -149,7 +209,7 @@ describe("TodoFormScreen", () => {
   // 의사결정 확정 1번(design/spec.md): <select> 대신 3-세그먼트 칩.
   it("우선순위 칩을 선택하면 선택 상태가 바뀐다", async () => {
     const { TodoFormScreen } = await import("../TodoFormScreen");
-    await render(<TodoFormScreen />);
+    await render(<><HeaderHost /><TodoFormScreen /></>);
 
     await act(async () => {
       fireEvent.press(screen.getByText("더보기"));
@@ -166,7 +226,7 @@ describe("TodoFormScreen", () => {
     mockRouteParams = { parentId: "root-1" };
 
     const { TodoFormScreen } = await import("../TodoFormScreen");
-    await render(<TodoFormScreen />);
+    await render(<><HeaderHost /><TodoFormScreen /></>);
 
     fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "하위 할 일");
     await screen.findByDisplayValue("하위 할 일");
@@ -184,7 +244,7 @@ describe("TodoFormScreen", () => {
     mockRouteParams = { dueAt: "2026-06-18T00:00:00.000Z" };
 
     const { TodoFormScreen } = await import("../TodoFormScreen");
-    await render(<TodoFormScreen />);
+    await render(<><HeaderHost /><TodoFormScreen /></>);
 
     // 날짜 필드는 "더보기"를 누르지 않아도 바로 보여야 한다.
     expect(screen.getByText("마감일시")).toBeTruthy();
@@ -203,7 +263,7 @@ describe("TodoFormScreen", () => {
 
   it("더보기를 누르지 않아도 시작일시·마감일시가 보인다", async () => {
     const { TodoFormScreen } = await import("../TodoFormScreen");
-    await render(<TodoFormScreen />);
+    await render(<><HeaderHost /><TodoFormScreen /></>);
 
     expect(screen.getByText("시작일시")).toBeTruthy();
     expect(screen.getByText("마감일시")).toBeTruthy();
@@ -214,7 +274,7 @@ describe("TodoFormScreen", () => {
   it("route.params.startAt만 있으면 startAt을 채우고 dueAt은 null로 생성 요청을 보낸다", async () => {
     mockRouteParams = { startAt: "2026-11-09T15:00:00.000Z" };
     const { TodoFormScreen } = await import("../TodoFormScreen");
-    await render(<TodoFormScreen />);
+    await render(<><HeaderHost /><TodoFormScreen /></>);
 
     fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "오늘 할 일");
     await screen.findByDisplayValue("오늘 할 일");
@@ -230,7 +290,7 @@ describe("TodoFormScreen", () => {
   describe("반복 설정", () => {
     const openAndSetStart = async () => {
       const { TodoFormScreen } = await import("../TodoFormScreen");
-      await render(<TodoFormScreen />);
+      await render(<><HeaderHost /><TodoFormScreen /></>);
       await fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "반복 할 일");
       await screen.findByDisplayValue("반복 할 일");
       await fireEvent.press(screen.getByText("더보기"));
@@ -245,7 +305,7 @@ describe("TodoFormScreen", () => {
         mockRouteParams = { startAt: "2026-11-09T15:00:00.000Z" };
         mockCreateRecurring.mockResolvedValue([]);
         const { TodoFormScreen } = await import("../TodoFormScreen");
-        await render(<TodoFormScreen />);
+        await render(<><HeaderHost /><TodoFormScreen /></>);
         await fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "반복 할 일");
         await screen.findByDisplayValue("반복 할 일");
         await fireEvent.press(screen.getByText("더보기"));
@@ -287,7 +347,7 @@ describe("TodoFormScreen", () => {
     it("parentId가 있으면 반복 섹션을 렌더링하지 않는다", async () => {
       mockRouteParams = { parentId: "root-1" };
       const { TodoFormScreen } = await import("../TodoFormScreen");
-      await render(<TodoFormScreen />);
+      await render(<><HeaderHost /><TodoFormScreen /></>);
       await fireEvent.press(screen.getByText("더보기"));
 
       expect(screen.queryByText("이 할 일을 반복해요")).toBeNull();
@@ -324,7 +384,7 @@ describe("TodoFormScreen", () => {
       mockRouteParams = { dueAt: "2026-11-09T15:00:00.000Z" };
       mockCreateRecurring.mockResolvedValue([]);
       const { TodoFormScreen } = await import("../TodoFormScreen");
-      await render(<TodoFormScreen />);
+      await render(<><HeaderHost /><TodoFormScreen /></>);
       await fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "반복 할 일");
       await screen.findByDisplayValue("반복 할 일");
       await fireEvent.press(screen.getByText("시작일시 설정"));
@@ -342,7 +402,7 @@ describe("TodoFormScreen", () => {
     it("반복을 켜면 마감일시 필드가 숨고, 끄면 프리필 값 그대로 다시 보인다", async () => {
       mockRouteParams = { dueAt: "2026-11-09T15:00:00.000Z" };
       const { TodoFormScreen } = await import("../TodoFormScreen");
-      await render(<TodoFormScreen />);
+      await render(<><HeaderHost /><TodoFormScreen /></>);
       await fireEvent.press(screen.getByText("시작일시 설정"));
       await fireEvent.press(screen.getByText("더보기"));
       expect(screen.getByText("마감일시 값: 2026-11-09T15:00:00.000Z")).toBeTruthy();
@@ -432,7 +492,7 @@ describe("TodoFormScreen", () => {
   it("추가를 같은 틱에 두 번 눌러도 createTodo는 한 번만 호출된다", async () => {
     mockMutateAsync.mockReturnValue(new Promise(() => {}));
     const { TodoFormScreen } = await import("../TodoFormScreen");
-    await render(<TodoFormScreen />);
+    await render(<><HeaderHost /><TodoFormScreen /></>);
     await fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), "일반 할 일");
     await screen.findByDisplayValue("일반 할 일");
     const button = screen.getByText("추가");
@@ -447,7 +507,7 @@ describe("TodoFormScreen", () => {
     const DUE = "2026-11-10T01:00:00.000Z";
     const renderWithTitle = async (title = "알림 할 일") => {
       const { TodoFormScreen } = await import("../TodoFormScreen");
-      await render(<TodoFormScreen />);
+      await render(<><HeaderHost /><TodoFormScreen /></>);
       await fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), title);
       await screen.findByDisplayValue(title);
       await fireEvent.press(screen.getByText("더보기"));
@@ -599,6 +659,115 @@ describe("TodoFormScreen", () => {
       await fireEvent.press(screen.getByText("마감일시 설정"));
       await fireEvent.press(screen.getByText("추가"));
       expect(mockMaybePrompt).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("시트 닫기와 헤더 버튼", () => {
+    const action = { type: "GO_BACK" };
+    let alertSpy: ReturnType<typeof jest.spyOn>;
+    const alertButtons = () =>
+      (alertSpy as unknown as jest.Mock).mock.calls.at(-1)?.[2] as { text: string; onPress?: () => void }[];
+    const renderForm = async () => {
+      const { TodoFormScreen } = await import("../TodoFormScreen");
+      await render(<><HeaderHost /><TodoFormScreen /></>);
+    };
+    const typeTitle = async (value: string) => {
+      await fireEvent.changeText(screen.getByPlaceholderText("할 일 제목"), value);
+      await screen.findByDisplayValue(value);
+    };
+
+    beforeEach(() => {
+      alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    });
+    afterEach(() => {
+      (alertSpy as unknown as jest.Mock).mockRestore();
+    });
+
+    it("제목이 비어 있으면 추가를 누를 수 없고, 쓰면 누를 수 있다", async () => {
+      await renderForm();
+      expect(screen.getByLabelText("추가").props.accessibilityState.disabled).toBe(true);
+      await typeTitle("새 할 일");
+      expect(screen.getByLabelText("추가").props.accessibilityState.disabled).toBe(false);
+    });
+
+    it("입력한 게 없으면 취소로 바로 닫힌다(미리 채운 날짜는 입력으로 보지 않는다)", async () => {
+      mockRouteParams = { startAt: "2026-11-09T15:00:00.000Z" };
+      await renderForm();
+      expect(mockPreventFlag).toBe(false);
+      await fireEvent.press(screen.getByLabelText("취소"));
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+    });
+
+    it("제목을 쓰면 닫기를 막고, 버리기를 누르면 막았던 이동을 이어 간다", async () => {
+      await renderForm();
+      await typeTitle("쓰던 할 일");
+      expect(mockPreventFlag).toBe(true);
+      await act(async () => mockPreventCb?.({ data: { action } }));
+      expect(alertSpy).toHaveBeenCalledWith("작성 중인 내용을 버릴까요?", undefined, expect.any(Array));
+      expect(mockDispatch).not.toHaveBeenCalled();
+
+      await act(async () => alertButtons().find((b) => b.text === "버리기")?.onPress?.());
+      expect(mockPreventFlag).toBe(false);
+      expect(mockDispatch).toHaveBeenCalledWith(action);
+    });
+
+    it("날짜만 바꿔도, 더보기 안의 값만 바꿔도 닫기를 막는다", async () => {
+      await renderForm();
+      await fireEvent.press(screen.getByText("마감일시 설정"));
+      expect(mockPreventFlag).toBe(true);
+      await fireEvent.press(screen.getByText("마감일시 해제"));
+      expect(mockPreventFlag).toBe(false);
+      await fireEvent.press(screen.getByText("더보기"));
+      await fireEvent.press(screen.getByLabelText("우선순위 높음"));
+      expect(mockPreventFlag).toBe(true);
+    });
+
+    it("저장 중에는 묻지 않고 닫기를 막으며 취소도 누를 수 없다", async () => {
+      mockMutateAsync.mockReturnValue(new Promise(() => {}));
+      await renderForm();
+      await typeTitle("저장 중 할 일");
+      await act(async () => {
+        void fireEvent.press(screen.getByText("추가"));
+      });
+      expect(mockPreventFlag).toBe(true);
+      await act(async () => mockPreventCb?.({ data: { action } }));
+      expect(alertSpy).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("취소").props.accessibilityState.disabled).toBe(true);
+    });
+
+    it("저장이 5초를 넘기면 확인을 받고 닫을 수 있다(오프라인에서 갇히지 않게)", async () => {
+      mockMutateAsync.mockReturnValue(new Promise(() => {}));
+      await renderForm();
+      await typeTitle("오프라인 할 일");
+      jest.useFakeTimers();
+      try {
+        await act(async () => {
+          void fireEvent.press(screen.getByText("추가"));
+        });
+        await act(async () => {
+          jest.advanceTimersByTime(5000);
+        });
+        expect(screen.getByLabelText("취소").props.accessibilityState.disabled).toBe(false);
+        await act(async () => mockPreventCb?.({ data: { action } }));
+        expect(alertSpy).toHaveBeenCalledWith("아직 저장하고 있어요", expect.any(String), expect.any(Array));
+        await act(async () => alertButtons().find((b) => b.text === "닫기")?.onPress?.());
+        expect(mockDispatch).toHaveBeenCalledWith(action);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("저장에 성공하면 막기를 푼 뒤에 닫는다", async () => {
+      mockMutateAsync.mockResolvedValue("id");
+      let flagAtGoBack: boolean | undefined;
+      mockGoBack.mockImplementation(() => {
+        flagAtGoBack = mockPreventFlag;
+      });
+      await renderForm();
+      await typeTitle("저장할 할 일");
+      await fireEvent.press(screen.getByText("추가"));
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(flagAtGoBack).toBe(false);
     });
   });
 });
