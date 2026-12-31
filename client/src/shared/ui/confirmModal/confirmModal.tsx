@@ -1,4 +1,5 @@
 import { useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import {
   Overlay,
@@ -52,7 +53,8 @@ const ConfirmModal = ({
 
   if (!isOpen) return null;
 
-  return (
+  // body 끝에 붙여 먼저 열린 창(하위 할 일·AI 플랜 등)보다 항상 위에 보이게 한다.
+  return createPortal(
     <Overlay onClick={handleDismiss}>
       <Container
         ref={containerRef}
@@ -77,7 +79,6 @@ const ConfirmModal = ({
           </StatusArea>
         )}
         <ButtonGroup>
-          {/* 상세의 하위 카드처럼 <form> 안에서 열리기도 한다. type이 없으면 그 폼이 제출된다. */}
           <Button type="button" onClick={onCancel} disabled={pending}>
             {cancelText}
           </Button>
@@ -91,7 +92,8 @@ const ConfirmModal = ({
           </Button>
         </ButtonGroup>
       </Container>
-    </Overlay>
+    </Overlay>,
+    document.body,
   );
 };
 

@@ -20,6 +20,22 @@ test('고친 뒤 브라우저 뒤로 가기를 눌러도 묻고, 계속 수정�
   await expect(page).toHaveURL(/\/todo$/)
 })
 
+test('하위 할 일 창이 열린 채 뒤로 가도 확인창이 그 위에 보인다', async ({ page }) => {
+  await loginAsTestUser(page)
+  const title = `겹친 창 ${Date.now()}`
+  await createTodo(page, { title })
+  await page.getByText(title, { exact: true }).click()
+  await page.getByLabel('제목', { exact: true }).fill('고친 제목')
+  await page.getByText('+ 첫 하위 할 일 추가').click()
+  await expect(page.getByRole('dialog', { name: '하위 할 일 추가' })).toBeVisible()
+
+  await page.goBack()
+  // 다른 창에 가려져 있으면 클릭이 닿지 않아 실패한다.
+  await page.getByRole('button', { name: '계속 수정' }).click({ timeout: 5000 })
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: '하위 할 일 추가' })).toBeVisible()
+})
+
 test.describe('터치 기기', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 

@@ -59,13 +59,23 @@ const mockState = vi.hoisted(() => ({
   refetch: vi.fn(),
   deleteTodo: vi.fn(),
   editRecurringSeries: vi.fn(),
-  createRecurringTodo: vi.fn(),
+  /** 약속(promise)으로 기다리는 쪽. 기본은 바로 성공. */
+  createRecurringTodoAsync: vi.fn(),
+  deleteTodoAsync: vi.fn(),
   /** true면 요청받은 id에 맞는 todo를 만들어 반환한다(다른 todo로 이동하는 시나리오용). */
   byId: false,
   /** useGetTodos가 돌려줄 전체 목록(하위 할 일 렌더용). */
   allTodos: [] as unknown[],
   updateTodo: vi.fn(),
   updatePending: false,
+}))
+
+/** 콜백을 받는 가짜 mutate를 mutateAsync로 쓴다. 콜백을 부르지 않으면 계속 저장 중인 상태다. */
+const { asAsync } = vi.hoisted(() => ({
+  asAsync: (mutate: (...args: unknown[]) => unknown) => (value: unknown) =>
+    new Promise<void>((resolve, reject) => {
+      mutate(value, { onSuccess: () => resolve(), onError: () => reject(new Error('실패')) })
+    }),
 }))
 
 vi.mock('../../../hooks', () => ({
@@ -93,10 +103,14 @@ vi.mock('../../../hooks', () => ({
     isError: mockState.isError,
     refetch: mockState.refetch,
   }),
-  useUpdateTodo: () => ({ mutate: mockState.updateTodo, isPending: mockState.updatePending }),
-  useCreateRecurringTodo: () => ({ mutate: mockState.createRecurringTodo }),
-  useEditRecurringSeries: () => ({ mutate: mockState.editRecurringSeries, isPending: false }),
-  useDeleteTodo: () => ({ mutate: mockState.deleteTodo, isPending: false }),
+  useUpdateTodo: () => ({
+    mutate: mockState.updateTodo,
+    mutateAsync: asAsync(mockState.updateTodo),
+    isPending: mockState.updatePending,
+  }),
+  useCreateRecurringTodo: () => ({ mutateAsync: mockState.createRecurringTodoAsync, isPending: false }),
+  useEditRecurringSeries: () => ({ mutateAsync: asAsync(mockState.editRecurringSeries), isPending: false }),
+  useDeleteTodo: () => ({ mutate: mockState.deleteTodo, mutateAsync: mockState.deleteTodoAsync, isPending: false }),
   useDeleteRecurringSeries: () => ({ mutate: vi.fn(), isPending: false }),
   useGetTodos: () => ({ data: mockState.allTodos }),
   // 하위 카드 "편집"이 여는 TodoForm 모달용
@@ -165,7 +179,8 @@ beforeEach(() => {
   mockState.updatePending = false
   offerRemindersMock.mockReset()
   mockState.editRecurringSeries.mockReset()
-  mockState.createRecurringTodo.mockReset()
+  mockState.createRecurringTodoAsync.mockReset().mockResolvedValue(undefined)
+  mockState.deleteTodoAsync.mockReset().mockResolvedValue(undefined)
 })
 
 describe('TodoDetail 컴포넌트', () => {
@@ -332,8 +347,8 @@ describe('반복 회차 수정 시 시리즈 종료 조건', () => {
     await user.click(screen.getByLabelText('이 할 일을 반복해요'))
     fireEvent.submit(screen.getByPlaceholderText('할 일 제목').closest('form')!)
 
-    await waitFor(() => expect(mockState.createRecurringTodo).toHaveBeenCalledTimes(1))
-    const payload = mockState.createRecurringTodo.mock.calls[0][0] as Todo
+    await waitFor(() => expect(mockState.createRecurringTodoAsync).toHaveBeenCalledTimes(1))
+    const payload = mockState.createRecurringTodoAsync.mock.calls[0][0] as Todo
     expect(payload.recurrence).toEqual({ type: 'daily', endType: 'indefinite', endDate: null })
   })
 })
@@ -681,6 +696,56 @@ describe('저장하지 않은 내용 보호', () => {
     expect(screen.getByText(GUARD_TITLE)).toBeInTheDocument()
   })
 
+  // 다른 기기나 같은 시리즈의 다른 회차에서 규칙을 바꾸면, 캐시로 먼저 열린 뒤 새 규칙이 들어온다.
+  it('고치지 않았는데 서버의 반복 규칙이 바뀌면 새 규칙을 따라가고 묻지 않는다', async () => {
+    const recurring = (type: 'daily' | 'weekly') =>
+      makeTodo({
+        startAt: '2099-06-14T00:00:00.000Z',
+        dueAt: '2099-06-14T00:00:00.000Z',
+        recurrence: { type, endType: 'indefinite', endDate: null } as Todo['recurrence'],
+        recurrenceId: 'series-1',
+      })
+    mockState.todo = recurring('daily')
+    const user = setupUser()
+    const { rerender } = renderDetail()
+    mockState.todo = recurring('weekly')
+    rerender(detailUi())
+    await user.click(cancel())
+    expect(await screen.findByText('오늘 화면')).toBeInTheDocument()
+  })
+
+  it('저장하는 중에 나가려 하면 사라진다고 하지 않고 저장 중이라고 알린다', async () => {
+    const user = setupUser()
+    renderDetail()
+    await user.type(title(), ' 수정')
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(mockState.updateTodo).toHaveBeenCalledTimes(1))
+    await user.click(cancel())
+    expect(screen.getByText('아직 저장하고 있어요')).toBeInTheDocument()
+    expect(screen.queryByText(GUARD_TITLE)).not.toBeInTheDocument()
+  })
+
+  it('반복으로 바꿔 저장하는 도중에 나가도 원래 할 일을 정리하고, 다른 화면을 닫지 않는다', async () => {
+    let finishCreate = () => {}
+    mockState.createRecurringTodoAsync.mockImplementation(
+      () => new Promise<void>((resolve) => { finishCreate = resolve }),
+    )
+    mockState.todo = makeTodo({ startAt: '2099-06-14T00:00:00.000Z' })
+    const user = setupUser()
+    render(detailUi(['/todo', '/todo/todo-1']))
+    await user.click(screen.getByLabelText('이 할 일을 반복해요'))
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(mockState.createRecurringTodoAsync).toHaveBeenCalledTimes(1))
+    await user.click(screen.getByRole('button', { name: 'B로 이동' }))
+    await user.click(screen.getByRole('button', { name: '기다리지 않고 나가기' }))
+    expect(mockState.deleteTodoAsync).not.toHaveBeenCalled()
+
+    finishCreate()
+    await waitFor(() => expect(mockState.deleteTodoAsync).toHaveBeenCalledWith('todo-1'))
+    expect(await screen.findByText('반복 설정 완료')).toBeInTheDocument()
+    expect(screen.queryByText('오늘 화면')).not.toBeInTheDocument()
+  })
+
   it('저장에 성공하면 묻지 않고 닫는다', async () => {
     mockState.updateTodo.mockImplementation((_todo, options) => options.onSuccess())
     const user = setupUser()
@@ -689,6 +754,17 @@ describe('저장하지 않은 내용 보호', () => {
     await user.click(screen.getByRole('button', { name: '저장' }))
     expect(await screen.findByText('오늘 화면')).toBeInTheDocument()
     expect(screen.queryByText(GUARD_TITLE)).not.toBeInTheDocument()
+  })
+
+  it('저장에 실패하면 알리고, 고친 내용을 남긴 채 다시 저장할 수 있다', async () => {
+    mockState.updateTodo.mockImplementation((_todo, options) => options.onError())
+    const user = setupUser()
+    renderDetail()
+    await user.type(title(), ' 수정')
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    expect(await screen.findByText('저장 실패')).toBeInTheDocument()
+    expect(title()).toHaveValue('테스트 할 일 수정')
+    expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
   })
 
   it('고친 뒤 삭제하면 묻지 않고 닫는다', async () => {
@@ -722,6 +798,13 @@ describe('키보드와 화면 낭독기', () => {
     renderDetail()
     fireEvent.keyDown(screen.getByPlaceholderText('할 일 제목'), { key: 'Escape', isComposing: true })
     expect(screen.getByRole('dialog', { name: '할 일 상세' })).toBeInTheDocument()
+  })
+
+  // Safari는 조합이 끝난 뒤에 keydown을 보내 isComposing이 false다. keyCode 229만 조합 키임을 알린다.
+  it('Safari에서 한글 조합을 끝내는 Esc로도 닫히지 않는다', () => {
+    renderDetail()
+    fireEvent.keyDown(screen.getByPlaceholderText('할 일 제목'), { key: 'Escape', keyCode: 229 })
+    expect(screen.getByText('할 일 상세')).toBeInTheDocument()
   })
 
   it('삭제 확인창이 떠 있으면 Esc는 확인창만 닫는다', async () => {

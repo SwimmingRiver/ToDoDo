@@ -3,7 +3,7 @@ import { useEffect, useRef, type RefObject } from "react";
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** 겹쳐 열린 창 중 맨 위인지. 나중에 열린 창이 DOM에서도 뒤에 오므로 마지막 것이 맨 위다. */
+/** 겹쳐 열린 창 중 맨 위인지. 창은 열릴 때 body 끝에 붙으므로(portal) DOM의 마지막 것이 맨 위다. */
 const isTopmost = (dialog: HTMLElement) =>
   Array.from(document.querySelectorAll('[aria-modal="true"]')).at(-1) === dialog;
 
@@ -31,7 +31,8 @@ const useDialogKeyboard = (ref: RefObject<HTMLElement | null>, isOpen: boolean, 
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // 한글 조합을 취소하는 Esc나, 창 안의 메뉴가 이미 처리한 키는 건드리지 않는다.
-      if (e.isComposing || e.defaultPrevented || !isTopmost(dialog)) return;
+      // Safari는 조합이 끝난 뒤에 keydown을 보내 isComposing이 false라, keyCode 229로 구분한다.
+      if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || !isTopmost(dialog)) return;
 
       if (e.key === "Escape") {
         // 이 키로 창이 닫히면 아래 창이 맨 위가 된다. 같은 키로 아래 창까지 닫히지 않게 표시한다.

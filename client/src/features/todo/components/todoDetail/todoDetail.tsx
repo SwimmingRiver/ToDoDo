@@ -217,13 +217,18 @@ const TodoDetailView = ({ id }: { id: string }) => {
 
   const [recurrenceValue, setRecurrenceValue] = useState<RecurrenceFormValue | null>(null);
 
-  // 상세 페이지가 새 todo를 불러올 때(id 변경)만 로컬 recurrence 상태를 동기화한다.
+  // 서버의 반복 규칙을 따라간다. 사용자가 이미 고쳤으면(직전 서버 값과 다르면) 그대로 둔다.
+  // useForm의 keepDirtyValues와 같은 규칙이다. 따라가지 않으면 캐시로 먼저 열린 옛 규칙이
+  // 남아, 고치지 않아도 나갈 때 묻고 저장하면 새 규칙을 옛 규칙으로 덮어쓴다.
+  const serverRecurrence = JSON.stringify(todo ? toFormValue(todo.recurrence) : null);
+  const syncedRecurrenceRef = useRef("null");
   useEffect(() => {
-    if (todo) {
-      setRecurrenceValue(toFormValue(todo.recurrence));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todo?.id]);
+    const previous = syncedRecurrenceRef.current;
+    syncedRecurrenceRef.current = serverRecurrence;
+    setRecurrenceValue((current) =>
+      JSON.stringify(current) === previous ? JSON.parse(serverRecurrence) : current,
+    );
+  }, [serverRecurrence]);
 
   // 반복의 시작 앵커는 startAt이다. startAt이 지워지면(반복이 이미 켜진 상태) 반복
   // 체크박스를 강제 OFF하고 value를 리셋한다.
@@ -257,7 +262,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
     const saved = toFormData(todo);
     return (
       (Object.keys(saved) as (keyof TodoFormData)[]).some((key) => values[key] !== saved[key]) ||
-      JSON.stringify(recurrenceValue) !== JSON.stringify(toFormValue(todo.recurrence))
+      JSON.stringify(recurrenceValue) !== serverRecurrence
     );
   };
   const guard = useUnsavedChangesGuard(hasUnsavedChanges);
@@ -274,6 +279,32 @@ const TodoDetailView = ({ id }: { id: string }) => {
   const closeAfterDone = () => {
     guard.allowLeave();
     handleClose();
+  };
+
+  const [isSaving, setIsSaving] = useState(false);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  /**
+   * "저장"의 공통 흐름. mutate()의 콜백은 화면이 사라지면 불리지 않는다. 저장 중에 나가면
+   * 반복 전환의 뒷단계(원래 할 일 삭제)와 실패 안내가 빠지므로 약속(promise)으로 이어서 처리한다.
+   */
+  const runSave = async (save: () => Promise<void>, failureMessage: string) => {
+    setIsSaving(true);
+    try {
+      await save();
+    } catch {
+      toast.error("저장 실패", failureMessage);
+      setIsSaving(false);
+      return;
+    }
+    // 이미 나갔다면 지금 보고 있는 다른 화면을 닫으면 안 된다.
+    if (mountedRef.current) closeAfterDone();
   };
 
   // 마감이 있는 할 일을 저장하면 알림 켜기를 제안한다(조건 판단은 Provider가 한다).
@@ -322,18 +353,16 @@ const TodoDetailView = ({ id }: { id: string }) => {
 
   const handleConfirmSeriesEdit = () => {
     if (!pendingSeriesUpdate) return;
-    editRecurringSeries.mutate(pendingSeriesUpdate, {
-      onSuccess: () => {
-        toast.success("저장 완료", "반복 일정이 저장됐어요");
-        offerIfDue(pendingSeriesUpdate);
+    const update = pendingSeriesUpdate;
+    runSave(async () => {
+      try {
+        await editRecurringSeries.mutateAsync(update);
+      } finally {
         closeSeriesConfirm();
-        closeAfterDone();
-      },
-      onError: () => {
-        toast.error("저장 실패", "반복 일정 저장 중 오류가 생겼어요. 다시 시도해주세요");
-        closeSeriesConfirm();
-      },
-    });
+      }
+      toast.success("저장 완료", "반복 일정이 저장됐어요");
+      offerIfDue(update);
+    }, "반복 일정 저장 중 오류가 생겼어요. 다시 시도해주세요");
   };
 
   const handleStatusChange = (status: Status) => {
@@ -350,7 +379,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
 
   const onSubmit = (data: TodoFormData) => {
     if (!todo) return;
-    if (updateTodo.isPending || createRecurringTodo.isPending || deleteTodo.isPending) return;
+    if (isSaving || updateTodo.isPending || deleteTodo.isPending) return;
 
     // 새 시리즈에서는 마감일시를 숨기므로(값은 보존) 검증에서도 제외한다.
     const dateValidationError = getTodoDateValidationError(
@@ -407,40 +436,28 @@ const TodoDetailView = ({ id }: { id: string }) => {
       // todoForm.tsx와 동일한 근거: editRecurringSeries는 recurrenceId 없이는 호출할 수
       // 없으므로(todoApi.ts), 원래 비반복이던 todo를 새로 반복 전환할 때는
       // createRecurringTodo로 새 인스턴스를 먼저 만들고 성공 후에만 기존 문서를 삭제한다.
-      createRecurringTodo.mutate(updatedFields, {
-        onSuccess: () => {
-          deleteTodo.mutate(todo.id, {
-            onSuccess: () => {
-              toast.success("반복 설정 완료", "할 일이 반복 일정으로 전환됐어요");
-              offerIfDue(updatedFields);
-              closeAfterDone();
-            },
-            onError: () => {
-              toast.error(
-                "정리 실패",
-                "새 반복 일정은 만들었지만 기존 항목을 정리하지 못했어요. 목록을 확인해주세요",
-              );
-              closeAfterDone();
-            },
-          });
-        },
-        onError: () => {
-          toast.error("저장 실패", "할 일 저장 중 오류가 생겼어요. 다시 시도해주세요");
-        },
-      });
+      runSave(async () => {
+        await createRecurringTodo.mutateAsync(updatedFields);
+        try {
+          await deleteTodo.mutateAsync(todo.id);
+        } catch {
+          toast.error(
+            "정리 실패",
+            "새 반복 일정은 만들었지만 기존 항목을 정리하지 못했어요. 목록을 확인해주세요",
+          );
+          return;
+        }
+        toast.success("반복 설정 완료", "할 일이 반복 일정으로 전환됐어요");
+        offerIfDue(updatedFields);
+      }, "할 일 저장 중 오류가 생겼어요. 다시 시도해주세요");
       return;
     }
 
-    updateTodo.mutate(updatedFields, {
-      onSuccess: () => {
-        toast.success("저장 완료", "할 일이 저장됐어요");
-        offerIfDue(updatedFields);
-        closeAfterDone();
-      },
-      onError: () => {
-        toast.error("저장 실패", "할 일 저장 중 오류가 생겼어요. 다시 시도해주세요");
-      },
-    });
+    runSave(async () => {
+      await updateTodo.mutateAsync(updatedFields);
+      toast.success("저장 완료", "할 일이 저장됐어요");
+      offerIfDue(updatedFields);
+    }, "할 일 저장 중 오류가 생겼어요. 다시 시도해주세요");
   };
 
   if (!todo) {
@@ -496,7 +513,7 @@ const TodoDetailView = ({ id }: { id: string }) => {
                 type="submit"
                 form="todo-detail-form"
                 $variant="primary"
-                disabled={updateTodo.isPending || createRecurringTodo.isPending || deleteTodo.isPending}
+                disabled={isSaving || updateTodo.isPending || deleteTodo.isPending}
               >
                 저장
               </Button>
@@ -733,10 +750,10 @@ const TodoDetailView = ({ id }: { id: string }) => {
 
       <ConfirmModal
         isOpen={guard.isBlocked}
-        title="저장하지 않은 내용이 있어요"
-        message="지금 나가면 고친 내용이 사라져요."
-        confirmText="저장하지 않고 나가기"
-        cancelText="계속 수정"
+        title={isSaving ? "아직 저장하고 있어요" : "저장하지 않은 내용이 있어요"}
+        message={isSaving ? "저장이 끝나면 자동으로 닫혀요." : "지금 나가면 고친 내용이 사라져요."}
+        confirmText={isSaving ? "기다리지 않고 나가기" : "저장하지 않고 나가기"}
+        cancelText={isSaving ? "기다리기" : "계속 수정"}
         onConfirm={guard.leave}
         onCancel={guard.stay}
       />
