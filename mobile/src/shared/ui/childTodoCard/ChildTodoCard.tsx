@@ -1,15 +1,15 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Flag, Pencil, Trash2 } from "lucide-react-native";
 import type { Todo } from "@tododo/core";
-import { ColorDot } from "../colorDot/ColorDot";
+import { StatusRing } from "../statusRing/StatusRing";
 import { IconButton } from "../iconButton/IconButton";
 import { colors } from "../../../theme/colors";
 import { statusColors } from "../../../theme/statusColors";
 import { radius, spacing } from "../../../theme/spacing";
-import { STATUS_TEXT } from "../../utils/projectUtils";
 
 interface ChildTodoCardProps {
   todo: Todo;
+  onToggleDone: (todo: Todo) => void;
   onOpenStatusSheet: (todo: Todo) => void;
   /** TodoDetailScreen으로 이동시킨다(연필 아이콘 = 상세/편집 진입점). */
   onEdit: (todo: Todo) => void;
@@ -30,6 +30,7 @@ interface ChildTodoCardProps {
  */
 export const ChildTodoCard = ({
   todo,
+  onToggleDone,
   onOpenStatusSheet,
   onEdit,
   onDelete,
@@ -50,12 +51,7 @@ export const ChildTodoCard = ({
       ]}
     >
       <View style={styles.row}>
-        <ColorDot
-          testID={`status-dot-${todo.id}`}
-          color={statusColor.main}
-          onPress={() => onOpenStatusSheet(todo)}
-          accessibilityLabel={`상태 변경, 지금: ${STATUS_TEXT[todo.status]}`}
-        />
+        <StatusRing todo={todo} onToggleDone={onToggleDone} onOpenStatusSheet={onOpenStatusSheet} />
         {/* 완료는 색만이 아니라 취소선으로도, 우선순위 높음은 왼쪽 빨간 선 말고 깃발로도 알린다(웹 #287). */}
         <Text style={[styles.title, todo.status === "done" && styles.titleDone]} numberOfLines={2}>
           {todo.title}

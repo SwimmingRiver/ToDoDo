@@ -21,6 +21,8 @@ import {
 } from "@tododo/core";
 import type { TodoListStackParamList } from "../navigation/types";
 import { useTodos } from "../hooks/useTodos";
+import { useToggleDone } from "../hooks/useToggleDone";
+import { useToast } from "../shared/ui/toast/ToastProvider";
 import { useUpdateTodo } from "../hooks/useUpdateTodo";
 import { useArchivedTodos } from "../hooks/useArchivedTodos";
 import { usePullToRefresh } from "../hooks/usePullToRefresh";
@@ -87,6 +89,8 @@ const SearchEmptyState = ({
 export const TodoListScreen = () => {
   const { data: todos, isLoading, isError, refetch } = useTodos();
   const { mutate: updateTodoMutate, isPending: isTogglingStatus } = useUpdateTodo();
+  const toggleDone = useToggleDone({ childRowsStay: true });
+  const toast = useToast();
   const [statusSheetTodo, setStatusSheetTodo] = useState<Todo | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const navigation = useNavigation<NativeStackNavigationProp<TodoListStackParamList>>();
@@ -160,6 +164,8 @@ export const TodoListScreen = () => {
 
   const handleOpenStatusSheet = (todo: Todo) => {
     if (isTogglingStatus) return;
+    // "실행 취소" 안내가 시트의 항목을 가리지 않게 닫는다.
+    toast.hide();
     setStatusSheetTodo(todo);
   };
 
@@ -265,6 +271,7 @@ export const TodoListScreen = () => {
             highlightedChildIds={highlightedChildIds}
             onToggleExpand={handleToggleExpand}
             onOpenDetail={handleOpenDetail}
+            onToggleDone={toggleDone}
             onOpenStatusSheet={handleOpenStatusSheet}
             onEditChild={handleOpenDetail}
             onAddChild={handleAddChild}

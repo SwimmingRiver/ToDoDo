@@ -25,6 +25,10 @@ import { NoticeBar } from "../noticeBar/NoticeBar";
 const SHORT_DURATION_MS = 3000;
 /** 설명까지 두 줄을 읽을 시간. 실패 안내는 모두 설명이 있어 여기에 해당한다. */
 const LONG_DURATION_MS = 5000;
+/** 버튼을 누를 수 있는 시간(웹 실행 취소·오늘 화면의 "오늘로 옮기기" 안내와 같은 6초). */
+const ACTION_DURATION_MS = 6000;
+/** VoiceOver·TalkBack은 안내를 다 듣고 버튼까지 옮겨 가야 해서 더 오래 둔다. */
+const ACTION_SCREEN_READER_DURATION_MS = 20000;
 const FADE_MS = 200;
 const SLIDE_DISTANCE = 12;
 
@@ -33,14 +37,24 @@ const TAB_BAR_HEIGHT = 49;
 /** 오늘·목록 화면 하단 버튼 줄(높이 48 + 아래 여백 16). 이 버튼들을 가리지 않는 높이에 띄운다. */
 const FOOTER_HEIGHT = 64;
 
+export interface ToastAction {
+  label: string;
+  onPress: () => void;
+}
+
 export interface ToastContextValue {
-  /** 결과 안내를 잠깐 띄운다. 선택이 필요하거나 놓치면 안 되는 안내는 Alert.alert를 쓴다. */
-  show: (title: string, description?: string) => void;
+  /**
+   * 결과 안내를 잠깐 띄운다. 선택이 필요하거나 놓치면 안 되는 안내는 Alert.alert를 쓴다.
+   * action은 "실행 취소"처럼 안 눌러도 되는 버튼에만 쓴다.
+   */
+  show: (title: string, description?: string, action?: ToastAction) => void;
+  /** 떠 있는 안내를 닫는다. 같은 자리에 선택 창이 열려 항목을 가릴 때 쓴다. */
+  hide: () => void;
   /** 화면 하단에 다른 안내(오늘 화면의 "실행 취소" 등)가 있을 때 가리지 않게 토스트를 그 높이만큼 올린다. 사라지면 0. */
   setBottomOffset: (offset: number) => void;
 }
 
-const ToastContext = createContext<ToastContextValue>({ show: () => {}, setBottomOffset: () => {} });
+const ToastContext = createContext<ToastContextValue>({ show: () => {}, hide: () => {}, setBottomOffset: () => {} });
 
 export const useToast = (): ToastContextValue => useContext(ToastContext);
 
@@ -64,17 +78,26 @@ interface ToastData {
   id: number;
   title: string;
   description?: string;
+  action?: ToastAction;
 }
 
 interface ToastProps {
   toast: ToastData;
   bottomOffset: number;
   reduceMotion: boolean;
+  screenReaderEnabled: boolean;
   onHidden: (id: number) => void;
 }
 
-const Toast = ({ toast, bottomOffset, reduceMotion, onHidden }: ToastProps) => {
-  const { id, title, description } = toast;
+const Toast = ({ toast, bottomOffset, reduceMotion, screenReaderEnabled, onHidden }: ToastProps) => {
+  const { id, title, description, action } = toast;
+  const duration = action
+    ? screenReaderEnabled
+      ? ACTION_SCREEN_READER_DURATION_MS
+      : ACTION_DURATION_MS
+    : description
+      ? LONG_DURATION_MS
+      : SHORT_DURATION_MS;
   const insets = useSafeAreaInsets();
   const keyboardOverlap = useKeyboardOverlap();
   const visibility = useRef(new Animated.Value(0)).current;
@@ -85,9 +108,18 @@ const Toast = ({ toast, bottomOffset, reduceMotion, onHidden }: ToastProps) => {
 
   useEffect(() => {
     Animated.timing(visibility, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
-    const timer = setTimeout(hide, description ? LONG_DURATION_MS : SHORT_DURATION_MS);
+    const timer = setTimeout(hide, duration);
     return () => clearTimeout(timer);
-  }, [visibility, hide, description]);
+  }, [visibility, hide, duration]);
+
+  // 사라지는 동안(FADE_MS) 버튼이 한 번 더 눌려도 한 번만 실행한다.
+  const actionDone = useRef(false);
+  const handleAction = () => {
+    if (actionDone.current) return;
+    actionDone.current = true;
+    hide();
+    action?.onPress();
+  };
 
   return (
     <Animated.View
@@ -105,8 +137,9 @@ const Toast = ({ toast, bottomOffset, reduceMotion, onHidden }: ToastProps) => {
         },
       ]}
     >
-      <Pressable onPress={hide} accessibilityRole="alert">
-        <NoticeBar message={title} description={description} />
+      {/* 버튼이 있으면 바깥을 접근성 요소로 묶지 않는다 — 묶으면 VoiceOver가 안쪽 버튼에 닿지 못한다. */}
+      <Pressable onPress={hide} accessible={!action} accessibilityRole={action ? undefined : "alert"}>
+        <NoticeBar message={title} description={description} actionLabel={action?.label} onAction={handleAction} />
       </Pressable>
     </Animated.View>
   );
@@ -123,14 +156,15 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const screenReaderEnabled = useScreenReaderEnabled();
   const reduceMotion = useReduceMotionEnabled();
 
-  const show = useCallback((title: string, description?: string) => {
+  const show = useCallback((title: string, description?: string, action?: ToastAction) => {
     nextId.current += 1;
-    setToast({ id: nextId.current, title, description });
+    setToast({ id: nextId.current, title, description, action });
   }, []);
+  const hide = useCallback(() => setToast(null), []);
   const handleHidden = useCallback((id: number) => {
     setToast((current) => (current?.id === id ? null : current));
   }, []);
-  const value = useMemo(() => ({ show, setBottomOffset }), [show]);
+  const value = useMemo(() => ({ show, hide, setBottomOffset }), [show, hide]);
 
   const renderToast = () => {
     if (!toast) return null;
@@ -140,6 +174,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
         toast={toast}
         bottomOffset={bottomOffset}
         reduceMotion={reduceMotion}
+        screenReaderEnabled={screenReaderEnabled}
         onHidden={handleHidden}
       />
     );

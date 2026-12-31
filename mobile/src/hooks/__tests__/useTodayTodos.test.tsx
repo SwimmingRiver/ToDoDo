@@ -5,8 +5,8 @@ import type { Todo } from "@tododo/core";
 const mockUseTodos = jest.fn();
 jest.mock("../useTodos", () => ({ useTodos: () => mockUseTodos() }));
 
-const mockUpdateMutate = jest.fn();
-jest.mock("../useUpdateTodo", () => ({ useUpdateTodo: () => ({ mutate: mockUpdateMutate }) }));
+const mockToggleDone = jest.fn();
+jest.mock("../useToggleDone", () => ({ useToggleDone: () => mockToggleDone }));
 
 const makeTodo = (overrides: Partial<Todo>): Todo => ({
   id: "id",
@@ -81,21 +81,6 @@ describe("useTodayTodos", () => {
     expect(result.current.markers["2026-06-10"]).toBe("danger");
     expect(result.current.markers["2026-06-16"]).toBe("normal");
     expect(result.current.markers["2026-06-12"]).toBe("none");
-  });
-
-  it("toggleDone은 완료↔미완료 상태와 doneAt을 함께 갱신하도록 mutate를 호출한다", async () => {
-    mockUseTodos.mockReturnValue({ data: [], isLoading: false, isError: false });
-    const { useTodayTodos } = await import("../useTodayTodos");
-    const { result } = await renderHook(() => useTodayTodos("2026-06-15", "2026-06-15"));
-
-    const todo = makeTodo({ id: "a", status: "todo", title: "제목" });
-    result.current.toggleDone(todo);
-
-    expect(mockUpdateMutate).toHaveBeenCalledWith({
-      id: "a",
-      fields: { status: "done", doneAt: expect.any(String) },
-      title: "제목",
-    });
   });
 
   describe("놓친 일·날짜 종류", () => {
@@ -219,14 +204,7 @@ describe("useTodayTodos", () => {
       expect(result.current.missedTodos).toHaveLength(0);
       expect(result.current.doneTodos.map((t) => t.id)).toEqual(["u"]);
 
-      // 해제: toggleDone이 done→todo, doneAt null로 갱신하고, 반영되면 놓친 일로 돌아온다.
-      mockUpdateMutate.mockClear();
-      result.current.toggleDone(done);
-      expect(mockUpdateMutate).toHaveBeenCalledWith({
-        id: "u",
-        fields: { status: "todo", doneAt: null },
-        title: "제목",
-      });
+      // 완료를 해제하면(useToggleDone) 놓친 일로 돌아온다.
       mockUseTodos.mockReturnValue({ data: [{ ...done, status: "todo", doneAt: null }], isLoading: false, isError: false });
       await rerender({});
       expect(result.current.missedTodos.map((t) => t.id)).toEqual(["u"]);

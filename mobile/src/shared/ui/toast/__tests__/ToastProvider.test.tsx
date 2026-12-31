@@ -83,6 +83,13 @@ describe("ToastProvider", () => {
     expect(screen.getByText("같은 안내")).toBeTruthy();
   });
 
+  it("hide로 닫을 수 있다", async () => {
+    await renderProvider();
+    await show("안내");
+    await act(async () => toast.hide());
+    expect(screen.queryByText("안내")).toBeNull();
+  });
+
   it("누르면 닫힌다", async () => {
     await renderProvider();
     await show("안내");
@@ -139,5 +146,39 @@ describe("ToastProvider", () => {
     await renderProvider();
     await show("안내");
     expect(StyleSheet.flatten(screen.getByTestId("toast").props.style).transform).toBeUndefined();
+  });
+
+  describe("버튼이 있는 안내", () => {
+    const showWithAction = async (onPress: () => void) => {
+      await act(async () => toast.show("완료했어요", undefined, { label: "실행 취소", onPress }));
+    };
+
+    it("6초 동안 보이고, 누르면 한 번만 실행하고 닫힌다", async () => {
+      await renderProvider();
+      const onPress = jest.fn();
+      await showWithAction(onPress);
+      await advance(5900);
+      const button = screen.getByRole("button", { name: "실행 취소" });
+      await fireEvent.press(button);
+      await fireEvent.press(button);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      await advance(300);
+      expect(screen.queryByText("완료했어요")).toBeNull();
+    });
+
+    it("누르지 않으면 6초 뒤 사라진다", async () => {
+      await renderProvider();
+      await showWithAction(jest.fn());
+      await advance(6400);
+      expect(screen.queryByText("완료했어요")).toBeNull();
+    });
+
+    it("VoiceOver가 켜져 있으면 버튼까지 옮겨 갈 수 있게 더 오래 둔다", async () => {
+      jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+      await renderProvider();
+      await showWithAction(jest.fn());
+      await advance(15000);
+      expect(screen.getByRole("button", { name: "실행 취소" })).toBeTruthy();
+    });
   });
 });

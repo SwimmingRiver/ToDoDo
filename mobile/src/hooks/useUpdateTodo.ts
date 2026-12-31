@@ -1,9 +1,11 @@
+import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { planTodoUpdate, updateTodo, type Todo, type TodoFields } from "@tododo/core";
 import { db } from "../firebase";
 import { useAuthState } from "../auth/useAuthState";
 import { reportError } from "../shared/lib/sentry";
 import { useToast } from "../shared/ui/toast/ToastProvider";
+import { applyTodoWrites, refetchAfterLastSave, revertTodos } from "./todoCacheWrites";
 import { UPDATE_TODO_KEY } from "./updateTodoKey";
 
 type UpdatePayload = {
@@ -21,11 +23,16 @@ export const useUpdateTodo = () => {
   const queryClient = useQueryClient();
   const toast = useToast();
   const queryKey = ["todos", user?.uid];
+  /** 저장마다 화면을 바꾸기 전의 목록(mutationFn은 onMutate의 결과를 받지 못한다). */
+  const beforeRef = useRef(new WeakMap<UpdatePayload, Todo[]>());
 
   return useMutation({
     mutationKey: UPDATE_TODO_KEY,
-    mutationFn: async ({ id, fields }: UpdatePayload) => {
-      const allTodos = queryClient.getQueryData<Todo[]>(queryKey);
+    mutationFn: async (payload: UpdatePayload) => {
+      const { id, fields } = payload;
+      // 상태 변경은 onMutate가 캐시를 이미 바꿨다. 바뀐 목록으로 계산하면 함께 완료할 하위가 이미
+      // done이라 저장에서 빠지므로, 바꾸기 전 목록을 쓴다.
+      const allTodos = beforeRef.current.get(payload) ?? queryClient.getQueryData<Todo[]>(queryKey);
       // 캐시가 아예 준비되지 않은 상태([] 아니라 undefined)에서 조용히 빈
       // 배열로 넘기면 부모-자식 캐스케이드가 에러 없이 스킵되어 상태가
       // 조용히 어긋난다. 호출 시점 실수를 바로 드러내기 위해 명시적으로 던진다.
@@ -34,28 +41,19 @@ export const useUpdateTodo = () => {
       }
       await updateTodo(db, id, fields, allTodos);
     },
-    onMutate: async ({ id, fields }: UpdatePayload) => {
+    onMutate: async (payload: UpdatePayload) => {
+      const { id, fields } = payload;
       if (fields.status === undefined || !queryClient.getQueryData(queryKey)) return undefined;
       // 진행 중인 재조회가 옛 값으로 덮어쓰지 않게 멈춘다. exact가 없으면 통계 쿼리까지 멈춘다.
       await queryClient.cancelQueries({ queryKey, exact: true });
       const previous = queryClient.getQueryData<Todo[]>(queryKey) ?? [];
+      beforeRef.current.set(payload, previous);
 
-      // updatedAt은 바꾸지 않는다 — 캘린더 동기화가 변경을 알아채는 기준이라, 저장 전에 바꾸면
-      // 저장되지 않은 상태가 구글로 나간다.
       const writes = planTodoUpdate(id, fields, previous, new Date().toISOString());
-      const updatesById = new Map(writes.map((write) => [write.id, write.updates]));
-      queryClient.setQueryData<Todo[]>(queryKey, (todos) =>
-        todos?.map((todo) => ({ ...todo, ...updatesById.get(todo.id) })),
-      );
-      return { before: new Map(previous.filter((t) => updatesById.has(t.id)).map((t) => [t.id, t])) };
+      return { before: applyTodoWrites(queryClient, queryKey, writes) };
     },
     onError: (error, { fields }, context) => {
-      // 목록 전체가 아니라 이번에 바꾼 항목만 되돌린다 — 그 사이 바꾼 다른 할 일은 유지한다.
-      if (context) {
-        queryClient.setQueryData<Todo[]>(queryKey, (todos) =>
-          todos?.map((todo) => context.before.get(todo.id) ?? todo),
-        );
-      }
+      if (context) revertTodos(queryClient, queryKey, context.before);
       // 보고와 상태 변경 실패 안내는 여기서 한 번만 한다(목록·오늘·상세가 모두 이 경로).
       // 호출부의 mutate 콜백은 연달아 부르면 마지막 것만 실행돼 앞선 실패가 조용히 사라진다.
       // 상태가 아닌 수정(상세 저장)의 안내는 화면이 맡는다.
@@ -64,12 +62,6 @@ export const useUpdateTodo = () => {
         toast.show("상태를 바꾸지 못했어요", "잠시 후 다시 시도해주세요");
       }
     },
-    onSettled: () => {
-      // 다른 저장이 남아 있을 때 다시 읽으면, 아직 저장되지 않은 항목이 잠깐 옛 상태로
-      // 돌아가 보인다. 마지막 저장이 끝났을 때만 읽는다(이 시점엔 자신도 1로 세어진다).
-      if (queryClient.isMutating({ mutationKey: UPDATE_TODO_KEY }) === 1) {
-        void queryClient.invalidateQueries({ queryKey });
-      }
-    },
+    onSettled: () => refetchAfterLastSave(queryClient, queryKey),
   });
 };
