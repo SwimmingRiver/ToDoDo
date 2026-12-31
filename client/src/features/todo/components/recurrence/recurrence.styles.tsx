@@ -1,5 +1,6 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
+import { segmentGroup, segmentItem } from "@/shared/ui/segment";
 import { radius } from "@/styles/radius";
 import { Input } from "@/shared/ui/field";
 
@@ -92,28 +93,14 @@ export const ErrorText = styled.span`
   color: ${colors.danger.text};
 `;
 
-// RecurrenceTypeTabs 전용 — kanbanBoard.styles.tsx의 MobileTabButton 패턴 재사용(재정의).
+// RecurrenceTypeTabs 전용
 export const TabList = styled.div`
-  display: flex;
-  height: 44px;
-  border-bottom: 1px solid ${colors.border.tertiary};
+  ${segmentGroup}
 `;
 
-export const TabButton = styled.button<{ $active: boolean }>`
+export const TabButton = styled.button`
+  ${segmentItem}
   flex: 1;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  color: ${({ $active }) => ($active ? colors.brand.strong : colors.text.secondary)};
-  border-bottom: 2px solid
-    ${({ $active }) => ($active ? colors.brand.strong : "transparent")};
-  transition: color 0.15s ease, border-color 0.15s ease;
-
-  &:hover {
-    color: ${colors.brand.strong};
-  }
 `;
 
 export const EndDateInput = styled(Input)`

@@ -11,7 +11,8 @@ import {
   EmptyIcon,
   EmptyText,
 } from "./kanbanBoard.styles";
-import { Circle, Loader, CheckCircle } from "lucide-react";
+import { Circle, CheckCircle } from "lucide-react";
+import DoingIcon from "@/shared/ui/doingIcon/doingIcon";
 
 export type Status = "todo" | "doing" | "done";
 
@@ -41,7 +42,7 @@ const getStatusIcon = (status: Status) => {
     case "todo":
       return Circle;
     case "doing":
-      return Loader;
+      return DoingIcon;
     case "done":
       return CheckCircle;
   }

@@ -1,5 +1,6 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
+import { fontSize } from "@/styles/fontSize";
 import { radius } from "@/styles/radius";
 import { media } from "@/styles/breakpoints";
 
@@ -36,7 +37,7 @@ export const Panel = styled.div`
 
 export const StatusText = styled.p`
   margin: 0;
-  font-size: 13px;
+  font-size: ${fontSize.sub};
   line-height: 1.5;
   color: ${colors.text.secondary};
 `;
@@ -47,8 +48,8 @@ export const EnableButton = styled.button`
   border-radius: ${radius.sm};
   background-color: ${colors.brand.strong};
   color: ${colors.brand.onStrong};
-  font-size: 14px;
-  font-weight: 600;
+  font-size: ${fontSize.body};
+  font-weight: 500;
   cursor: pointer;
 
   &:hover:not(:disabled) {
@@ -65,7 +66,7 @@ export const EnableButton = styled.button`
 `;
 
 export const FieldLabel = styled.label`
-  font-size: 13px;
+  font-size: ${fontSize.body};
   font-weight: 600;
   color: ${colors.text.primary};
 `;
@@ -102,8 +103,8 @@ export const PanelHeader = styled.div`
 export const PanelTitle = styled.h2`
   flex: 1;
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: ${fontSize.body};
+  font-weight: 600;
   color: ${colors.text.primary};
 `;
 

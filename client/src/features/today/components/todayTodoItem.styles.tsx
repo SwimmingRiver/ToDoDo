@@ -1,5 +1,6 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
+import { statusColors } from "@/styles/statusColors";
 import { radius } from "@/styles/radius";
 import { urgencyColors } from "@/styles/urgencyColors";
 import type { Urgency } from "@/shared/utils/due";
@@ -49,7 +50,7 @@ const Checkbox = styled.button<{ $isDone: boolean; $urgency: CheckboxUrgency }>`
         return colors.border.secondary;
       }};
     background-color: ${({ $isDone }) =>
-      $isDone ? colors.brand.fill : "transparent"};
+      $isDone ? statusColors.done.main : "transparent"};
     transition: background-color 0.15s ease;
   }
 

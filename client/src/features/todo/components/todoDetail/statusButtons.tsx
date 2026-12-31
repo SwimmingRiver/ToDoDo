@@ -1,20 +1,13 @@
 import { useId } from "react";
 import { Circle, CircleCheck } from "lucide-react";
+import DoingIcon from "@/shared/ui/doingIcon/doingIcon";
 import { ALL_STATUSES, statusMeta } from "@/styles/statusMeta";
 import type { Status } from "@/styles/statusColors";
 import { StatusButton, StatusButtonRow, StatusLabel } from "./statusButtons.styles";
 
-/** 목록의 상태 링과 같은 "반쯤 찬 원". lucide에는 같은 모양이 없다. */
-const HalfCircle = () => (
-  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor" stroke="none" />
-  </svg>
-);
-
 const icons: Record<Status, React.ReactNode> = {
   todo: <Circle size={18} aria-hidden="true" />,
-  doing: <HalfCircle />,
+  doing: <DoingIcon />,
   done: <CircleCheck size={18} aria-hidden="true" />,
 };
 

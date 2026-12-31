@@ -1,12 +1,13 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
+import { fontSize } from "@/styles/fontSize";
 import { radius } from "@/styles/radius";
 import { statusColors, type Status } from "@/styles/statusColors";
 
 export const StatusLabel = styled.span`
   display: block;
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: ${fontSize.body};
   font-weight: 600;
   color: ${colors.text.primary};
 `;
@@ -22,14 +23,14 @@ export const StatusButton = styled.button<{ $status: Status }>`
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 48px;
+  height: 44px;
   padding: 0 8px;
   border: 1px solid ${colors.border.secondary};
   border-radius: ${radius.md};
   background-color: ${colors.background.primary};
   color: ${colors.text.secondary};
-  font-size: 15px;
-  font-weight: 600;
+  font-size: ${fontSize.body};
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;

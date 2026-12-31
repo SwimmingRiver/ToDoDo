@@ -1,17 +1,14 @@
 import { media } from "@/styles/breakpoints";
 import { css, styled } from "styled-components";
 import { colors } from "@/styles/colors";
+import { segmentGroup, segmentItem } from "@/shared/ui/segment";
 import { statusColors } from "@/styles/statusColors";
 
 // ── 탭 ──────────────────────────────────────────────
 
 export const TabList = styled.div`
-  display: flex;
-  gap: 4px;
-  padding: 3px;
+  ${segmentGroup}
   margin-bottom: 12px;
-  border-radius: 10px;
-  background: ${colors.background.secondary};
   flex-shrink: 0;
 
   ${media.mobile} {
@@ -20,31 +17,8 @@ export const TabList = styled.div`
 `;
 
 export const TabButton = styled.button`
+  ${segmentItem}
   flex: 1;
-  height: 34px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: ${colors.text.secondary};
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    color: ${colors.text.primary};
-  }
-
-  &[aria-selected="true"] {
-    background: ${colors.surface.raised};
-    color: ${colors.brand.strong};
-    box-shadow: 0 0 0 0.5px ${colors.border.tertiary};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${colors.brand.strong};
-    outline-offset: 1px;
-  }
 `;
 
 // ── 월 묶음 ──────────────────────────────────────────

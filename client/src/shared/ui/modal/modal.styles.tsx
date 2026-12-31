@@ -1,6 +1,7 @@
 import { styled } from "styled-components";
 import { media } from "../../../styles/breakpoints";
 import { colors } from "@/styles/colors";
+import { buttonBox } from "@/shared/ui/button";
 
 const ModalBackground = styled.div`
   position: fixed;
@@ -72,8 +73,7 @@ const ModalBody = styled.div`
 `;
 const ModalFooter = styled.div`
   width: 100%;
-  flex: 0 0 50px;
-  background-color: ${colors.background.secondary};
+  flex: 0 0 auto;
 `;
 // todoDetail의 패널 닫기 버튼과 같은 모양 — 앱 전체 닫기 버튼을 하나로 맞춘다.
 const ModalCloseButton = styled.button`
@@ -104,15 +104,11 @@ const ModalCloseButton = styled.button`
   }
 `;
 const ModalSubmitButton = styled.button`
+  ${buttonBox}
   width: 100%;
-  height: 100%;
   background-color: ${colors.brand.strong};
   color: ${colors.brand.onStrong};
-  font-size: 16px;
-  font-weight: bold;
   border: none;
-  border-radius: 12px;
-  cursor: pointer;
 `;
 
 export {

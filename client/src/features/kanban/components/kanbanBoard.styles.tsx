@@ -1,5 +1,6 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
+import { segmentGroup, segmentItem } from "@/shared/ui/segment";
 
 const KanbanBoardContainer = styled.div`
   width: 100%;
@@ -8,7 +9,7 @@ const KanbanBoardContainer = styled.div`
   min-height: 0;
   display: flex;
   gap: 8px;
-  padding: 8px;
+  padding: 8px 16px;
   overflow: hidden;
 `;
 
@@ -23,7 +24,7 @@ const KanbanPageWrapper = styled.div`
 `;
 
 const FilterBar = styled.div`
-  padding: 8px 8px 0;
+  padding: 8px 16px 0;
 `;
 
 const KanbanColumn = styled.div`
@@ -110,39 +111,31 @@ const DragOverlayItem = styled.div`
 `;
 
 const MobileTabContainer = styled.div`
-  display: flex;
-  gap: 0;
-  border-bottom: 1px solid ${colors.border.tertiary};
-  background-color: ${colors.background.primary};
+  ${segmentGroup}
+  flex-shrink: 0;
+  margin: 4px 16px 0;
 `;
 
-const MobileTabButton = styled.button<{ $active: boolean }>`
-  flex: 1;
-  padding: 12px 8px;
-  border: none;
-  background-color: transparent;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  color: ${({ $active }) => ($active ? colors.brand.strong : colors.text.secondary)};
-  border-bottom: 2px solid
-    ${({ $active }) => ($active ? colors.brand.strong : "transparent")};
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+const MobileTabButton = styled.button`
+  ${segmentItem}
+  /* 320px 폭에서 개수가 세 자리여도 한 줄에 들어가게, 글자 길이만큼 나누고 여백을 줄인다 */
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 2px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
 
-  &:hover {
-    color: ${({ $active }) => ($active ? colors.brand.strong : colors.text.primary)};
-    background-color: ${colors.background.secondary};
+  svg {
+    flex-shrink: 0;
   }
 `;
 
 const MobileColumnWrapper = styled.div`
   flex: 1;
   overflow: hidden;
-  padding: 8px;
+  padding: 8px 16px;
   display: flex;
   flex-direction: column;
 `;

@@ -18,7 +18,6 @@ const InsightsFilterBar = ({ filter, projects, onChange }: InsightsFilterBarProp
           type="button"
           role="tab"
           aria-selected={filter.period === period}
-          $active={filter.period === period}
           onClick={() => onChange({ ...filter, period })}
         >
           {PERIOD_TAB_LABELS[period]}

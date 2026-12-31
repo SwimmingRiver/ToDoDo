@@ -1,11 +1,12 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, MoreHorizontal, Circle, Loader, CheckCircle } from "lucide-react";
+import { ChevronDown, ChevronRight, MoreHorizontal } from "lucide-react";
 import type { Todo } from "../types";
 import type { ProjectCardData } from "../utils/projectUtils";
 import { RecurrenceBadge, RecurrenceMissedBadge, useToast } from "@/shared";
 import BottomSheet from "@/shared/ui/bottomSheet/bottomSheet";
 import type { BottomSheetOption } from "@/shared/ui/bottomSheet/bottomSheet";
-import { statusColors, type Status } from "@/styles/statusColors";
+import type { Status } from "@/styles/statusColors";
+import { ALL_STATUSES, statusMeta } from "@/styles/statusMeta";
 import { useUpdateTodo } from "../hooks";
 import { getDaysLeft, getMissedBaseDate, isPastDateTodo } from "@/shared/utils/due";
 import { formatDueTime } from "@/shared/utils/formatToday";
@@ -54,20 +55,17 @@ function formatDateMeta(todo: Todo, now: Date): { text: string; missed: boolean 
   return { text: time ? `${date} ${time}` : date, missed: false };
 }
 
-const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
-  { value: "todo", label: "할 일", icon: <Circle size={18} color={statusColors.todo.main} /> },
-  { value: "doing", label: "진행 중", icon: <Loader size={18} color={statusColors.doing.main} /> },
-  { value: "done", label: "완료", icon: <CheckCircle size={18} color={statusColors.done.main} /> },
-];
+const STATUS_OPTIONS: BottomSheetOption<Status>[] = ALL_STATUSES.map((value) => ({
+  value,
+  ...statusMeta[value],
+}));
 
 /** 상태 링을 누르면 상태 선택 시트가 열린다(옛 ProjectCard·ChildTodoCard와 같은 mutation·토스트). */
 const StatusRingButton = ({
   todo,
-  size,
   overdue,
 }: {
   todo: Todo;
-  size: number;
   overdue?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
@@ -92,7 +90,7 @@ const StatusRingButton = ({
         aria-label={`상태 변경, 지금: ${STATUS_LABELS[todo.status]}`}
         onClick={() => setOpen(true)}
       >
-        <StatusRing $status={todo.status} $overdue={overdue} $size={size} aria-hidden="true" />
+        <StatusRing $status={todo.status} $overdue={overdue} aria-hidden="true" />
       </RingButton>
       <BottomSheet
         isOpen={open}
@@ -223,7 +221,7 @@ const ChecklistRow = memo(
     return (
       <RowItem>
         <RowLine>
-          <StatusRingButton todo={todo} size={22} overdue={ringOverdue} />
+          <StatusRingButton todo={todo} overdue={ringOverdue} />
           <TitleButton type="button" $done={todo.status === "done"} onClick={() => onOpen(todo)}>
             {todo.title}
           </TitleButton>
@@ -264,8 +262,8 @@ const ChecklistRow = memo(
               const childDate = formatDateMeta(child, now);
               return (
                 <RowItem key={child.id} data-dimmed={dimmed || undefined}>
-                  <RowLine $child>
-                    <StatusRingButton todo={child} size={18} />
+                  <RowLine>
+                    <StatusRingButton todo={child} />
                     <TitleButton
                       type="button"
                       $done={child.status === "done"}

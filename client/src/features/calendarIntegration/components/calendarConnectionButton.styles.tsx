@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { colors } from "@/styles/colors";
+import { buttonBox } from "@/shared/ui/button";
 
 export const Wrapper = styled.div`
   /* 부모 행이 줄바꿈을 허용하므로, 기준 크기를 0으로 둬 뷰 전환 버튼과 같은 줄에 남긴다 */
@@ -11,18 +12,14 @@ export const Wrapper = styled.div`
 `;
 
 export const ConnectButton = styled.button`
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 500;
-  border: 1px solid ${colors.brand.strong};
-  border-radius: 6px;
+  ${buttonBox}
+  padding: 0 14px;
+  border: 1px solid ${colors.border.secondary};
   background-color: transparent;
-  color: ${colors.brand.strong};
-  cursor: pointer;
-  min-height: 36px;
+  color: ${colors.text.primary};
 
   &:hover {
-    background-color: ${colors.brand.tint};
+    background-color: ${colors.background.secondary};
   }
 `;
 
@@ -38,15 +35,11 @@ export const UnverifiedAppNotice = styled.p`
 `;
 
 export const DisconnectButton = styled.button`
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 500;
+  ${buttonBox}
+  padding: 0 14px;
   border: 1px solid ${colors.border.secondary};
-  border-radius: 6px;
   background-color: transparent;
   color: ${colors.text.secondary};
-  cursor: pointer;
-  min-height: 36px;
 
   &:hover {
     background-color: ${colors.background.secondary};

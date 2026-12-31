@@ -1,4 +1,6 @@
-# App Store 제출 자료 (iOS 첫 출시)
+# App Store 제출 자료 (iOS)
+
+> **2026-12-28 출시 완료.** 현재 공개된 버전은 1.1.0이다. 남은 일은 [launch-day.md](launch-day.md) 맨 위에 있다.
 
 제출 직전에 몰리지 않도록 계약·빌드와 무관한 자료를 미리 준비한 초안이다. App Store Connect 입력은 사용자가 직접 한다.
 
@@ -23,4 +25,4 @@
 
 - **확인됨(11-22)**: Sentry `tododo-mobile` 프로젝트의 "IP 주소 저장 방지"가 켜져 있다. 라벨에 "대략적 위치"는 넣지 않는다. ([checklist.md](checklist.md) §8, [app-privacy.md](app-privacy.md))
 - **방침 다음 판 후보(기록만)**: 앱 기기 저장소 고지, 오류 정보의 기기·앱 버전. 심사를 막지는 않는다. ([app-privacy.md](app-privacy.md) §방침 대조)
-- 데모 시드 스크립트 `npm run seed:demo`가 생겼다(에뮬레이터 검증만 함). 데모 계정은 아직 없다 — 사용 절차는 [demo-data.md](demo-data.md) §사용 절차.
+- 데모 시드 스크립트 `npm run seed:demo`가 생겼다(에뮬레이터 검증만 함). 데모 계정은 심사에 계속 쓰므로 지우지 않는다. 사용 절차는 [demo-data.md](demo-data.md) §사용 절차.

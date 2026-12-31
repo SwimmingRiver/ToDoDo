@@ -1,11 +1,8 @@
 import type { Dispatch } from "react";
-import type { PlanUsage } from "../api";
 import { canSubmit, checkedCount, type PlanDraft, type PlanDraftAction, type DraftFields } from "../hooks";
 import PlanItemRow from "./planItemRow";
 import { PRIORITY_LABELS } from "./priorityLabels";
 import {
-  Heading,
-  UsageText,
   ParentRow,
   RowLabel,
   TextButton,
@@ -19,7 +16,6 @@ import { Input, Select } from "@/shared/ui/field";
 interface PlanPreviewStepProps {
   draft: PlanDraft;
   dispatch: Dispatch<PlanDraftAction>;
-  usage: PlanUsage | null;
   today: string;
   isRegenerating: boolean;
   isSaving: boolean;
@@ -31,7 +27,6 @@ interface PlanPreviewStepProps {
 const PlanPreviewStep = ({
   draft,
   dispatch,
-  usage,
   today,
   isRegenerating,
   isSaving,
@@ -42,10 +37,6 @@ const PlanPreviewStep = ({
   const count = checkedCount(draft);
   return (
     <>
-      <Heading>
-        AI가 만든 계획
-        {usage && <UsageText>{`오늘 ${usage.used}/${usage.limit}회`}</UsageText>}
-      </Heading>
       <ParentRow>
         <RowLabel>상위</RowLabel>
         <Input $size="sm"
