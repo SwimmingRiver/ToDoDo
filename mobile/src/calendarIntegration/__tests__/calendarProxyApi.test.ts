@@ -136,6 +136,14 @@ describe("calendarProxyApi", () => {
     ]);
   });
 
+  it("disconnectCalendar는 묶음이 끝날 때마다 처리한 개수를 알린다", async () => {
+    global.fetch = jest.fn<typeof fetch>().mockImplementation(async () => ok({ deletedGoogleEventIds: [] }));
+    const { disconnectCalendar } = await import("../calendarProxyApi");
+    const onProgress = jest.fn();
+    await disconnectCalendar(Array.from({ length: 23 }, (_, i) => `g${i}`), onProgress);
+    expect(onProgress.mock.calls).toEqual([[10], [20], [23]]);
+  });
+
   it("disconnectCalendar는 중간 요청이 실패하면 멈추고 던진다", async () => {
     const fetchMock = jest
       .fn<typeof fetch>()

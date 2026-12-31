@@ -3,9 +3,12 @@ import { Alert, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { Todo } from "@tododo/core";
+import { DISCONNECT_CHUNK_SIZE, DisconnectPartialError } from "@tododo/core/dist/calendarSync/index.js";
 import type { CalendarStackParamList } from "../../navigation/types";
 import { useAuthState } from "../../auth/useAuthState";
 import { useIsPremium } from "../../premium";
+import { reportError } from "../../shared/lib/sentry";
+import { ProgressModal } from "../../shared/ui/progressModal/ProgressModal";
 import { useToast } from "../../shared/ui/toast/ToastProvider";
 import { Button } from "../../shared/ui/button/Button";
 import { colors } from "../../theme/colors";
@@ -46,6 +49,9 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
   const pendingRef = useRef(false);
   const [isPending, setIsPending] = useState(false);
 
+  // 해제하는 동안만 값이 있다. 개수는 묶음(10개)이 끝날 때마다 늘어난다.
+  const [disconnectProgress, setDisconnectProgress] = useState<{ processed: number; total: number } | null>(null);
+
   const runExclusive = async (task: () => Promise<void>) => {
     if (pendingRef.current) return;
     pendingRef.current = true;
@@ -71,8 +77,10 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
       if (notice) toast.show(...notice);
     });
 
-  const handleDisconnect = () =>
+  const runDisconnect = () =>
     runExclusive(async () => {
+      let total = 0;
+      setDisconnectProgress({ processed: 0, total });
       try {
         const todosWithEvent = todos
           .filter((t): t is Todo & { googleEventId: string } => !!t.googleEventId)
@@ -83,7 +91,12 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
         const orphanGoogleEventIds = uid
           ? findOrphanGoogleEventIds(await loadSnapshot(uid), todosWithEvent.map((t) => t.googleEventId))
           : [];
-        const { allDeleted } = await disconnect(todosWithEvent, orphanGoogleEventIds);
+        total = todosWithEvent.length + orphanGoogleEventIds.length;
+        setDisconnectProgress({ processed: 0, total });
+        const { allDeleted } = await disconnect(todosWithEvent, orphanGoogleEventIds, (processed) =>
+          setDisconnectProgress({ processed, total }),
+        );
+        setDisconnectProgress(null);
         if (allDeleted) {
           toast.show("구글 캘린더 연동을 해제했어요");
         } else {
@@ -94,10 +107,27 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
           );
         }
       } catch (error) {
-        console.warn("[calendar] 연동 해제 실패", error);
-        toast.show("연동 해제 실패", "잠시 후 다시 시도해주세요");
+        setDisconnectProgress(null);
+        reportError(error, "calendar", {
+          calendar_step: "disconnect",
+          events_total: String(total),
+          events_deleted: error instanceof DisconnectPartialError ? String(error.deletedGoogleEventIds.length) : "unknown",
+        });
+        toast.show("연동 해제 실패", "다시 해제하면 남은 일정을 이어서 정리해요");
       }
     });
+
+  // 진행 창은 중간에 멈출 수 없어 먼저 한 번 묻는다.
+  const handleDisconnectPress = () => {
+    Alert.alert(
+      "구글 캘린더 연동을 해제할까요?",
+      "ToDoDo가 구글 캘린더에 추가한 일정이 지워져요. ToDoDo의 할 일은 그대로 있어요.",
+      [
+        { text: "취소", style: "cancel" },
+        { text: "연동 해제", style: "destructive", onPress: () => void runDisconnect() },
+      ],
+    );
+  };
 
   // 엔타이틀먼트·연동 상태를 모르는 동안엔 버튼 높이만큼 빈 자리를 둬서 잠금↔버튼이
   // 깜빡이거나 달력이 위아래로 밀리지 않게 한다.
@@ -130,7 +160,17 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
       {integration.status === "revoked" && (
         <Text style={styles.revokedNotice}>연동이 끊겼어요. 다시 연결해주세요</Text>
       )}
-      <Button title="연동 해제" variant="outline" onPress={() => void handleDisconnect()} disabled={isPending} />
+      <Button title="연동 해제" variant="outline" onPress={handleDisconnectPress} disabled={isPending} />
+      <ProgressModal
+        visible={disconnectProgress !== null}
+        title="구글 캘린더 연동 해제 중…"
+        detail={
+          disconnectProgress && disconnectProgress.total > DISCONNECT_CHUNK_SIZE
+            ? `일정 ${disconnectProgress.total}개 중 ${disconnectProgress.processed}개 정리`
+            : undefined
+        }
+        notice={"완료될 때까지 앱을 닫거나\n다른 앱으로 이동하지 마세요."}
+      />
     </View>
   );
 };

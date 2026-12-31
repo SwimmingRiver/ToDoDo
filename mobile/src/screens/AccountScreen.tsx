@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import { useEntitlement } from "../premium/useEntitlement";
 import { purchaseClient } from "../premium/iap/purchaseClient";
 import { reportError } from "../shared/lib/sentry";
 import { FeedbackModal } from "../feedback";
+import { ProgressModal } from "../shared/ui/progressModal/ProgressModal";
 import { useToast } from "../shared/ui/toast/ToastProvider";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../theme/spacing";
@@ -178,22 +179,11 @@ export const AccountScreen = () => {
       </ScrollView>
       <FeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       {/* 진행 중에는 닫을 수 없다(Android 뒤로 가기도 무시). 끝나면 로그인 화면으로 바뀌거나 실패 안내가 뜬다. */}
-      <Modal
-        transparent
-        animationType="fade"
+      <ProgressModal
         visible={showProgress}
-        onRequestClose={() => {}}
-      >
-        <View style={styles.progressOverlay}>
-          <View style={styles.progressCard} accessibilityViewIsModal>
-            <ActivityIndicator color={colors.brand.strong} />
-            <Text style={styles.progressStep} accessibilityLiveRegion="polite">
-              {deletionStep ? STEP_LABEL[deletionStep] : ""}
-            </Text>
-            <Text style={styles.progressNotice}>{KEEP_OPEN_NOTICE}</Text>
-          </View>
-        </View>
-      </Modal>
+        title={deletionStep ? STEP_LABEL[deletionStep] : ""}
+        notice={KEEP_OPEN_NOTICE}
+      />
     </SafeAreaView>
   );
 };
@@ -251,32 +241,5 @@ const styles = StyleSheet.create({
   email: {
     fontSize: 16,
     color: colors.text.primary,
-  },
-  progressOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: spacing.lg,
-  },
-  progressCard: {
-    width: "100%",
-    maxWidth: 320,
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: colors.background.primary,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-  },
-  progressStep: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.text.primary,
-    textAlign: "center",
-  },
-  progressNotice: {
-    fontSize: 14,
-    color: colors.text.secondary,
-    textAlign: "center",
   },
 });

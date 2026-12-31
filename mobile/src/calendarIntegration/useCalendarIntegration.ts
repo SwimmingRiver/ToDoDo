@@ -119,6 +119,8 @@ export const useDisconnectCalendar = () => {
       // Todo 문서는 이미 없는데 스냅샷에만 남은 이벤트 — 구글에서는 지워야 하지만
       // Firestore 정리 대상엔 넣지 않는다(문서가 없어 batch.update가 실패한다).
       orphanGoogleEventIds: string[] = [],
+      /** 묶음이 끝날 때마다 지금까지 처리한 이벤트 수를 받는다(진행 표시용). */
+      onProgress?: (processed: number) => void,
     ): Promise<{ allDeleted: boolean }> => {
       const uid = user?.uid;
       if (!uid) throw new Error("Not authenticated");
@@ -130,7 +132,7 @@ export const useDisconnectCalendar = () => {
       // id를 남기면 수정하지 않은 할 일의 이벤트는 지워진 채로 있고, 사용자가 수정한 할 일만
       // upsert PATCH(Worker toGoogleEventBody가 항상 status:"confirmed"를 실음)로 그 tombstone이
       // 되살아난다. 재시도한 연동 해제가 남은 이벤트를 다시 지운다(이미 지워진 404/410은 성공).
-      const { deletedGoogleEventIds } = await disconnectCalendar(googleEventIds);
+      const { deletedGoogleEventIds } = await disconnectCalendar(googleEventIds, onProgress);
 
       // 실제로 삭제 확인된 것만 Firestore에서 googleEventId를 지운다 — 실패한(구글에 여전히
       // 남아있는) 이벤트의 id까지 지우면 다음 연동부터는 그 이벤트를 추적할 방법이 없어진다.
