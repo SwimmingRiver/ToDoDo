@@ -14,7 +14,7 @@ interface CheckboxProps {
 }
 
 /**
- * 완료/미완료 이진 토글. 상태 3단 순환용 ColorDot과는 별개 컴포넌트다.
+ * 완료/미완료 이진 토글. 진행 중까지 보여 주는 목록의 StatusRing과는 별개 컴포넌트다.
  * 웹 오늘 화면(todayTodoItem.styles.tsx Checkbox)과 같은 18px 원형 — 보이는 원은 작지만
  * hitSlop으로 44px 터치 타겟을 확보한다.
  */

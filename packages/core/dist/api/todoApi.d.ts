@@ -43,6 +43,16 @@ export interface TodoWrite {
  * 30일 아카이빙 스윕이 미완료 자식을 놓치는 문제가 생긴다.
  */
 export declare const planTodoUpdate: (id: string, fields: TodoUpdateFields, allTodos: Todo[], now: string) => TodoWrite[];
+/**
+ * planTodoUpdate로 완료 처리한 것을 되돌릴 쓰기를 계산한다("실행 취소"). 함께 완료된 하위와 다시 계산된
+ * 상위까지 누르기 직전 상태로 돌린다.
+ * @param before 완료를 누르기 직전 목록
+ * @param current 지금 목록. 그 사이 지웠거나 상태를 다시 바꾼 할 일은 되돌리지 않는다.
+ */
+export declare const planDoneUndo: (id: string, before: Todo[], current: Todo[]) => TodoWrite[];
+/** 여러 할 일의 수정을 한 번에 저장한다(전부 성공하거나 전부 실패). */
+export declare const writeTodoUpdates: (db: Firestore, writes: TodoWrite[]) => Promise<void>;
+/** @param allTodos 바뀌기 전 목록. 이미 바꾼 목록을 넘기면 함께 완료할 하위를 찾지 못한다. */
 export declare const updateTodo: (db: Firestore, id: string, fields: TodoUpdateFields, allTodos: Todo[]) => Promise<void>;
 export declare const deleteTodo: (db: Firestore, userId: string, id: string) => Promise<void>;
 export {};

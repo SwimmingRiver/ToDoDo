@@ -72,11 +72,9 @@ describe("useUpdateTodo", () => {
       {},
       "root-1",
       { status: "done", doneAt: "2026-08-23T00:00:00.000Z" },
-      // 저장 전에 화면(캐시)을 먼저 바꾸므로 바뀐 뒤의 목록이 넘어간다.
-      [
-        { id: "root-1", parentId: null, status: "done", doneAt: "2026-08-23T00:00:00.000Z" },
-        { id: "child-1", parentId: "root-1", status: "done", doneAt: expect.any(String) },
-      ],
+      // 화면(캐시)은 저장 전에 먼저 바뀌지만, 저장할 하위는 바뀌기 전 목록으로 골라야 한다.
+      // 바뀐 목록을 넘기면 하위가 이미 done이라 저장 대상에서 빠진다.
+      cachedTodos,
     );
   });
 

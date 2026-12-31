@@ -23,6 +23,8 @@ import {
 } from "@tododo/core/dist/reminders/index.js";
 import type { TodoListStackParamList } from "../navigation/types";
 import { useTodos } from "../hooks/useTodos";
+import { useToggleDone } from "../hooks/useToggleDone";
+import { useToast } from "../shared/ui/toast/ToastProvider";
 import { useUpdateTodo } from "../hooks/useUpdateTodo";
 import { useDeleteTodo } from "../hooks/useDeleteTodo";
 import { useCreateRecurringTodo } from "../hooks/useCreateRecurringTodo";
@@ -85,6 +87,8 @@ export const TodoDetailScreen = () => {
     mutate: updateTodoStatus,
     isPending: isSaving,
   } = useUpdateTodo();
+  const toggleDone = useToggleDone();
+  const toast = useToast();
   const { mutateAsync: deleteTodo, isPending: isDeletePending } = useDeleteTodo();
   const { mutateAsync: createRecurringTodo, isPending: isCreateRecurringPending } =
     useCreateRecurringTodo();
@@ -373,6 +377,8 @@ export const TodoDetailScreen = () => {
 
   const handleOpenStatusSheet = (target: Todo) => {
     if (isSaving) return;
+    // "실행 취소" 안내가 시트의 항목을 가리지 않게 닫는다.
+    toast.hide();
     setStatusSheetTodo(target);
   };
 
@@ -497,6 +503,7 @@ export const TodoDetailScreen = () => {
                   <ChildTodoCard
                     key={child.id}
                     todo={child}
+                    onToggleDone={toggleDone}
                     onOpenStatusSheet={handleOpenStatusSheet}
                     onEdit={handleOpenChild}
                     onDelete={handleDeleteChild}

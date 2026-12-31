@@ -9,6 +9,8 @@ jest.mock("../../hooks/useTodos", () => ({
 const mockUpdateTodoMutateAsync = jest.fn<() => Promise<void>>();
 const mockUpdateTodoMutate = jest.fn();
 let mockUpdateTodoIsPending = false;
+const mockToggleDone = jest.fn();
+jest.mock("../../hooks/useToggleDone", () => ({ useToggleDone: () => mockToggleDone }));
 jest.mock("../../hooks/useUpdateTodo", () => ({
   useUpdateTodo: () => ({
     mutateAsync: mockUpdateTodoMutateAsync,
@@ -279,7 +281,7 @@ describe("TodoDetailScreen", () => {
     expect(mockNavigate).not.toHaveBeenCalledWith("TodoDetail", expect.anything());
   });
 
-  it("자식의 상태 점을 누르면 같은 바텀시트가 그 자식 기준으로 열린다", async () => {
+  it("자식의 상태 원을 길게 누르면 같은 바텀시트가 그 자식 기준으로 열린다", async () => {
     mockUseTodos.mockReturnValue({
       data: [
         rootTodo(),
@@ -290,7 +292,7 @@ describe("TodoDetailScreen", () => {
     const { TodoDetailScreen } = await import("../TodoDetailScreen");
     await render(<TodoDetailScreen />);
 
-    fireEvent.press(screen.getByTestId("status-dot-child-1"));
+    fireEvent(screen.getByTestId("status-ring-child-1"), "longPress");
     fireEvent.press(await screen.findByText("완료"));
 
     expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
