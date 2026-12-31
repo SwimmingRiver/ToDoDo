@@ -4,7 +4,8 @@ import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 
 const mockShowToast = jest.fn();
-jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
+const mockSetBottomOffset = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast, setBottomOffset: mockSetBottomOffset }) }));
 
 const mockUseTodayTodos = jest.fn();
 jest.mock("../../hooks/useTodayTodos", () => ({
@@ -143,6 +144,20 @@ describe("TodayScreen", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
     expect(mockShowToast).toHaveBeenCalledWith("새로고침하지 못했어요", "네트워크 연결을 확인하고 다시 시도해주세요");
     expect(screen.getByTestId("today-list")).toBeTruthy();
+  });
+
+  it("실행 취소 안내가 떠 있는 동안 토스트를 그 높이만큼 올리고, 사라지면 되돌린다", async () => {
+    mockSetBottomOffset.mockClear();
+    mockUseTodayTodos.mockReturnValue(hookResult());
+    mockMoveState = { isPending: false, notice: { message: "2개를 오늘로 옮겼어요", isError: false, onUndo: jest.fn() } };
+    const { TodayScreen } = await import("../TodayScreen");
+    const view = await render(<TodayScreen />);
+    await fireEvent(screen.getByTestId("today-notice"), "layout", { nativeEvent: { layout: { height: 56 } } });
+    expect(mockSetBottomOffset).toHaveBeenLastCalledWith(56);
+
+    mockMoveState = { isPending: false, notice: null };
+    await view.rerender(<TodayScreen />);
+    expect(mockSetBottomOffset).toHaveBeenLastCalledWith(0);
   });
 
   describe("섹션 제목", () => {
