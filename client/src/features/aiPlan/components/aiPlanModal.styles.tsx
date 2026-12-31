@@ -1,20 +1,13 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
+import { buttonBox } from "@/shared/ui/button";
+import { fontSize } from "@/styles/fontSize";
 import { media } from "@/styles/breakpoints";
 
-export const Heading = styled.h2`
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: ${colors.text.primary};
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-`;
-
 export const UsageText = styled.span`
-  font-size: 12px;
+  flex-shrink: 0;
+  margin-right: 8px;
+  font-size: ${fontSize.caption};
   font-weight: 500;
   color: ${colors.text.tertiary};
 `;
@@ -22,14 +15,15 @@ export const UsageText = styled.span`
 export const Field = styled.label`
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: ${colors.text.secondary};
+  gap: 8px;
+  font-size: ${fontSize.body};
+  font-weight: 600;
+  color: ${colors.text.primary};
 `;
 
 export const Notice = styled.p`
   margin: 0;
-  font-size: 12px;
+  font-size: ${fontSize.caption};
   color: ${colors.text.tertiary};
 `;
 
@@ -94,7 +88,7 @@ export const ParentRow = styled(Row)`
 `;
 
 export const RowLabel = styled.span`
-  font-size: 12px;
+  font-size: ${fontSize.caption};
   color: ${colors.text.tertiary};
 `;
 
@@ -113,7 +107,7 @@ export const TextButton = styled.button`
   background: none;
   padding: 4px 0;
   color: ${colors.brand.strong};
-  font-size: 13px;
+  font-size: ${fontSize.sub};
   cursor: pointer;
 `;
 
@@ -130,15 +124,11 @@ export const FooterGroup = styled.div`
 `;
 
 export const PrimaryButton = styled.button`
-  height: 40px;
-  font-size: 14px;
+  ${buttonBox}
   padding: 0 16px;
   border: none;
-  border-radius: 8px;
   background: ${colors.brand.strong};
   color: ${colors.brand.onStrong};
-  font-weight: 500;
-  cursor: pointer;
 
   &:disabled {
     opacity: 0.5;
@@ -147,14 +137,11 @@ export const PrimaryButton = styled.button`
 `;
 
 export const SecondaryButton = styled.button`
-  height: 40px;
-  font-size: 14px;
+  ${buttonBox}
   padding: 0 14px;
   border: 1px solid ${colors.border.secondary};
-  border-radius: 8px;
   background: ${colors.background.primary};
   color: ${colors.text.primary};
-  cursor: pointer;
 
   &:disabled {
     opacity: 0.5;

@@ -1,6 +1,8 @@
 import { styled } from "styled-components";
 import { media } from "@/styles/breakpoints";
 import { colors } from "@/styles/colors";
+import { fontSize } from "@/styles/fontSize";
+import { radius } from "@/styles/radius";
 
 const CalendarContainer = styled.div`
   --fc-page-bg-color: ${colors.surface.raised};
@@ -10,13 +12,13 @@ const CalendarContainer = styled.div`
   --fc-list-event-hover-bg-color: ${colors.background.secondary};
   --fc-neutral-text-color: ${colors.text.secondary};
   --fc-event-text-color: ${colors.brand.onStrong};
-  --fc-button-text-color: ${colors.brand.onStrong};
-  --fc-button-bg-color: ${colors.brand.strong};
-  --fc-button-border-color: ${colors.brand.strong};
-  --fc-button-hover-bg-color: ${colors.brand.strongHover};
-  --fc-button-hover-border-color: ${colors.brand.strongHover};
-  --fc-button-active-bg-color: ${colors.brand.strongHover};
-  --fc-button-active-border-color: ${colors.brand.strongHover};
+  --fc-button-text-color: ${colors.text.primary};
+  --fc-button-bg-color: ${colors.surface.raised};
+  --fc-button-border-color: ${colors.border.secondary};
+  --fc-button-hover-bg-color: ${colors.background.secondary};
+  --fc-button-hover-border-color: ${colors.border.secondary};
+  --fc-button-active-bg-color: ${colors.background.secondary};
+  --fc-button-active-border-color: ${colors.border.secondary};
 
   width: 100%;
   height: 100%;
@@ -27,6 +29,57 @@ const CalendarContainer = styled.div`
 
   ${media.mobile} {
     padding: 8px;
+  }
+
+  /* FullCalendar 기본 모양(제목 28px, 버튼 16px·모서리 4px, 요일 16px 굵게) 대신 앱의 크기를 쓴다.
+     .fc를 겹쳐 쓰는 건 라이브러리 스타일이 뒤에 삽입돼도 이기게 하기 위해서다. */
+  .fc .fc-toolbar.fc-header-toolbar {
+    margin-bottom: 12px;
+  }
+
+  .fc .fc-toolbar-title {
+    font-size: ${fontSize.title};
+    font-weight: 600;
+  }
+
+  /* 주간 제목은 길어서("2026년 12월 27일 – 2027년 1월 2일") 좁은 화면에서 버튼을 밀어낸다.
+     제목이 줄을 바꾸고, 버튼은 한 줄을 지킨다. */
+  .fc .fc-toolbar-chunk:last-child {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .fc .fc-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: ${radius.md};
+    font-size: ${fontSize.body};
+    font-weight: 500;
+  }
+
+  .fc .fc-button .fc-icon {
+    font-size: 18px;
+  }
+
+  .fc .fc-button-group > .fc-button:first-child {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .fc .fc-button-group > .fc-button:last-child {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  .fc .fc-col-header-cell-cushion {
+    padding: 6px 4px;
+    font-size: ${fontSize.sub};
+    font-weight: 500;
+    color: ${colors.text.secondary};
   }
 
   /* 이벤트를 바(bar)로 표시 */
@@ -77,18 +130,6 @@ const CalendarContainer = styled.div`
   }
 
   ${media.mobile} {
-    .fc-toolbar-title {
-      font-size: 16px;
-    }
-
-    /* 터치 영역 44px: 글자는 작게 두되 버튼 자체는 손가락 크기를 지킨다 */
-    .fc-button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 4px 10px;
-      font-size: 13px;
-    }
-
     /* 모바일: 이벤트를 얇은 컬러 바로 표시 (텍스트 숨김) */
     .fc-daygrid-event {
       height: 6px !important;
@@ -243,34 +284,48 @@ const ViewToggleRow = styled.div`
   padding: 0 4px;
 `;
 
-const ViewButton = styled.button<{ $active: boolean }>`
-  padding: 6px 16px;
-  font-size: 14px;
+/** 목록의 "남은 일 | 완료"와 같은 모양의 묶음. */
+const ViewSwitch = styled.div`
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: ${colors.background.secondary};
+`;
+
+const ViewButton = styled.button`
+  position: relative;
+  height: 34px;
+  padding: 0 16px;
+  border: none;
+  border-radius: ${radius.md};
+  background: transparent;
+  color: ${colors.text.secondary};
+  font-size: ${fontSize.sub};
   font-weight: 500;
-  border: 1px solid
-    ${({ $active }) => ($active ? colors.brand.strong : colors.border.secondary)};
-  background-color: ${({ $active }) => ($active ? colors.brand.strong : "transparent")};
-  color: ${({ $active }) => ($active ? colors.brand.onStrong : colors.text.secondary)};
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
-  min-height: 44px;
 
-  &:first-child {
-    border-radius: 6px 0 0 6px;
+  /* 보이는 높이는 34px, 누르는 높이는 44px */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
   }
 
-  &:last-child {
-    border-radius: 0 6px 6px 0;
-    border-left: none;
+  &:hover {
+    color: ${colors.text.primary};
   }
 
-  &:not([aria-pressed="true"]):hover {
-    background-color: ${colors.background.secondary};
+  &[aria-pressed="true"] {
+    background: ${colors.surface.raised};
+    color: ${colors.brand.strong};
+    box-shadow: 0 0 0 0.5px ${colors.border.tertiary};
   }
 
-  ${media.mobile} {
-    font-size: 12px;
-    padding: 6px 12px;
+  &:focus-visible {
+    outline: 2px solid ${colors.brand.strong};
+    outline-offset: 1px;
   }
 `;
 
@@ -316,6 +371,7 @@ export {
   EventContentWrapper,
   EmptyMessage,
   ViewToggleRow,
+  ViewSwitch,
   ViewButton,
   AddButton,
 };

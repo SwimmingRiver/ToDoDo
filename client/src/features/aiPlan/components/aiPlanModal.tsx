@@ -8,6 +8,7 @@ import {
   ModalBackground,
   ModalContainer,
   ModalHeader,
+  ModalTitle,
   ModalBody,
   ModalCloseButton,
 } from "@/shared/ui/modal/modal.styles";
@@ -17,6 +18,7 @@ import { useGeneratePlan, usePlanDraft, toSubmission, checkedCount } from "../ho
 import { aiPlanErrorMessage } from "../utils/aiPlanErrorMessage";
 import PlanGoalStep from "./planGoalStep";
 import PlanPreviewStep from "./planPreviewStep";
+import { UsageText } from "./aiPlanModal.styles";
 import { PREMIUM_TRIAL_HINT } from "@/features/billing/config";
 
 type PendingConfirm = "close" | "regenerate" | null;
@@ -124,6 +126,8 @@ const AiPlanModal = ({ onClose }: { onClose: () => void }) => {
     if (action === "regenerate" && lastInput) runGenerate(rebaseInputToToday(lastInput, today));
   };
 
+  const isPreview = isPremium && !serverLocked && step !== "goal";
+
   const renderBody = () => {
     if (isEntitlementLoading) return null;
     if (!isPremium || serverLocked) {
@@ -154,7 +158,6 @@ const AiPlanModal = ({ onClose }: { onClose: () => void }) => {
       <PlanPreviewStep
         draft={draft}
         dispatch={dispatch}
-        usage={usage}
         today={today}
         isRegenerating={generate.isPending}
         isSaving={createPlan.isPending}
@@ -171,6 +174,8 @@ const AiPlanModal = ({ onClose }: { onClose: () => void }) => {
         <ModalBackground onClick={requestClose}>
           <ModalContainer role="dialog" aria-modal="true" aria-label="AI로 계획" onClick={(e) => e.stopPropagation()}>
             <ModalHeader>
+              <ModalTitle>{isPreview ? "AI가 만든 계획" : "AI로 계획 만들기"}</ModalTitle>
+              {isPreview && usage && <UsageText>{`오늘 ${usage.used}/${usage.limit}회`}</UsageText>}
               <ModalCloseButton onClick={requestClose} disabled={generate.isPending} aria-label="모달 닫기">
                 <X size={20} />
               </ModalCloseButton>

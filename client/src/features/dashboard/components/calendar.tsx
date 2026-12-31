@@ -24,6 +24,7 @@ import {
   EventContentWrapper,
   EmptyMessage,
   ViewToggleRow,
+  ViewSwitch,
   ViewButton,
   AddButton,
 } from "./calendar.styles";
@@ -239,8 +240,9 @@ const Calendar = () => {
           title: todo.title,
           start: startDate,
           end: endDate,
+          // danger.main 위의 흰 글자는 3.9:1이라 읽기 어렵다. 삭제 버튼과 같은 진한 빨강을 쓴다.
           color: overdue
-            ? colors.danger.main
+            ? colors.danger.text
             : (statusColors[todo.status as Status]?.main ?? statusColors.todo.main),
           // 반복 인스턴스는 드래그로 dueAt을 바꾸면 "시리즈 전체 수정" 정책(확인 모달,
           // 날짜 중복 방지)을 모두 우회해 단일 문서만 어긋나게 되므로 드래그를 막는다.
@@ -451,20 +453,20 @@ const Calendar = () => {
     <>
       <CalendarContainer ref={containerRef}>
         <ViewToggleRow role="group" aria-label="캘린더 뷰 전환">
-          <ViewButton
-            $active={calendarView === "dayGridMonth"}
-            onClick={() => setCalendarView("dayGridMonth")}
-            aria-pressed={calendarView === "dayGridMonth"}
-          >
-            월간
-          </ViewButton>
-          <ViewButton
-            $active={calendarView === "dayGridWeek"}
-            onClick={() => setCalendarView("dayGridWeek")}
-            aria-pressed={calendarView === "dayGridWeek"}
-          >
-            주간
-          </ViewButton>
+          <ViewSwitch>
+            <ViewButton
+              onClick={() => setCalendarView("dayGridMonth")}
+              aria-pressed={calendarView === "dayGridMonth"}
+            >
+              월간
+            </ViewButton>
+            <ViewButton
+              onClick={() => setCalendarView("dayGridWeek")}
+              aria-pressed={calendarView === "dayGridWeek"}
+            >
+              주간
+            </ViewButton>
+          </ViewSwitch>
           <CalendarConnectionButton />
         </ViewToggleRow>
         <CalendarBody>

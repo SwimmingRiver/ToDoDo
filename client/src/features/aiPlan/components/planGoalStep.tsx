@@ -1,4 +1,4 @@
-import { Field, Notice, Footer, FooterGroup, PrimaryButton, SecondaryButton, Heading } from "./aiPlanModal.styles";
+import { Field, Notice, Footer, FooterGroup, PrimaryButton, SecondaryButton } from "./aiPlanModal.styles";
 import { Input } from "@/shared/ui/field";
 
 interface PlanGoalStepProps {
@@ -23,10 +23,9 @@ const PlanGoalStep = ({
   onCancel,
 }: PlanGoalStepProps) => (
   <>
-    <Heading>AI로 계획 만들기</Heading>
     <Field>
       목표
-      <Input $size="sm"
+      <Input
         value={goal}
         onChange={(e) => onGoalChange(e.target.value)}
         maxLength={200}
@@ -36,7 +35,7 @@ const PlanGoalStep = ({
     </Field>
     <Field>
       마감일(선택)
-      <Input $size="sm"
+      <Input
         type="date"
         value={dueDate}
         min={today}
