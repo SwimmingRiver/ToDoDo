@@ -87,7 +87,7 @@ export const TodoDetailScreen = () => {
     mutate: updateTodoStatus,
     isPending: isSaving,
   } = useUpdateTodo();
-  const toggleDone = useToggleDone();
+  const toggleDone = useToggleDone({ childRowsStay: true });
   const toast = useToast();
   const { mutateAsync: deleteTodo, isPending: isDeletePending } = useDeleteTodo();
   const { mutateAsync: createRecurringTodo, isPending: isCreateRecurringPending } =

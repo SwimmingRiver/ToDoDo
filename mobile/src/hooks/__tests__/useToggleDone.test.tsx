@@ -6,7 +6,8 @@ import type { Todo, TodoWrite } from "@tododo/core";
 
 type Action = { label: string; onPress: () => void };
 const mockShowToast = jest.fn<(title: string, description?: string, action?: Action) => void>();
-jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
+const mockHideToast = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast, hide: mockHideToast }) }));
 jest.mock("../../firebase", () => ({ db: {} }));
 jest.mock("../../auth/useAuthState", () => ({ useAuthState: () => ({ user: { uid: "u1" }, loading: false }) }));
 const mockUpdate = jest.fn<(...args: unknown[]) => Promise<void>>();
@@ -28,12 +29,12 @@ describe("useToggleDone", () => {
   let nowSpy: jest.SpiedFunction<typeof Date.now>;
   let warnSpy: jest.SpiedFunction<typeof console.warn>;
 
-  const setup = async (rows: Todo[]) => {
+  const setup = async (rows: Todo[], options?: { childRowsStay: boolean }) => {
     client.setQueryData(["todos", "u1"], rows);
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
-    const { result } = await renderHook(() => useToggleDone(), { wrapper });
+    const { result } = await renderHook(() => useToggleDone(options), { wrapper });
     const read = () => client.getQueryData<Todo[]>(["todos", "u1"])!;
     const toggle = (id: string) => act(async () => result.current(read().find((todo) => todo.id === id)!));
     return { read, toggle };
@@ -110,6 +111,7 @@ describe("useToggleDone", () => {
     client.setQueryData(["todos", "u1"], []);
     await pressUndo();
     expect(mockWrite).not.toHaveBeenCalled();
+    expect(mockShowToast).toHaveBeenLastCalledWith("그 사이 바뀐 할 일이라 되돌리지 않았어요");
   });
 
   it("완료 직후의 누름은 무시하고(올라온 다음 할 일까지 끝내지 않게), 잠시 뒤에는 받는다", async () => {
@@ -121,6 +123,34 @@ describe("useToggleDone", () => {
     now += 1;
     await toggle("b");
     expect(read()[1].status).toBe("done");
+  });
+
+  it("하위 행이 제자리에 있는 화면에서는 하위를 빠르게 이어서 체크할 수 있다", async () => {
+    const rows = [row("p"), row("c1", { parentId: "p" }), row("c2", { parentId: "p" }), row("c3", { parentId: "p" })];
+    const { read, toggle } = await setup(rows, { childRowsStay: true });
+    await toggle("c1");
+    await toggle("c2");
+    expect(read().map((todo) => todo.status)).toEqual(["doing", "done", "done", "todo"]);
+    // 같은 행을 연달아 누른 것은 실수로 본다(완료가 바로 풀리지 않게).
+    await toggle("c2");
+    expect(read()[2].status).toBe("done");
+  });
+
+  it("마지막 하위를 끝내 상위 행까지 사라지면 이어진 누름을 무시한다", async () => {
+    const { read, toggle } = await setup([row("p"), row("c", { parentId: "p" }), row("next")], { childRowsStay: true });
+    await toggle("c");
+    await toggle("next");
+    expect(read()[2].status).toBe("todo");
+  });
+
+  it("방금 완료한 것을 다시 눌러 풀면 완료 안내를 닫고, 다른 것을 풀 때는 그대로 둔다", async () => {
+    const { toggle } = await setup([row("a"), row("old", { status: "done", doneAt: "earlier" })]);
+    await toggle("a");
+    now += TAP_GUARD_MS;
+    await toggle("old");
+    expect(mockHideToast).not.toHaveBeenCalled();
+    await toggle("a");
+    expect(mockHideToast).toHaveBeenCalledTimes(1);
   });
 
   it("완료한 할 일을 누르면 시작 전으로 바꾸고 안내는 띄우지 않는다", async () => {

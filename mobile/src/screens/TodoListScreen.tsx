@@ -89,7 +89,7 @@ const SearchEmptyState = ({
 export const TodoListScreen = () => {
   const { data: todos, isLoading, isError, refetch } = useTodos();
   const { mutate: updateTodoMutate, isPending: isTogglingStatus } = useUpdateTodo();
-  const toggleDone = useToggleDone();
+  const toggleDone = useToggleDone({ childRowsStay: true });
   const toast = useToast();
   const [statusSheetTodo, setStatusSheetTodo] = useState<Todo | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
