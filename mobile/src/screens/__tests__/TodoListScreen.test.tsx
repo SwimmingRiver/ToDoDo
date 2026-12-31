@@ -1,7 +1,9 @@
 import type { ReactElement } from "react";
-import { Alert } from "react-native";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
+
+const mockShowToast = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
 
 const mockUseTodos = jest.fn();
 jest.mock("../../hooks/useTodos", () => ({
@@ -640,7 +642,7 @@ describe("TodoListScreen", () => {
     });
 
     it("남은 일 탭에서 당기면 할 일만, 완료 탭에서 당기면 보관분까지 다시 읽는다", async () => {
-      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      mockShowToast.mockClear();
       const refetch = jest.fn(async () => ({ isError: false }));
       const refetchArchived = jest.fn(async () => ({ isError: false }));
       mockUseTodos.mockReturnValue({ isLoading: false, isError: false, data: [rootTodo()], refetch });
@@ -658,8 +660,7 @@ describe("TodoListScreen", () => {
       await pull();
       expect(refetch).toHaveBeenCalledTimes(2);
       expect(refetchArchived).toHaveBeenCalledTimes(1);
-      expect(alertSpy).not.toHaveBeenCalled();
-      alertSpy.mockRestore();
+      expect(mockShowToast).not.toHaveBeenCalled();
     });
   });
 });
