@@ -1,7 +1,10 @@
 import type { ReactElement } from "react";
-import { Alert, AppState, Keyboard } from "react-native";
+import { AppState, Keyboard } from "react-native";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+
+const mockShowToast = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
 
 const mockUseTodayTodos = jest.fn();
 jest.mock("../../hooks/useTodayTodos", () => ({
@@ -128,7 +131,7 @@ describe("TodayScreen", () => {
     ["목록", { inProgressTodos: [baseTodo], totalCount: 1 }],
     ["빈 상태", {}],
   ])("%s에서 당겨서 새로고침하고, 실패하면 화면은 두고 알린다", async (_name, state) => {
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockShowToast.mockClear();
     const refetch = jest.fn(async () => ({ isError: true }));
     mockUseTodayTodos.mockReturnValue(hookResult({ ...state, refetch }));
     const { TodayScreen } = await import("../TodayScreen");
@@ -138,9 +141,8 @@ describe("TodayScreen", () => {
       await control.props.onRefresh();
     });
     expect(refetch).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith("새로고침하지 못했어요", "네트워크 연결을 확인하고 다시 시도해주세요");
+    expect(mockShowToast).toHaveBeenCalledWith("새로고침하지 못했어요", "네트워크 연결을 확인하고 다시 시도해주세요");
     expect(screen.getByTestId("today-list")).toBeTruthy();
-    alertSpy.mockRestore();
   });
 
   describe("섹션 제목", () => {

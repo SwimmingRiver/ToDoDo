@@ -1,9 +1,9 @@
-import { Alert } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { planTodoUpdate, updateTodo, type Todo, type TodoFields } from "@tododo/core";
 import { db } from "../firebase";
 import { useAuthState } from "../auth/useAuthState";
 import { reportError } from "../shared/lib/sentry";
+import { useToast } from "../shared/ui/toast/ToastProvider";
 import { UPDATE_TODO_KEY } from "./updateTodoKey";
 
 type UpdatePayload = {
@@ -19,6 +19,7 @@ type UpdatePayload = {
 export const useUpdateTodo = () => {
   const { user } = useAuthState();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const queryKey = ["todos", user?.uid];
 
   return useMutation({
@@ -60,7 +61,7 @@ export const useUpdateTodo = () => {
       // 상태가 아닌 수정(상세 저장)의 안내는 화면이 맡는다.
       reportError(error);
       if (fields.status !== undefined) {
-        Alert.alert("상태를 바꾸지 못했어요", "잠시 후 다시 시도해주세요");
+        toast.show("상태를 바꾸지 못했어요", "잠시 후 다시 시도해주세요");
       }
     },
     onSettled: () => {

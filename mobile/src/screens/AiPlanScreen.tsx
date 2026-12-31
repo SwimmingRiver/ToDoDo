@@ -18,6 +18,7 @@ import { PlanLockedNotice } from "../aiPlan/components/PlanLockedNotice";
 import { PlanPreviewStep } from "../aiPlan/components/PlanPreviewStep";
 import type { TodoListStackParamList } from "../navigation/types";
 import { useIsPremium } from "../premium";
+import { useToast } from "../shared/ui/toast/ToastProvider";
 import { toDateKey } from "../shared/utils/dateRange";
 import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
@@ -25,6 +26,7 @@ import { spacing } from "../theme/spacing";
 export const AiPlanScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<TodoListStackParamList, "AiPlan">>();
   const { isPremium, isLoading: isEntitlementLoading } = useIsPremium();
+  const toast = useToast();
   const generate = useGeneratePlan();
   const createPlan = useCreatePlanTodos();
   const { draft, dispatch } = usePlanDraft();
@@ -94,7 +96,7 @@ export const AiPlanScreen = () => {
           return;
         }
         const { title, message } = aiPlanErrorMessage(error);
-        Alert.alert(title, message);
+        toast.show(title, message);
       },
       onSettled: () => {
         generateInFlight.current = false;
@@ -130,11 +132,11 @@ export const AiPlanScreen = () => {
     const addedCount = checkedCount(draft);
     createPlan.mutate(toSubmission(draft), {
       onSuccess: () => {
-        Alert.alert("계획 추가 완료", `할 일 ${addedCount}개를 추가했어요`);
+        toast.show(`할 일 ${addedCount}개를 추가했어요`);
         setSaved(true);
       },
       onError: () => {
-        Alert.alert("추가하지 못했어요", "잠시 후 다시 시도해 주세요");
+        toast.show("추가하지 못했어요", "잠시 후 다시 시도해 주세요");
       },
       onSettled: () => {
         saveInFlight.current = false;
