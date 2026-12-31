@@ -263,7 +263,6 @@ export const TodoDetailScreen = () => {
           await deleteTodo(todo.id);
           promptIfDue();
         } catch {
-          // 놓치면 할 일이 중복으로 남는다. 직접 지워야 하므로 토스트가 아니라 시스템 창을 쓴다.
           Alert.alert("정리 실패", CONVERSION_CLEANUP_ERROR);
         }
         navigation.goBack();

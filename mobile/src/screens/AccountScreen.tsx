@@ -16,7 +16,6 @@ import { purchaseClient } from "../premium/iap/purchaseClient";
 import { reportError } from "../shared/lib/sentry";
 import { FeedbackModal } from "../feedback";
 import { Button } from "../shared/ui/button/Button";
-import { useToast } from "../shared/ui/toast/ToastProvider";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../theme/spacing";
 
@@ -48,7 +47,6 @@ export const AccountScreen = () => {
   const { user } = useAuthState();
   const { data: entitlement } = useEntitlement();
   const queryClient = useQueryClient();
-  const toast = useToast();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deletionStep, setDeletionStep] = useState<AccountDeletionStep | null>(null);
@@ -62,7 +60,7 @@ export const AccountScreen = () => {
       await signOut(queryClient);
     } catch {
       setIsSigningOut(false);
-      toast.show("로그아웃 실패", "잠시 후 다시 시도해주세요.");
+      Alert.alert("로그아웃 실패", "잠시 후 다시 시도해주세요.");
     }
   };
 

@@ -2,9 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 import type { ReactNode } from "react";
-
-const mockShowToast = jest.fn();
-jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
+import { Alert } from "react-native";
 
 jest.mock("../../firebase", () => ({ db: {} }));
 jest.mock("../../auth/useAuthState", () => ({
@@ -187,11 +185,14 @@ describe("useUpdateTodo", () => {
         Object.fromEntries(client.getQueryData<Row[]>(["todos", "u1"])!.map((t) => [t.id, t]));
       return { save: updateTodo as unknown as jest.Mock<() => Promise<void>>, result, read, invalidate };
     };
+    let alertSpy: jest.SpiedFunction<typeof Alert.alert>;
     let warnSpy: jest.SpiedFunction<typeof console.warn>;
     beforeEach(() => {
+      alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
       warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
     });
     afterEach(() => {
+      alertSpy.mockRestore();
       warnSpy.mockRestore();
     });
 
@@ -220,7 +221,7 @@ describe("useUpdateTodo", () => {
       await waitFor(() => expect(result.current.isError).toBe(true));
       expect(read().p).toEqual(row("p"));
       expect(read().c1).toEqual(row("c1", "p"));
-      expect(mockShowToast).toHaveBeenCalledWith("상태를 바꾸지 못했어요", "잠시 후 다시 시도해주세요");
+      expect(alertSpy).toHaveBeenCalledWith("상태를 바꾸지 못했어요", "잠시 후 다시 시도해주세요");
     });
 
     it("연달아 바꾼 것 중 하나만 실패하면 그것만 되돌리고, 마지막 저장이 끝난 뒤 한 번 다시 읽는다", async () => {
@@ -255,7 +256,7 @@ describe("useUpdateTodo", () => {
       expect(read().a).toEqual(row("a"));
 
       await act(async () => pending.reject(new Error("fail")));
-      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(alertSpy).not.toHaveBeenCalled();
     });
   });
 });

@@ -4,9 +4,6 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { Todo } from "@tododo/core";
 import type { SyncSnapshot } from "@tododo/core/dist/calendarSync/index.js";
 
-const mockShowToast = jest.fn();
-jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
-
 let mockPremium = { isPremium: true, isLoading: false };
 jest.mock("../../premium", () => ({ useIsPremium: () => mockPremium }));
 jest.mock("../../auth/useAuthState", () => ({
@@ -101,27 +98,27 @@ describe("CalendarConnectionBar 상태별 렌더", () => {
 describe("CalendarConnectionBar 연결", () => {
   it.each([
     ["connected", ["연동 완료", "할 일이 구글 캘린더에도 보여요. 알림은 ToDoDo 알림 설정대로 받아요"]],
-    ["error", ["구글 캘린더를 연동하지 못했어요", "다시 시도해주세요"]],
+    ["error", ["연동 실패", "구글 캘린더를 연동하지 못했어요. 다시 시도해주세요"]],
     ["saveFailed", ["연동 상태 저장 실패", "구글 캘린더를 다시 연결해주세요"]],
-  ])("결과가 %s면 해당 토스트를 띄운다", async (result, args) => {
+  ])("결과가 %s면 해당 Alert를 띄운다", async (result, args) => {
     mockConnect.mockResolvedValue(result);
     await render(<CalendarConnectionBar todos={[]} />);
     await fireEvent.press(screen.getByText("구글 캘린더 연동"));
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(...args));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith(...args));
   });
 
-  it("cancelled면 아무 안내도 띄우지 않는다", async () => {
+  it("cancelled면 아무 Alert도 띄우지 않는다", async () => {
     mockConnect.mockResolvedValue("cancelled");
     await render(<CalendarConnectionBar todos={[]} />);
     await fireEvent.press(screen.getByText("구글 캘린더 연동"));
     expect(mockConnect).toHaveBeenCalled();
-    // 처리가 끝나 버튼이 다시 활성화된 뒤에도 안내가 없어야 한다.
+    // 처리가 끝나 버튼이 다시 활성화된 뒤에도 Alert가 없어야 한다.
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "구글 캘린더 연동" }).props.accessibilityState).toEqual({
         disabled: false,
       }),
     );
-    expect(mockShowToast).not.toHaveBeenCalled();
+    expect(Alert.alert).not.toHaveBeenCalled();
   });
 
   it("진행 중에 두 번 눌러도 connect는 한 번만 부른다", async () => {
@@ -147,7 +144,7 @@ describe("CalendarConnectionBar 해제", () => {
     mockStatus = { data: { connected: true, status: "active" }, isLoading: false };
   });
 
-  it("googleEventId가 있는 할 일과 스냅샷 고아 id를 함께 넘기고, 전부 지워지면 완료 토스트", async () => {
+  it("googleEventId가 있는 할 일과 스냅샷 고아 id를 함께 넘기고, 전부 지워지면 완료 Alert", async () => {
     mockLoadSnapshot.mockResolvedValue(
       new Map([
         ["a", { googleEventId: "ev-a" }],
@@ -159,13 +156,13 @@ describe("CalendarConnectionBar 해제", () => {
     await render(<CalendarConnectionBar todos={todos} />);
     await fireEvent.press(screen.getByText("연동 해제"));
     await waitFor(() =>
-      expect(mockShowToast).toHaveBeenCalledWith("구글 캘린더 연동을 해제했어요"),
+      expect(Alert.alert).toHaveBeenCalledWith("연동 해제 완료", "구글 캘린더 연동을 해제했어요"),
     );
     expect(mockLoadSnapshot).toHaveBeenCalledWith("uid-1");
     expect(mockDisconnect).toHaveBeenCalledWith([{ id: "a", googleEventId: "ev-a" }], ["ev-gone"]);
   });
 
-  it("일부가 남으면 놓치지 않게 시스템 창으로 알린다", async () => {
+  it("일부가 남으면 부분 실패 Alert", async () => {
     mockDisconnect.mockResolvedValue({ allDeleted: false });
     await render(<CalendarConnectionBar todos={[]} />);
     await fireEvent.press(screen.getByText("연동 해제"));
@@ -177,10 +174,10 @@ describe("CalendarConnectionBar 해제", () => {
     );
   });
 
-  it("해제가 throw하면 실패 토스트", async () => {
+  it("해제가 throw하면 실패 Alert", async () => {
     mockDisconnect.mockRejectedValue(new Error("boom"));
     await render(<CalendarConnectionBar todos={[]} />);
     await fireEvent.press(screen.getByText("연동 해제"));
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("연동 해제 실패", "잠시 후 다시 시도해주세요"));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith("연동 해제 실패", "잠시 후 다시 시도해주세요"));
   });
 });

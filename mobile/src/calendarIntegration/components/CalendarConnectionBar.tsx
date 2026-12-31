@@ -6,7 +6,6 @@ import type { Todo } from "@tododo/core";
 import type { CalendarStackParamList } from "../../navigation/types";
 import { useAuthState } from "../../auth/useAuthState";
 import { useIsPremium } from "../../premium";
-import { useToast } from "../../shared/ui/toast/ToastProvider";
 import { Button } from "../../shared/ui/button/Button";
 import { colors } from "../../theme/colors";
 import { MIN_TOUCH_TARGET, spacing } from "../../theme/spacing";
@@ -23,9 +22,9 @@ interface CalendarConnectionBarProps {
   todos: Todo[];
 }
 
-const CONNECT_NOTICES: Partial<Record<ConnectCalendarResult, [string, string]>> = {
+const CONNECT_ALERTS: Partial<Record<ConnectCalendarResult, [string, string]>> = {
   connected: ["연동 완료", "할 일이 구글 캘린더에도 보여요. 알림은 ToDoDo 알림 설정대로 받아요"],
-  error: ["구글 캘린더를 연동하지 못했어요", "다시 시도해주세요"],
+  error: ["연동 실패", "구글 캘린더를 연동하지 못했어요. 다시 시도해주세요"],
   saveFailed: ["연동 상태 저장 실패", "구글 캘린더를 다시 연결해주세요"],
 };
 
@@ -37,7 +36,6 @@ const CONNECT_NOTICES: Partial<Record<ConnectCalendarResult, [string, string]>> 
 export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => {
   const navigation = useNavigation<NativeStackNavigationProp<CalendarStackParamList>>();
   const { user } = useAuthState();
-  const toast = useToast();
   const { isPremium, isLoading: isEntitlementLoading } = useIsPremium();
   const { data: integration, isLoading: isStatusLoading } = useCalendarIntegrationStatus();
   const { connect } = useConnectCalendar();
@@ -67,8 +65,8 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
         console.warn("[calendar] 연동 실패", error);
         result = "error";
       }
-      const notice = CONNECT_NOTICES[result];
-      if (notice) toast.show(...notice);
+      const alert = CONNECT_ALERTS[result];
+      if (alert) Alert.alert(...alert);
     });
 
   const handleDisconnect = () =>
@@ -85,9 +83,8 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
           : [];
         const { allDeleted } = await disconnect(todosWithEvent, orphanGoogleEventIds);
         if (allDeleted) {
-          toast.show("구글 캘린더 연동을 해제했어요");
+          Alert.alert("연동 해제 완료", "구글 캘린더 연동을 해제했어요");
         } else {
-          // 사용자가 직접 지워야 하므로 사라지는 토스트 대신 시스템 창으로 알린다.
           Alert.alert(
             "일부 일정이 남아 있어요",
             "연동은 해제했지만 일부 일정이 구글 캘린더에 남아 있을 수 있어요. 구글 캘린더에서 직접 삭제해주세요",
@@ -95,7 +92,7 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
         }
       } catch (error) {
         console.warn("[calendar] 연동 해제 실패", error);
-        toast.show("연동 해제 실패", "잠시 후 다시 시도해주세요");
+        Alert.alert("연동 해제 실패", "잠시 후 다시 시도해주세요");
       }
     });
 

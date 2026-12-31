@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useToast } from "../shared/ui/toast/ToastProvider";
+import { Alert } from "react-native";
 
 type Refetch = () => Promise<{ isError: boolean }>;
 
@@ -9,7 +9,6 @@ type Refetch = () => Promise<{ isError: boolean }>;
  * 실패하면 보이던 목록은 그대로 두고 알리기만 한다(refetch는 실패해도 throw하지 않는다).
  */
 export const usePullToRefresh = (refetch: Refetch) => {
-  const toast = useToast();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -17,9 +16,9 @@ export const usePullToRefresh = (refetch: Refetch) => {
     const { isError } = await refetch();
     setRefreshing(false);
     if (isError) {
-      toast.show("새로고침하지 못했어요", "네트워크 연결을 확인하고 다시 시도해주세요");
+      Alert.alert("새로고침하지 못했어요", "네트워크 연결을 확인하고 다시 시도해주세요");
     }
-  }, [refetch, toast]);
+  }, [refetch]);
 
   return { refreshing, onRefresh };
 };
