@@ -16,7 +16,8 @@ import {
   matchesTodoFilter,
   isTodoFilterActive,
 } from "@tododo/core/dist/todoFilter/index.js";
-import { Circle, Loader, CheckCircle, AlertCircle } from "lucide-react";
+import { Circle, CheckCircle, AlertCircle } from "lucide-react";
+import DoingIcon from "@/shared/ui/doingIcon/doingIcon";
 import { statusMeta } from "@/styles/statusMeta";
 import {
   KanbanBoardContainer,
@@ -211,21 +212,24 @@ const KanbanBoard = () => {
     >
       {isTablet ? (
         <>
-          <MobileTabContainer>
+          <MobileTabContainer role="group" aria-label="보드 상태 보기">
             <MobileTabButton
-              $active={activeTab === "todo"}
+              type="button"
+              aria-pressed={activeTab === "todo"}
               onClick={() => setActiveTab("todo")}
             >
               <Circle size={16} /> {statusMeta.todo.label} ({todoList.length})
             </MobileTabButton>
             <MobileTabButton
-              $active={activeTab === "doing"}
+              type="button"
+              aria-pressed={activeTab === "doing"}
               onClick={() => setActiveTab("doing")}
             >
-              <Loader size={16} /> {statusMeta.doing.label} ({doingList.length})
+              <DoingIcon size={16} /> {statusMeta.doing.label} ({doingList.length})
             </MobileTabButton>
             <MobileTabButton
-              $active={activeTab === "done"}
+              type="button"
+              aria-pressed={activeTab === "done"}
               onClick={() => setActiveTab("done")}
             >
               <CheckCircle size={16} /> {statusMeta.done.label} ({doneList.length})

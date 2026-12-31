@@ -1,6 +1,7 @@
 import { styled } from "styled-components";
 import { media } from "@/styles/breakpoints";
 import { colors } from "@/styles/colors";
+import { segmentGroup, segmentItem } from "@/shared/ui/segment";
 import { fontSize } from "@/styles/fontSize";
 import { radius } from "@/styles/radius";
 
@@ -286,47 +287,12 @@ const ViewToggleRow = styled.div`
 
 /** 목록의 "남은 일 | 완료"와 같은 모양의 묶음. */
 const ViewSwitch = styled.div`
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: ${colors.background.secondary};
+  ${segmentGroup}
 `;
 
 const ViewButton = styled.button`
-  position: relative;
-  height: 34px;
+  ${segmentItem}
   padding: 0 16px;
-  border: none;
-  border-radius: ${radius.md};
-  background: transparent;
-  color: ${colors.text.secondary};
-  font-size: ${fontSize.sub};
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-
-  /* 보이는 높이는 34px, 누르는 높이는 44px */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -5px 0;
-  }
-
-  &:hover {
-    color: ${colors.text.primary};
-  }
-
-  &[aria-pressed="true"] {
-    background: ${colors.surface.raised};
-    color: ${colors.brand.strong};
-    box-shadow: 0 0 0 0.5px ${colors.border.tertiary};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${colors.brand.strong};
-    outline-offset: 1px;
-  }
 `;
 
 const AddButton = styled.button`

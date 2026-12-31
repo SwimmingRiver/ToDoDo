@@ -22,7 +22,7 @@ const Input = styled.input`
   padding: 10px 12px;
   font-size: 14px;
   border: 1px solid ${colors.border.secondary};
-  border-radius: ${radius.sm};
+  border-radius: ${radius.md};
   outline: none;
   box-sizing: border-box;
 
