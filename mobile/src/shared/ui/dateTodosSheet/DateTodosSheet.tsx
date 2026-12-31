@@ -13,6 +13,7 @@ import { RecurrenceBadge } from "../recurrenceBadge/RecurrenceBadge";
 import { isTodoOverdue } from "../../utils/due";
 import { formatRecurrenceSummary } from "../../utils/recurrenceSummary";
 import { colors } from "../../../theme/colors";
+import { formatMonthDay } from "../../utils/formatToday";
 import { statusColors, type Status } from "../../../theme/statusColors";
 import { spacing } from "../../../theme/spacing";
 
@@ -20,12 +21,6 @@ const STATUS_LABEL: Record<Status, string> = {
   todo: "할 일",
   doing: "진행 중",
   done: "완료",
-};
-
-/** 웹 캘린더 시트의 toLocaleDateString("ko-KR", { month: "short", day: "numeric" })와 같은 "6월 20일". */
-const formatMonthDay = (iso: string) => {
-  const date = new Date(iso);
-  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
 };
 
 interface DateTodosSheetProps {

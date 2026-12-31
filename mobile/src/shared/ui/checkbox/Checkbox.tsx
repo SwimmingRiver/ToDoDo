@@ -8,6 +8,8 @@ interface CheckboxProps {
   accessibilityLabel: string;
   /** 미완료 상태의 링 색. 웹 오늘 화면처럼 마감 임박·지남을 링 색으로 알릴 때 쓴다. */
   ringColor?: string;
+  /** 체크된 원의 색. 기본은 "고르기"의 초록이고, 할 일 완료에는 완료 색을 넘긴다. */
+  checkedColor?: string;
   testID?: string;
 }
 
@@ -21,6 +23,7 @@ export const Checkbox = ({
   onPress,
   accessibilityLabel,
   ringColor = colors.border.secondary,
+  checkedColor = colors.brand.fill,
   testID,
 }: CheckboxProps) => {
   return (
@@ -31,7 +34,7 @@ export const Checkbox = ({
       accessibilityState={{ checked }}
       accessibilityLabel={accessibilityLabel}
       hitSlop={13}
-      style={[styles.base, checked ? styles.checked : { borderColor: ringColor }]}
+      style={[styles.base, checked ? [styles.checked, { backgroundColor: checkedColor }] : { borderColor: ringColor }]}
     >
       {checked && <Check size={12} color={colors.background.primary} strokeWidth={3} />}
     </Pressable>
@@ -48,7 +51,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checked: {
-    backgroundColor: colors.brand.fill,
     borderColor: "transparent",
   },
 });

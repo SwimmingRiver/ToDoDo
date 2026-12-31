@@ -40,9 +40,8 @@
 
 ### 색상
 
-`client/src/styles/colors.ts` / `statusColors.ts`를 그대로 값으로 가져와
-`mobile/src/theme/colors.ts`, `mobile/src/theme/statusColors.ts`에 복제한다(신규 파일,
-아래 컴포넌트 설계 참고). 웹과 동일한 값을 쓰므로 별도 매핑표가 아니라 "그대로 복사"가 원칙이다.
+`mobile/src/theme/`의 `colors.ts`·`statusColors.ts`·`urgencyColors.ts`는 웹과 함께 쓰는 core 색상표
+(`packages/core/src/theme/light.ts`)를 그대로 읽는다(2026-12-31부터, 전에는 값을 복제했다).
 
 | 토큰 | 값 | 용도 (웹과 동일) |
 | --- | --- | --- |
@@ -51,9 +50,9 @@
 | `brand.fill` | `#1D9E75` | 흰/회색 배경 위 비텍스트 장식 전용 (예: 로딩 스피너 색, 루트 카드 `ColorDot`의 정상 상태 색) |
 | `brand.tint` | `#E8F5EF` | 연한 배경 (선택된 우선순위 칩, 포커스된 입력 필드 배경, `RecurrenceBadge` 배경 등) |
 | `statusColors.todo/doing/done` | 회색/초록/보라 계열 (`main`/`light`/`border` 3톤) | 자식 카드 `ColorDot`·카드 전체 보더 색(`statusColors.ts` 값 그대로, 루트 카드에는 상태색을 쓰지 않음 — 아래 참고) |
-| `danger.main` `#E24B4A`, `danger.subtle` `#F5C2C1`, `danger.text` `#C53A39`, `danger.background` `#FBEAEA` | | 삭제 아이콘 버튼, 우선순위 "높음" 좌측 보더, overdue 관련 배지/점/진행률/카드 보더, 유효성 에러 텍스트 |
+| `danger.main` `#E24B4A`, `danger.subtle` `#F5C2C1`, `danger.text` `#BE3433`, `danger.background` `#FBEAEA` | | 삭제 아이콘 버튼, 우선순위 "높음" 좌측 보더, overdue 관련 배지/점/진행률/카드 보더, 유효성 에러 텍스트 |
 | `background.primary` `#FFFFFF`, `background.secondary` `#F4F5F6` | | 화면/카드 배경 |
-| `text.primary` `#1A1A1A`, `text.secondary` `#5F6368`, `text.tertiary` `#9AA0A6` | | 제목/본문/보조 텍스트 |
+| `text.primary` `#1A1A1A`, `text.secondary` `#5F6368`, `text.tertiary` `#6C7176` | | 제목/본문/보조 텍스트 |
 | `border.secondary` `#D1D5DB`, `border.tertiary` `#E5E7EB` | | 입력 필드·카드 보더 |
 
 기존 web-only 하드코딩(예: `TodoIconButton` danger hover `#ffebee`/`#d32f2f`, `DueBadge`의
@@ -369,8 +368,8 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
 
 ```
 mobile/src/theme/
-  colors.ts            // client/src/styles/colors.ts 값 복제
-  statusColors.ts       // client/src/styles/statusColors.ts 값 복제
+  colors.ts            // core 색상표(lightTokens)를 읽음
+  statusColors.ts       // core 색상표의 status를 읽음
   spacing.ts             // 4/8/12/16/24/32 상수
 
 mobile/src/shared/ui/
@@ -534,7 +533,7 @@ interface PriorityChipsProps {
 ## 디자인 토큰
 
 - 색상: 위 "디자인 언어 → 색상" 표. `mobile/src/theme/colors.ts` / `statusColors.ts`로
-  값 복제(웹 파일 직접 import는 RN 번들러 대상 밖이라 불가 — 값만 동기화).
+  core 색상표를 읽는다.
 - 간격: 4/8/12/16/24/32 (8px 그리드)
 - 반경: 6/8/10/12
 - 터치 타겟: 모든 Pressable 최소 44×44

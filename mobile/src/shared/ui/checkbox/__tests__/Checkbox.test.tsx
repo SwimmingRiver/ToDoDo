@@ -1,5 +1,8 @@
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { describe, it, expect, jest } from "@jest/globals";
+import { StyleSheet } from "react-native";
+import { colors } from "../../../../theme/colors";
+import { statusColors } from "../../../../theme/statusColors";
 import { Checkbox } from "../Checkbox";
 
 describe("Checkbox", () => {
@@ -22,5 +25,15 @@ describe("Checkbox", () => {
     await render(<Checkbox checked={false} onPress={onPress} accessibilityLabel="완료 처리" />);
     fireEvent.press(screen.getByRole("checkbox"));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("체크 색은 기본이 초록(고르기)이고, 넘기면 그 색을 쓴다", async () => {
+    const background = () => StyleSheet.flatten(screen.getByRole("checkbox").props.style).backgroundColor;
+    const view = await render(<Checkbox checked onPress={jest.fn()} accessibilityLabel="항목" />);
+    expect(background()).toBe(colors.brand.fill);
+    await view.rerender(
+      <Checkbox checked onPress={jest.fn()} accessibilityLabel="항목" checkedColor={statusColors.done.main} />,
+    );
+    expect(background()).toBe(statusColors.done.main);
   });
 });
