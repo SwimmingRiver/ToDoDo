@@ -266,7 +266,7 @@ describe("AiPlanScreen", () => {
     const alertCall = mockConfirm.mock.calls.at(-1)!;
     expect(alertCall[0]).toBe("수정한 내용이 사라져요");
     await act(async () => {
-      alertCall[2].find((b) => b.text === "다시 만들기")!.onPress!();
+      alertCall[2]!.find((b) => b.text === "다시 만들기")!.onPress!();
     });
     expect(mockGenerateMutate).toHaveBeenCalledTimes(2);
     expect(mockGenerateMutate.mock.calls[1][0]).toEqual({ goal: "이사 준비", dueDate: null, today: "2026-11-20" });
@@ -380,11 +380,11 @@ describe("AiPlanScreen", () => {
       const [title, message, buttons] = alertArgs();
       expect(title).toBe("수정한 내용이 사라져요");
       expect(message).toBe("편집한 계획을 저장하지 않고 닫을까요?");
-      expect(buttons.map((b) => b.text)).toEqual(["계속 편집", "닫기"]);
+      expect(buttons!.map((b) => b.text)).toEqual(["계속 편집", "닫기"]);
       expect(mockDispatch).not.toHaveBeenCalled();
       expect(preventFlag).toBe(true);
       await act(async () => {
-        buttons.find((b) => b.text === "닫기")!.onPress!();
+        buttons!.find((b) => b.text === "닫기")!.onPress!();
       });
       expect(mockDispatch).toHaveBeenCalledWith(action);
       expect(flagAtDispatch).toBe(false);

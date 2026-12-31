@@ -2,6 +2,7 @@ import { render, act } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { Platform } from "react-native";
+import type { ConfirmContextValue } from "../../shared/ui/confirm/ConfirmProvider";
 
 jest.mock("../../firebase", () => ({ db: {} }));
 const mockHideSplash = jest.fn();
@@ -55,7 +56,16 @@ jest.mock("@react-navigation/native-stack", () => ({
   }),
 }));
 jest.mock("lucide-react-native", () => ({ Sun: () => null, ListTodo: () => null, CalendarDays: () => null, UserRound: () => null, ChartColumn: () => null }));
-jest.mock("../../screens/LoginScreen", () => ({ LoginScreen: () => null }));
+let mockLoginConfirm: ConfirmContextValue | undefined;
+jest.mock("../../screens/LoginScreen", () => ({
+  LoginScreen: () => {
+    const { useConfirm } = jest.requireActual<typeof import("../../shared/ui/confirm/ConfirmProvider")>(
+      "../../shared/ui/confirm/ConfirmProvider",
+    );
+    mockLoginConfirm = useConfirm();
+    return null;
+  },
+}));
 jest.mock("../../screens/TodayScreen", () => ({ TodayScreen: () => null }));
 jest.mock("../../screens/TodoListScreen", () => ({ TodoListScreen: () => null }));
 jest.mock("../../screens/TodoFormScreen", () => ({ TodoFormScreen: () => null }));
@@ -105,6 +115,27 @@ describe("RootNavigator 정리 작업", () => {
     await r.rerender(ui());
     await flush();
     expect(runMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("RootNavigator 확인 창", () => {
+  it("로그인 화면이 사라진 뒤에 띄운 안내도 보인다", async () => {
+    runMock.mockReset().mockResolvedValue({ written: 0, failedSweeps: [] });
+    const client = new QueryClient();
+    const ui = () => (
+      <QueryClientProvider client={client}>
+        <RootNavigator />
+      </QueryClientProvider>
+    );
+    authMock.mockReturnValue({ user: null, loading: false });
+    const r = await render(ui());
+    await flush();
+
+    authMock.mockReturnValue({ user: { uid: "u1" }, loading: false });
+    await r.rerender(ui());
+    await flush();
+    await act(async () => mockLoginConfirm?.show("로그인 방법 연결", "안내"));
+    expect(r.getByText("로그인 방법 연결")).toBeTruthy();
   });
 });
 

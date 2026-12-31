@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import * as AppleAuthentication from "expo-apple-authentication";
@@ -8,6 +8,7 @@ import { isAccountExistsError, isUserCancelledSignIn } from "@tododo/core/dist/a
 import { signInWithGoogle } from "../auth/googleSignIn";
 import { isAppleSignInAvailable, signInWithApple } from "../auth/appleSignIn";
 import { consumeLinkedNotice } from "../auth/linkedNotice";
+import { useConfirm } from "../shared/ui/confirm/ConfirmProvider";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, spacing } from "../theme/spacing";
 
@@ -56,6 +57,7 @@ const DODO_IMAGE = require("../../assets/login-dodo.png");
 const DODO_SIZE = 124;
 
 export const LoginScreen = () => {
+  const confirm = useConfirm();
   const [error, setError] = useState<string | null>(null);
   // 어느 버튼으로 로그인 중인지 — 누른 버튼에만 "로그인 중..."을 보이고, 나머지는 비활성만 한다.
   const [loadingProvider, setLoadingProvider] = useState<"google" | "apple" | null>(null);
@@ -82,7 +84,8 @@ export const LoginScreen = () => {
     setLoadingProvider(provider);
     try {
       const result = await signIn();
-      if (await consumeLinkedNotice(result.user)) Alert.alert("로그인 방법 연결", LINKED_NOTICE);
+      // 이때 로그인 화면은 이미 사라졌을 수 있다. 창은 화면 밖 ConfirmProvider가 그린다.
+      if (await consumeLinkedNotice(result.user)) confirm.show("로그인 방법 연결", LINKED_NOTICE);
     } catch (e) {
       const code = (e as { code?: unknown } | null)?.code;
       if (isUserCancelledSignIn(code)) {

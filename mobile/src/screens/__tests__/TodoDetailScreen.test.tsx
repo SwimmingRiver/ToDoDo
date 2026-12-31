@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { Alert } from "react-native";
 import type { ConfirmContextValue } from "../../shared/ui/confirm/ConfirmProvider";
 
 const mockConfirm = jest.fn<ConfirmContextValue["show"]>();
@@ -323,7 +322,7 @@ describe("TodoDetailScreen", () => {
 
     fireEvent.press(screen.getByTestId("delete-child-child-1"));
 
-    const destructive = mockConfirm.mock.calls.at(-1)?.[2].find((button) => button.style === "destructive");
+    const destructive = mockConfirm.mock.calls.at(-1)?.[2]?.find((button) => button.style === "destructive");
     await destructive?.onPress?.();
 
     expect(mockDeleteTodoMutateAsync).toHaveBeenCalledWith("child-1");
@@ -345,7 +344,7 @@ describe("TodoDetailScreen", () => {
       expect.any(Array),
     );
 
-    const destructive = mockConfirm.mock.calls.at(-1)?.[2].find((button) => button.style === "destructive");
+    const destructive = mockConfirm.mock.calls.at(-1)?.[2]?.find((button) => button.style === "destructive");
     await destructive?.onPress?.();
 
     expect(mockDeleteTodoMutateAsync).toHaveBeenCalledWith("root-1");
@@ -629,7 +628,7 @@ describe("TodoDetailScreen", () => {
     });
 
     it("전환 후 원본 삭제만 실패하면 정리 실패 문구를 띄우고 뒤로 간다", async () => {
-      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [rootTodo({ startAt: START_AT })] });
       mockCreateRecurring.mockResolvedValue([]);
       mockDeleteTodoMutateAsync.mockRejectedValue(new Error("삭제 실패"));
@@ -639,12 +638,11 @@ describe("TodoDetailScreen", () => {
       await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
       await fireEvent.press(screen.getByText("저장"));
 
-      expect(alertSpy).toHaveBeenCalledWith(
+      expect(mockConfirm).toHaveBeenCalledWith(
         expect.any(String),
         "새 반복 일정은 만들었지만 기존 항목을 정리하지 못했어요. 목록을 확인해주세요",
       );
       expect(mockGoBack).toHaveBeenCalled();
-      alertSpy.mockRestore();
     });
 
     it("반복 할 일을 삭제하면 반복 삭제 문구를 띄우고, 확인 시 deleteRecurringSeries만 호출한다", async () => {

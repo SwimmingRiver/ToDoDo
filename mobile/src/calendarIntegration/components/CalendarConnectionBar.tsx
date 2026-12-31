@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { Todo } from "@tododo/core";
@@ -102,8 +102,8 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
         if (allDeleted) {
           toast.show("구글 캘린더 연동을 해제했어요");
         } else {
-          // 사용자가 직접 지워야 하므로 사라지는 토스트 대신 시스템 창으로 알린다.
-          Alert.alert(
+          // 사용자가 직접 지워야 하므로 사라지는 토스트 대신 확인 창으로 알린다.
+          confirm.show(
             "일부 일정이 남아 있어요",
             "연동은 해제했지만 일부 일정이 구글 캘린더에 남아 있을 수 있어요. 구글 캘린더에서 직접 삭제해주세요",
           );

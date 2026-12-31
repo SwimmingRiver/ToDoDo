@@ -97,7 +97,7 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
 | `CheckboxSkeleton` | 단순 회색 바 skeleton row (애니메이션은 `Animated.loop`로 opacity pulse) | 체크박스 특수 애니메이션까지는 이식하지 않고 "로딩 중" 신호만 담당 |
 | `AddButton`(하단 고정, brand.strong 풀폭) | 화면 하단 고정 `Pressable` 버튼, 동일 색/높이(48px)/라운드(10px) | `SafeAreaView`의 하단 인셋 위에 배치 |
 | `datetime-local` input | `@react-native-community/datetimepicker` 네이티브 모달 | 아래 "dueAt/startAt 입력" 절 참고 |
-| `ConfirmModal`(확인 창) | `shared/ui/confirm/ConfirmProvider.tsx`의 `useConfirm().show()` | **정정(2027-01-01)** — 선택지가 있는 창은 모두 공용 확인 창을 쓴다. "확인"만 있는 놓치면 안 되는 안내는 `Alert.alert`를 쓴다 |
+| `ConfirmModal`(확인 창) | `shared/ui/confirm/ConfirmProvider.tsx`의 `useConfirm().show()` | **정정(2027-01-01)** — 선택이 필요한 창과 놓치면 안 되는 안내("확인"만 있는 창)는 모두 공용 확인 창을 쓴다. `Alert.alert`는 쓰지 않는다 |
 
 ---
 

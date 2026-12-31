@@ -32,7 +32,7 @@ const ProgressCard = ({ title, detail, notice }: ProgressContent) => {
 
 /**
  * 몇 초 넘게 걸리고 중간에 멈추면 안 되는 작업의 진행 창. 사용자가 닫을 수 없다(Android 뒤로 가기도 무시).
- * 금방 끝나는 저장에는 쓰지 않는다. 끝난 결과는 토스트나 시스템 창으로 알린다.
+ * 금방 끝나는 저장에는 쓰지 않는다. 끝난 결과는 토스트나 확인 창으로 알린다.
  */
 export const ProgressModal = ({ visible, ...content }: ProgressModalProps) => (
   <Modal transparent animationType="fade" visible={visible} onRequestClose={() => {}}>

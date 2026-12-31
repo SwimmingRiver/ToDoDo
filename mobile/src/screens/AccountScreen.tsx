@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
@@ -111,17 +111,17 @@ export const AccountScreen = () => {
       if (isUserCancelledSignIn(code)) return;
       // 다른 Apple ID로 확인했다 — 사용자 실수라 보고하지 않고 다시 하도록 안내한다.
       if (code === APPLE_ACCOUNT_MISMATCH) {
-        Alert.alert("탈퇴 실패", "가입할 때 쓴 Apple 계정으로 확인해 주세요. 아무것도 삭제되지 않았어요.");
+        confirm.show("탈퇴 실패", "가입할 때 쓴 Apple 계정으로 확인해 주세요. 아무것도 삭제되지 않았어요.");
         return;
       }
       // 실기 재현 없이 원인을 알 수 있게 보고한다(에러 메시지에 서버 오류 내용이 담겨 있다).
       reportError(error, "auth");
       // Apple 해지는 첫 단계라 여기서 실패했으면 아무것도 지우지 않았다.
       if (error instanceof AppleRevokeError) {
-        Alert.alert("탈퇴 실패", "Apple 확인에 실패해 아무것도 삭제되지 않았어요. 다시 시도해 주세요.");
+        confirm.show("탈퇴 실패", "Apple 확인에 실패해 아무것도 삭제되지 않았어요. 다시 시도해 주세요.");
         return;
       }
-      Alert.alert("탈퇴 실패", "일부만 처리됐어요. 다시 시도해 주세요.");
+      confirm.show("탈퇴 실패", "일부만 처리됐어요. 다시 시도해 주세요.");
       return;
     }
     try {
@@ -130,7 +130,7 @@ export const AccountScreen = () => {
     } catch {
       setDeletionStep(null);
       // 계정은 이미 삭제됐다. 세션만 남은 상태라 재실행하면 토큰 갱신에서 끊긴다.
-      Alert.alert("탈퇴 완료", "앱을 다시 실행해 주세요.");
+      confirm.show("탈퇴 완료", "앱을 다시 실행해 주세요.");
     }
   };
 

@@ -40,10 +40,10 @@ export interface ConfirmButton {
 
 export interface ConfirmContextValue {
   /**
-   * 선택이 필요한 확인 창을 띄운다. 인자는 Alert.alert와 같다.
-   * 선택지가 없는 결과 안내는 토스트, 놓치면 안 되는 안내는 Alert.alert를 쓴다.
+   * 선택이 필요하거나 놓치면 안 되는 안내를 띄운다. 인자는 Alert.alert와 같고, 버튼을 생략하면 "확인" 하나다.
+   * 놓쳐도 되는 결과 안내는 토스트를 쓴다. Alert.alert는 앱 디자인과 달라 쓰지 않는다.
    */
-  show: (title: string, message: string | undefined, buttons: ConfirmButton[]) => void;
+  show: (title: string, message?: string, buttons?: ConfirmButton[]) => void;
 }
 
 const ConfirmContext = createContext<ConfirmContextValue>({
@@ -52,6 +52,8 @@ const ConfirmContext = createContext<ConfirmContextValue>({
     throw new Error("ConfirmProvider가 없습니다");
   },
 });
+
+const OK_BUTTONS: ConfirmButton[] = [{ text: "확인" }];
 
 export const useConfirm = (): ConfirmContextValue => useContext(ConfirmContext);
 
@@ -88,10 +90,11 @@ const ConfirmDialog = ({ data, onClose }: ConfirmDialogProps) => {
   };
 
   const isCancel = (button: ConfirmButton) => button.style === "cancel";
-  const cancel = buttons.find(isCancel);
+  // 버튼이 하나면 고를 것이 없으니 그 버튼으로 닫는다.
+  const dismissButton = buttons.find(isCancel) ?? (buttons.length === 1 ? buttons[0] : undefined);
   const dismiss = () => {
-    // 취소가 없는 창은 반드시 골라야 한다.
-    if (cancel) choose(cancel);
+    // 취소 없이 여러 개면 반드시 골라야 한다.
+    if (dismissButton) choose(dismissButton);
   };
 
   const stacked = buttons.length > 2 || fontScale > STACK_FONT_SCALE;
@@ -161,15 +164,22 @@ const ConfirmDialog = ({ data, onClose }: ConfirmDialogProps) => {
   return <FullWindowOverlay>{dialog}</FullWindowOverlay>;
 };
 
+interface ConfirmProviderProps {
+  /** 로그인한 사용자. 로그아웃하거나 계정이 바뀌면 이전 계정의 선택 창을 닫는다. */
+  uid?: string | null;
+  children: ReactNode;
+}
+
 /**
  * 공용 확인 창(웹 ConfirmModal 대응). 화면을 닫은 뒤에도 뜰 수 있도록 화면들 바깥에 한 번만 둔다.
+ * 로그인 화면이 사라지며 뜨는 안내도 있어 로그인 여부와 무관하게 늘 마운트해 둔다.
  * 한 번에 하나만 보이고, 떠 있는 동안 부른 다른 창은 차례를 기다린다.
  */
-export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
+export const ConfirmProvider = ({ uid = null, children }: ConfirmProviderProps) => {
   const [queue, setQueue] = useState<ConfirmData[]>([]);
   const nextId = useRef(0);
 
-  const show = useCallback((title: string, message: string | undefined, buttons: ConfirmButton[]) => {
+  const show = useCallback((title: string, message?: string, buttons: ConfirmButton[] = OK_BUTTONS) => {
     // iOS 키보드는 앱 위의 별도 창이라 확인 창을 가릴 수 있다.
     Keyboard.dismiss();
     nextId.current += 1;
@@ -181,6 +191,15 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   const handleClose = useCallback((id: number) => setQueue((current) => current.filter((item) => item.id !== id)), []);
   const value = useMemo(() => ({ show }), [show]);
+
+  // 삭제 같은 선택 창이 다음 계정 화면에 남으면 안 된다. "확인"만 있는 안내(예: 탈퇴 결과)는 읽을 수 있게 둔다.
+  const previousUid = useRef(uid);
+  useEffect(() => {
+    const previous = previousUid.current;
+    previousUid.current = uid;
+    if (previous === null || previous === uid) return;
+    setQueue((current) => current.filter((item) => item.buttons.length === 1));
+  }, [uid]);
 
   const data = queue[0];
   return (

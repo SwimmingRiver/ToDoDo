@@ -173,4 +173,45 @@ describe("ConfirmProvider", () => {
     expect(color("삭제")).toBe("#BE3433");
     expect(color("적용")).not.toBe(color("삭제"));
   });
+
+  it("버튼을 생략하면 확인 하나만 보이고 누르면 닫힌다", async () => {
+    await renderProvider();
+    await show("탈퇴 실패", "다시 시도해 주세요.");
+    expect(labels()).toEqual(["확인"]);
+    await fireEvent.press(screen.getByText("확인"));
+    expect(screen.queryByTestId("confirm-dialog")).toBeNull();
+  });
+
+  it("확인만 있는 창은 Android 뒤로 가기로도 닫힌다", async () => {
+    Platform.OS = "android";
+    await renderProvider();
+    await show("탈퇴 실패", "다시 시도해 주세요.");
+    await fireEvent(screen.getByTestId("confirm-modal"), "requestClose");
+    expect(screen.queryByTestId("confirm-dialog")).toBeNull();
+  });
+
+  describe("계정이 바뀔 때", () => {
+    const ui = (uid: string | null) => (
+      <ConfirmProvider uid={uid}>
+        <Capture />
+      </ConfirmProvider>
+    );
+
+    it.each([null, "u2"])("u1에서 %s(으)로 바뀌면 선택 창은 닫고 확인만 있는 안내는 남긴다", async (next) => {
+      const { rerender } = await render(ui("u1"));
+      await show("할 일 삭제", "삭제할까요?", twoButtons);
+      await show("탈퇴 실패", "일부만 처리됐어요.");
+      await rerender(ui(next));
+      expect(screen.queryByText("할 일 삭제")).toBeNull();
+      expect(screen.getByText("탈퇴 실패")).toBeTruthy();
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it("로그인하는 순간 띄운 안내는 그대로 남는다", async () => {
+      const { rerender } = await render(ui(null));
+      await show("로그인 방법 연결", "이제 둘 다로 로그인할 수 있어요");
+      await rerender(ui("u1"));
+      expect(screen.getByText("로그인 방법 연결")).toBeTruthy();
+    });
+  });
 });

@@ -1,5 +1,4 @@
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { Todo } from "@tododo/core";
 import { DisconnectPartialError, type SyncSnapshot } from "@tododo/core/dist/calendarSync/index.js";
@@ -65,7 +64,6 @@ beforeEach(() => {
   mockPremium = { isPremium: true, isLoading: false };
   mockStatus = { data: { connected: false, status: "active" }, isLoading: false };
   mockLoadSnapshot.mockResolvedValue(new Map() as SyncSnapshot);
-  jest.spyOn(Alert, "alert").mockImplementation(() => {});
   jest.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -222,12 +220,12 @@ describe("CalendarConnectionBar 해제", () => {
     expect(mockDisconnect).toHaveBeenCalledWith([{ id: "a", googleEventId: "ev-a" }], ["ev-gone"], expect.any(Function));
   });
 
-  it("일부가 남으면 놓치지 않게 시스템 창으로 알린다", async () => {
+  it("일부가 남으면 놓치지 않게 확인 창으로 알린다", async () => {
     mockDisconnect.mockResolvedValue({ allDeleted: false });
     await render(<CalendarConnectionBar todos={[]} />);
     await confirmDisconnect();
     await waitFor(() =>
-      expect(Alert.alert).toHaveBeenCalledWith(
+      expect(mockConfirm).toHaveBeenCalledWith(
         "일부 일정이 남아 있어요",
         "연동은 해제했지만 일부 일정이 구글 캘린더에 남아 있을 수 있어요. 구글 캘린더에서 직접 삭제해주세요",
       ),
