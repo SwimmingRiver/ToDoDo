@@ -1,5 +1,6 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
+import { fontSize } from "@/styles/fontSize";
 
 export const Group = styled.section`
   flex-shrink: 0;
@@ -19,9 +20,9 @@ export const GroupTitle = styled.h2<{ $overdue?: boolean }>`
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: ${({ $overdue }) => ($overdue ? colors.danger.text : colors.text.primary)};
+  font-size: ${fontSize.caption};
+  font-weight: 500;
+  color: ${({ $overdue }) => ($overdue ? colors.danger.text : colors.text.tertiary)};
 `;
 
 export const GroupCount = styled.span`

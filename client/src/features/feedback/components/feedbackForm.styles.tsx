@@ -2,6 +2,7 @@ import { styled, keyframes } from "styled-components";
 import { media } from "@/styles/breakpoints";
 import { fieldBox } from "@/shared/ui/field";
 import { colors } from "@/styles/colors";
+import { buttonBox } from "@/shared/ui/button";
 
 const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 const scaleIn = keyframes`
@@ -81,11 +82,7 @@ export const ButtonGroup = styled.div`
 `;
 
 export const Button = styled.button<{ $variant?: "primary" }>`
-  padding: 10px 20px;
-  font-size: 14px;
-  font-weight: 500;
-  border-radius: 8px;
-  cursor: pointer;
+  ${buttonBox}
   transition: background-color 0.2s ease, opacity 0.2s ease;
 
   ${({ $variant }) =>

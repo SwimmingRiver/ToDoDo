@@ -1,6 +1,7 @@
 import { css, keyframes, styled } from "styled-components";
 import { media } from "../../../../styles/breakpoints";
 import { colors } from "@/styles/colors";
+import { buttonBox } from "@/shared/ui/button";
 import { ChildTodoCardList } from "../projectCard.styles";
 
 const slideIn = keyframes`
@@ -344,18 +345,8 @@ const DeleteButtonLabel = styled.span`
 `;
 
 const Button = styled.button<{ $variant?: "primary" | "secondary" | "danger" }>`
-  padding: 10px 20px;
-  font-size: 14px;
-  font-weight: 500;
-  border-radius: 8px;
-  cursor: pointer;
-  min-height: 44px;
+  ${buttonBox}
   transition: background-color 0.15s ease, border-color 0.15s ease;
-
-  &:focus-visible {
-    outline: 2px solid ${colors.brand.strong};
-    outline-offset: 2px;
-  }
 
   ${({ $variant }) =>
     $variant === "primary"

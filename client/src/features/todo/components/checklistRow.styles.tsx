@@ -1,5 +1,6 @@
 import { styled, css } from "styled-components";
 import { colors } from "@/styles/colors";
+import { fontSize } from "@/styles/fontSize";
 import { media } from "@/styles/breakpoints";
 import { statusColors, type Status } from "@/styles/statusColors";
 
@@ -17,11 +18,11 @@ export const RowItem = styled.li`
   }
 `;
 
-export const RowLine = styled.div<{ $child?: boolean }>`
+export const RowLine = styled.div`
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: ${({ $child }) => ($child ? "44px" : "46px")};
+  gap: 12px;
+  min-height: 44px;
   padding: 0 4px;
   border-bottom: 1px solid ${colors.border.tertiary};
 
@@ -29,7 +30,7 @@ export const RowLine = styled.div<{ $child?: boolean }>`
      첫 줄은 링·제목·동작·메뉴, 둘째 줄은 제목 아래에 메타(지남·하위 진행)를 둔다. */
   ${media.mobile} {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) auto auto;
+    grid-template-columns: 18px minmax(0, 1fr) auto auto;
     column-gap: 0;
     row-gap: 0;
     align-items: center;
@@ -43,14 +44,13 @@ const ringColor = (status: Status, overdue?: boolean) =>
 export const StatusRing = styled.span<{
   $status: Status;
   $overdue?: boolean;
-  $size: number;
 }>`
   position: relative;
   flex: none;
-  width: ${({ $size }) => $size}px;
-  height: ${({ $size }) => $size}px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  border: 2px solid ${({ $status, $overdue }) => ringColor($status, $overdue)};
+  border: 1.5px solid ${({ $status, $overdue }) => ringColor($status, $overdue)};
 
   ${({ $status }) =>
     $status === "doing" &&
@@ -68,16 +68,16 @@ export const StatusRing = styled.span<{
         position: absolute;
         left: 50%;
         top: 45%;
-        width: 5px;
-        height: 10px;
+        width: 4px;
+        height: 8px;
         border: solid ${colors.brand.onStrong};
-        border-width: 0 2px 2px 0;
+        border-width: 0 1.5px 1.5px 0;
         transform: translate(-50%, -50%) rotate(45deg);
       }
     `}
 `;
 
-// 링은 22px 그대로 두고 누르는 영역만 44px로 넓힌다. 음수 여백으로 한 줄 레이아웃은 유지한다.
+// 링은 오늘 화면의 체크 원과 같은 18px로 두고 누르는 영역만 44px로 넓힌다. 음수 여백으로 한 줄 레이아웃은 유지한다.
 export const RingButton = styled.button`
   flex: none;
   display: flex;
@@ -85,7 +85,7 @@ export const RingButton = styled.button`
   justify-content: center;
   width: 44px;
   height: 44px;
-  margin: 0 -11px;
+  margin: 0 -13px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -106,7 +106,7 @@ export const TitleButton = styled.button<{ $done?: boolean }>`
   border: none;
   background: none;
   font: inherit;
-  font-size: 15px;
+  font-size: ${fontSize.body};
   text-align: left;
   cursor: pointer;
   color: ${colors.text.primary};
@@ -138,7 +138,7 @@ export const Meta = styled.div`
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: ${fontSize.caption};
   color: ${colors.text.secondary};
 
   ${media.mobile} {
@@ -194,7 +194,7 @@ export const ProgressToggle = styled.button`
   border: none;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: ${fontSize.caption};
   color: ${colors.text.secondary};
   cursor: pointer;
 
@@ -259,7 +259,7 @@ export const MenuItem = styled.button<{ $danger?: boolean }>`
   border-radius: 6px;
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: ${fontSize.body};
   text-align: left;
   cursor: pointer;
   color: ${({ $danger }) => ($danger ? colors.danger.text : colors.text.primary)};
@@ -275,7 +275,7 @@ export const MenuItem = styled.button<{ $danger?: boolean }>`
 `;
 
 export const ChildList = styled.ul`
-  margin: 0 0 0 15px;
+  margin: 0 0 0 12px;
   padding: 0 0 0 20px;
   border-left: 2px solid ${colors.border.tertiary};
 `;
