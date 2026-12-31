@@ -22,7 +22,6 @@ const RecurrenceTypeTabs = ({ value, onChange }: RecurrenceTypeTabsProps) => (
         role="tab"
         aria-selected={value === type}
         aria-controls="recurrence-detail-panel"
-        $active={value === type}
         onClick={() => onChange(type)}
       >
         {TYPE_LABELS[type]}

@@ -170,7 +170,6 @@ const RecurrenceFields = ({
                       role="tab"
                       aria-selected={value.endType === type}
                       aria-controls="recurrence-detail-panel"
-                      $active={value.endType === type}
                       onClick={() => handleEndTypeChange(type)}
                     >
                       {label}

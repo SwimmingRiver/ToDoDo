@@ -39,7 +39,7 @@ export const Card = styled.section`
   padding: 16px;
   border: 1px solid ${colors.border.tertiary};
   border-radius: ${radius.md};
-  background-color: ${colors.background.secondary};
+  background-color: ${colors.background.primary};
 `;
 
 export const BenefitList = styled.ul`

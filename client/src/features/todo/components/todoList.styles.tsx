@@ -9,11 +9,11 @@ const TodoListContainer = styled.div`
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  padding: 8px 16px;
   overflow: hidden;
 
   ${media.mobile} {
-    padding: 12px 8px;
+    padding: 12px 16px;
   }
 `;
 
