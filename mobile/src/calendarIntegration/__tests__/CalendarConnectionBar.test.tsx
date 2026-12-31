@@ -182,7 +182,7 @@ describe("CalendarConnectionBar 해제", () => {
     await render(<CalendarConnectionBar todos={makeSynced(23)} />);
     await confirmDisconnect();
     expect(screen.getByText("구글 캘린더 연동 해제 중…")).toBeTruthy();
-    expect(screen.getByText("완료될 때까지 앱을 닫거나 다른 앱으로 이동하지 마세요.")).toBeTruthy();
+    expect(screen.getByText("완료될 때까지 앱을 닫거나\n다른 앱으로 이동하지 마세요.")).toBeTruthy();
     expect(screen.getByText("일정 23개 중 0개 정리")).toBeTruthy();
     await act(async () => mockDisconnect.mock.calls[0][2]?.(10));
     expect(screen.getByText("일정 23개 중 10개 정리")).toBeTruthy();

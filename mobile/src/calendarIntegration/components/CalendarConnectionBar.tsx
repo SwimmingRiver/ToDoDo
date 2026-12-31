@@ -169,7 +169,7 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
             ? `일정 ${disconnectProgress.total}개 중 ${disconnectProgress.processed}개 정리`
             : undefined
         }
-        notice="완료될 때까지 앱을 닫거나 다른 앱으로 이동하지 마세요."
+        notice={"완료될 때까지 앱을 닫거나\n다른 앱으로 이동하지 마세요."}
       />
     </View>
   );
