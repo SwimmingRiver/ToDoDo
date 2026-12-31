@@ -36,9 +36,11 @@ const FOOTER_HEIGHT = 64;
 export interface ToastContextValue {
   /** 결과 안내를 잠깐 띄운다. 선택이 필요하거나 놓치면 안 되는 안내는 Alert.alert를 쓴다. */
   show: (title: string, description?: string) => void;
+  /** 화면 하단에 다른 안내(오늘 화면의 "실행 취소" 등)가 있을 때 가리지 않게 토스트를 그 높이만큼 올린다. 사라지면 0. */
+  setBottomOffset: (offset: number) => void;
 }
 
-const ToastContext = createContext<ToastContextValue>({ show: () => {} });
+const ToastContext = createContext<ToastContextValue>({ show: () => {}, setBottomOffset: () => {} });
 
 export const useToast = (): ToastContextValue => useContext(ToastContext);
 
@@ -91,11 +93,12 @@ interface ToastData {
 
 interface ToastProps {
   toast: ToastData;
+  bottomOffset: number;
   reduceMotion: boolean;
   onHidden: (id: number) => void;
 }
 
-const Toast = ({ toast, reduceMotion, onHidden }: ToastProps) => {
+const Toast = ({ toast, bottomOffset, reduceMotion, onHidden }: ToastProps) => {
   const { id, title, description } = toast;
   const insets = useSafeAreaInsets();
   const keyboardOverlap = useKeyboardOverlap();
@@ -116,7 +119,10 @@ const Toast = ({ toast, reduceMotion, onHidden }: ToastProps) => {
       testID="toast"
       style={[
         styles.toast,
-        { bottom: Math.max(insets.bottom + TAB_BAR_HEIGHT + FOOTER_HEIGHT, keyboardOverlap), opacity: visibility },
+        {
+          bottom: Math.max(insets.bottom + TAB_BAR_HEIGHT + FOOTER_HEIGHT + bottomOffset, keyboardOverlap),
+          opacity: visibility,
+        },
         !reduceMotion && {
           transform: [
             { translateY: visibility.interpolate({ inputRange: [0, 1], outputRange: [SLIDE_DISTANCE, 0] }) },
@@ -137,6 +143,7 @@ const Toast = ({ toast, reduceMotion, onHidden }: ToastProps) => {
  */
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toast, setToast] = useState<ToastData | null>(null);
+  const [bottomOffset, setBottomOffset] = useState(0);
   const nextId = useRef(0);
   const screenReaderEnabled = useAccessibilitySetting(readScreenReader, "screenReaderChanged");
   const reduceMotion = useAccessibilitySetting(readReduceMotion, "reduceMotionChanged");
@@ -148,11 +155,19 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const handleHidden = useCallback((id: number) => {
     setToast((current) => (current?.id === id ? null : current));
   }, []);
-  const value = useMemo(() => ({ show }), [show]);
+  const value = useMemo(() => ({ show, setBottomOffset }), [show]);
 
   const renderToast = () => {
     if (!toast) return null;
-    const content = <Toast key={toast.id} toast={toast} reduceMotion={reduceMotion} onHidden={handleHidden} />;
+    const content = (
+      <Toast
+        key={toast.id}
+        toast={toast}
+        bottomOffset={bottomOffset}
+        reduceMotion={reduceMotion}
+        onHidden={handleHidden}
+      />
+    );
     // RN Modal은 별도 창 계층이라 일반 뷰는 그 뒤에 가려진다. iOS에서는 창 맨 위에 직접 붙인다.
     // 단, 붙는 순간 VoiceOver 초점을 가져가므로 VoiceOver 사용 중에는 일반 뷰로 둔다(내용은 NoticeBar가 읽어 준다).
     if (Platform.OS !== "ios" || screenReaderEnabled) return content;

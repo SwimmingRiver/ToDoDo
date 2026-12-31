@@ -123,6 +123,17 @@ describe("ToastProvider", () => {
     expect(open).toBeGreaterThan(closed);
   });
 
+  it("화면 하단에 다른 안내가 있으면 그 높이만큼 올리고, 사라지면 되돌린다", async () => {
+    await renderProvider();
+    await show("안내");
+    const bottom = () => StyleSheet.flatten(screen.getByTestId("toast").props.style).bottom as number;
+    const base = bottom();
+    await act(async () => toast.setBottomOffset(56));
+    expect(bottom()).toBe(base + 56);
+    await act(async () => toast.setBottomOffset(0));
+    expect(bottom()).toBe(base);
+  });
+
   it("동작 줄이기를 켜면 움직이지 않는다", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
     await renderProvider();
