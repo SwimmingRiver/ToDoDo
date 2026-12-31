@@ -9,7 +9,7 @@ import {
   ClipboardList,
   Plus,
   SearchX,
-  Sparkles,
+  Goal,
 } from "lucide-react-native";
 import {
   buildCompletedGroups,
@@ -373,7 +373,7 @@ export const TodoListScreen = () => {
             accessibilityLabel="AI로 계획"
             style={({ pressed }) => [styles.aiButton, pressed && styles.aiButtonPressed]}
           >
-            <Sparkles size={16} color={colors.brand.strong} />
+            <Goal size={16} color={colors.brand.strong} />
             <Text style={styles.aiButtonText}>AI로 계획</Text>
           </Pressable>
           <Pressable

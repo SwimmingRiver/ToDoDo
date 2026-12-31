@@ -1,5 +1,13 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
-import { formatTodayLabel, formatDueTime } from "../formatToday";
+import { formatTodayLabel, formatDueTime, formatMonthDay } from "../formatToday";
+
+describe("formatMonthDay", () => {
+  it("UTC ISO를 로컬 날짜의 '6월 5일'로 바꾼다", () => {
+    // 로컬 자정 직후·직전이라, UTC 문자열을 잘라 쓰면 어느 시간대에서든 하루 어긋난다.
+    expect(formatMonthDay(new Date(2026, 5, 5, 0, 30).toISOString())).toBe("6월 5일");
+    expect(formatMonthDay(new Date(2026, 5, 5, 23, 30).toISOString())).toBe("6월 5일");
+  });
+});
 
 describe("formatTodayLabel", () => {
   beforeEach(() => {

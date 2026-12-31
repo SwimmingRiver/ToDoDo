@@ -35,3 +35,9 @@ export function formatDueTime(dueAt: string): string | null {
 
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
+
+/** UTC ISO → 로컬 달력 기준 "6월 20일"(문자열을 자르지 않고 로컬 게터로 뽑는다). */
+export const formatMonthDay = (iso: string): string => {
+  const date = new Date(iso);
+  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+};

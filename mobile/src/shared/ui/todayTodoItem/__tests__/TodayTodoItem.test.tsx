@@ -1,8 +1,10 @@
 import { render, screen, fireEvent, act, within } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+import { StyleSheet } from "react-native";
 import type { Todo } from "@tododo/core";
 import { TodayTodoItem } from "../TodayTodoItem";
 import { colors } from "../../../../theme/colors";
+import { statusColors } from "../../../../theme/statusColors";
 import { urgencyColors } from "../../../../theme/urgencyColors";
 
 let mockIsLargeText = false;
@@ -42,6 +44,19 @@ describe("TodayTodoItem", () => {
       <TodayTodoItem todo={baseTodo} selectedDate="2026-06-15" onToggleDone={jest.fn()} onPress={jest.fn()} />,
     );
     expect(screen.getByText("테스트 할 일")).toBeTruthy();
+  });
+
+  it("완료한 할 일의 원은 목록·캘린더와 같은 완료 색(보라)이다", async () => {
+    await render(
+      <TodayTodoItem
+        todo={{ ...baseTodo, status: "done", doneAt: "2026-06-15T03:00:00.000Z" }}
+        selectedDate="2026-06-15"
+        onToggleDone={jest.fn()}
+        onPress={jest.fn()}
+      />,
+    );
+    const style = StyleSheet.flatten(screen.getByRole("checkbox").props.style);
+    expect(style.backgroundColor).toBe(statusColors.done.main);
   });
 
   it("체크박스를 누르면 onToggleDone이 호출된다", async () => {
