@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 import { useSyncExternalStore, type ReactNode } from "react";
-import { Alert } from "react-native";
+import type { ConfirmContextValue } from "../../shared/ui/confirm/ConfirmProvider";
+
+const mockConfirm = jest.fn<ConfirmContextValue["show"]>();
+jest.mock("../../shared/ui/confirm/ConfirmProvider", () => ({
+  useConfirm: () => ({ show: (...args: Parameters<ConfirmContextValue["show"]>) => mockConfirm(...args) }),
+}));
 
 const mockMutateAsync = jest.fn<(input: unknown) => Promise<string>>();
 // 실제 useMutation처럼 저장하는 동안만 isPending이 true다.
@@ -692,9 +697,8 @@ describe("TodoFormScreen", () => {
 
   describe("시트 닫기와 헤더 버튼", () => {
     const action = { type: "GO_BACK" };
-    let alertSpy: ReturnType<typeof jest.spyOn>;
     const alertButtons = () =>
-      (alertSpy as unknown as jest.Mock).mock.calls.at(-1)?.[2] as { text: string; onPress?: () => void }[];
+      mockConfirm.mock.calls.at(-1)?.[2] ?? [];
     const renderForm = async () => {
       const { TodoFormScreen } = await import("../TodoFormScreen");
       await render(<><HeaderHost /><TodoFormScreen /></>);
@@ -705,10 +709,7 @@ describe("TodoFormScreen", () => {
     };
 
     beforeEach(() => {
-      alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    });
-    afterEach(() => {
-      (alertSpy as unknown as jest.Mock).mockRestore();
+      mockConfirm.mockClear();
     });
 
     it("제목이 비어 있으면 추가를 누를 수 없고, 쓰면 누를 수 있다", async () => {
@@ -731,7 +732,7 @@ describe("TodoFormScreen", () => {
       await typeTitle("쓰던 할 일");
       expect(mockPreventFlag).toBe(true);
       await act(async () => mockPreventCb?.({ data: { action } }));
-      expect(alertSpy).toHaveBeenCalledWith("작성 중인 내용을 버릴까요?", undefined, expect.any(Array));
+      expect(mockConfirm).toHaveBeenCalledWith("작성 중인 내용을 버릴까요?", undefined, expect.any(Array));
       expect(mockDispatch).not.toHaveBeenCalled();
 
       await act(async () => alertButtons().find((b) => b.text === "버리기")?.onPress?.());
@@ -759,7 +760,7 @@ describe("TodoFormScreen", () => {
       });
       expect(mockPreventFlag).toBe(true);
       await act(async () => mockPreventCb?.({ data: { action } }));
-      expect(alertSpy).not.toHaveBeenCalled();
+      expect(mockConfirm).not.toHaveBeenCalled();
       expect(screen.getByLabelText("취소").props.accessibilityState.disabled).toBe(true);
     });
 
@@ -777,7 +778,7 @@ describe("TodoFormScreen", () => {
         });
         expect(screen.getByLabelText("취소").props.accessibilityState.disabled).toBe(false);
         await act(async () => mockPreventCb?.({ data: { action } }));
-        expect(alertSpy).toHaveBeenCalledWith("아직 저장하고 있어요", expect.any(String), expect.any(Array));
+        expect(mockConfirm).toHaveBeenCalledWith("아직 저장하고 있어요", expect.any(String), expect.any(Array));
         await act(async () => alertButtons().find((b) => b.text === "닫기")?.onPress?.());
         expect(mockDispatch).toHaveBeenCalledWith(action);
       } finally {

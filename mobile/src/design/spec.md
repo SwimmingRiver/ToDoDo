@@ -97,7 +97,7 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
 | `CheckboxSkeleton` | 단순 회색 바 skeleton row (애니메이션은 `Animated.loop`로 opacity pulse) | 체크박스 특수 애니메이션까지는 이식하지 않고 "로딩 중" 신호만 담당 |
 | `AddButton`(하단 고정, brand.strong 풀폭) | 화면 하단 고정 `Pressable` 버튼, 동일 색/높이(48px)/라운드(10px) | `SafeAreaView`의 하단 인셋 위에 배치 |
 | `datetime-local` input | `@react-native-community/datetimepicker` 네이티브 모달 | 아래 "dueAt/startAt 입력" 절 참고 |
-| `ConfirmModal`(삭제 확인) | 기존 `Alert.alert` 유지 | **의도적 예외** — 아래 "의사결정" 참고 |
+| `ConfirmModal`(확인 창) | `shared/ui/confirm/ConfirmProvider.tsx`의 `useConfirm().show()` | **정정(2027-01-01)** — 선택지가 있는 창은 모두 공용 확인 창을 쓴다. "확인"만 있는 놓치면 안 되는 안내는 `Alert.alert`를 쓴다 |
 
 ---
 
@@ -559,7 +559,8 @@ interface PriorityChipsProps {
    만약 테스트 계약을 그대로 유지하고 싶다면 탭-사이클을 유지하되 시각(색/아이콘/모양)만
    웹과 맞추는 대안도 가능 — 이 경우 인터랙션은 웹과 다르다는 점만 감수하면 된다.
 
-3. **삭제 확인은 네이티브 `Alert.alert` 유지 (권장, 웹 `ConfirmModal`과 다름)** — 파괴적 확인은
+3. ~~삭제 확인은 네이티브 `Alert.alert` 유지~~ — **번복(2027-01-01): 공용 확인 창으로 교체.**
+   기본 창이 앱 디자인과 달라 보이고 웹과도 달라 바꿨다. 아래는 당시 판단이다. 파괴적 확인은
    모바일에서 OS 네이티브 다이얼로그를 쓰는 것이 플랫폼 관례이고, 이미 구현·테스트되어 있어
    위험이 낮다. "시각적으로 차이 없음"은 색/레이아웃/컴포넌트 언어의 일관성을 뜻하는 것으로
    해석해, 파괴적 확인처럼 OS 관례가 강한 지점은 예외로 둔다. 완전한 시각 동일성을 원하면
@@ -585,7 +586,7 @@ interface PriorityChipsProps {
 
 1. 우선순위 UI → **3-세그먼트 칩** 채택
 2. 상태 변경 인터랙션 → **탭→바텀시트 3택**으로 변경 채택. `TodoListScreen.test.tsx`의 상태 토글 테스트 3~4건 재작성 필요.
-3. 삭제 확인 → 기존 **`Alert.alert` 유지** (ConfirmModal 이식 안 함)
+3. 삭제 확인 → 기존 **`Alert.alert` 유지** (ConfirmModal 이식 안 함) → **2027-01-01 번복: 공용 확인 창으로 교체**
 4. 신규 의존성 3개(`@react-native-community/datetimepicker`, `lucide-react-native`, `react-native-svg`) **설치 진행** 승인
 
 ## 의사결정 확정 (2026-08-25, 사용자 승인 — TodoListScreen 재설계분)

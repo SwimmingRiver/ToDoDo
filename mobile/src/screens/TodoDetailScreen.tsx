@@ -24,6 +24,7 @@ import {
 import type { TodoListStackParamList } from "../navigation/types";
 import { useTodos } from "../hooks/useTodos";
 import { useToggleDone } from "../hooks/useToggleDone";
+import { useConfirm } from "../shared/ui/confirm/ConfirmProvider";
 import { useToast } from "../shared/ui/toast/ToastProvider";
 import { useUpdateTodo } from "../hooks/useUpdateTodo";
 import { useDeleteTodo } from "../hooks/useDeleteTodo";
@@ -89,6 +90,7 @@ export const TodoDetailScreen = () => {
   } = useUpdateTodo();
   const toggleDone = useToggleDone({ childRowsStay: true });
   const toast = useToast();
+  const confirm = useConfirm();
   const { mutateAsync: deleteTodo, isPending: isDeletePending } = useDeleteTodo();
   const { mutateAsync: createRecurringTodo, isPending: isCreateRecurringPending } =
     useCreateRecurringTodo();
@@ -244,7 +246,7 @@ export const TodoDetailScreen = () => {
     // 웹과 동일: 반복 시리즈였던 할 일의 저장(규칙 변경·끄기·일반 필드만 수정 모두)은
     // 시리즈 전체 수정 확인을 먼저 거친다.
     if (todo.recurrence != null) {
-      Alert.alert(SERIES_EDIT_TITLE, SERIES_EDIT_MESSAGE, [
+      confirm.show(SERIES_EDIT_TITLE, SERIES_EDIT_MESSAGE, [
         { text: "취소", style: "cancel" },
         { text: "이후 일정에 적용", onPress: () => handleConfirmSeriesEdit(updated) },
       ]);
@@ -316,7 +318,7 @@ export const TodoDetailScreen = () => {
   const handleDeleteSelfRequest = () => {
     const { recurrenceId } = todo;
     if (recurrenceId) {
-      Alert.alert(
+      confirm.show(
         "할 일 삭제",
         `"${todo.title}"은(는) 반복 일정이에요.\n\n삭제하면 이 반복의 모든 일정이 함께 삭제돼요.`,
         [
@@ -332,7 +334,7 @@ export const TodoDetailScreen = () => {
     }
 
     const isRoot = todo.parentId === null;
-    Alert.alert(
+    confirm.show(
       isRoot ? "프로젝트 삭제" : "할 일 삭제",
       isRoot
         ? "하위 할 일도 함께 삭제돼요. 삭제할까요?"
@@ -348,7 +350,7 @@ export const TodoDetailScreen = () => {
     const child = childTodos.find((t) => t.id === childId);
     if (!child) return;
 
-    Alert.alert(
+    confirm.show(
       "할 일 삭제",
       `"${child.title}"을(를) 삭제할까요?`,
       [

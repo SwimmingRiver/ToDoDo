@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
-import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { DEFAULT_REMINDER_SETTING, reminderSettingLabel } from "@tododo/core/dist/reminders/index.js";
 import { useAuthState } from "../../auth/useAuthState";
 import { reportError } from "../../shared/lib/sentry";
+import { useConfirm } from "../../shared/ui/confirm/ConfirmProvider";
 import { useReminderDefault } from "../hooks/useReminderSettings";
 import { enablePushOnThisDevice, getPushPermission } from "../push/pushClient";
 
@@ -38,6 +38,7 @@ export const ReminderPromptProvider = ({ children }: { children: ReactNode }) =>
   const { user } = useAuthState();
   const uid = user?.uid;
   const { data: reminderDefault = DEFAULT_REMINDER_SETTING } = useReminderDefault();
+  const confirm = useConfirm();
   // 권한 확인·스누즈 확인이 비동기라, 연달아 호출돼도 안내가 겹쳐 뜨지 않게 막는다.
   // 안내가 떠 있는 동안에도 유지하고, 버튼을 누르면 푼다.
   const activeRef = useRef(false);
@@ -70,7 +71,7 @@ export const ReminderPromptProvider = ({ children }: { children: ReactNode }) =>
         if ((await getPushPermission()) !== "undetermined") return;
         if (await isSnoozed(Date.now())) return;
         shown = true;
-        Alert.alert(
+        confirm.show(
           "마감 알림",
           `마감 ${label}에 알려 드릴까요?`,
           [
@@ -97,7 +98,7 @@ export const ReminderPromptProvider = ({ children }: { children: ReactNode }) =>
         if (!shown) activeRef.current = false;
       }
     })();
-  }, [reminderDefault, snooze, enable]);
+  }, [reminderDefault, snooze, enable, confirm]);
 
   const value = useMemo(() => ({ maybePrompt }), [maybePrompt]);
 

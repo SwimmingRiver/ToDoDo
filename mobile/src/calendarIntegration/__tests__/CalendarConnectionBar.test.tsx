@@ -3,6 +3,12 @@ import { Alert } from "react-native";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { Todo } from "@tododo/core";
 import { DisconnectPartialError, type SyncSnapshot } from "@tododo/core/dist/calendarSync/index.js";
+import type { ConfirmContextValue } from "../../shared/ui/confirm/ConfirmProvider";
+
+const mockConfirm = jest.fn<ConfirmContextValue["show"]>();
+jest.mock("../../shared/ui/confirm/ConfirmProvider", () => ({
+  useConfirm: () => ({ show: (...args: Parameters<ConfirmContextValue["show"]>) => mockConfirm(...args) }),
+}));
 
 const mockReportError = jest.fn();
 jest.mock("../../shared/lib/sentry", () => ({ reportError: (...args: unknown[]) => mockReportError(...args) }));
@@ -152,13 +158,13 @@ describe("CalendarConnectionBar 해제", () => {
     mockStatus = { data: { connected: true, status: "active" }, isLoading: false };
   });
 
-  const pressAlertButton = async (text: string) => {
-    const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2];
+  const pressConfirmButton = async (text: string) => {
+    const buttons = mockConfirm.mock.calls.at(-1)?.[2];
     await act(async () => buttons?.find((b) => b.text === text)?.onPress?.());
   };
   const confirmDisconnect = async () => {
     await fireEvent.press(screen.getByText("연동 해제"));
-    await pressAlertButton("연동 해제");
+    await pressConfirmButton("연동 해제");
   };
   const makeSynced = (count: number) =>
     Array.from({ length: count }, (_, i) => makeTodo({ id: `t${i}`, googleEventId: `ev-${i}` }));
@@ -166,12 +172,12 @@ describe("CalendarConnectionBar 해제", () => {
   it("먼저 확인 창을 띄우고, 취소하면 해제하지 않는다", async () => {
     await render(<CalendarConnectionBar todos={makeSynced(1)} />);
     await fireEvent.press(screen.getByText("연동 해제"));
-    expect(Alert.alert).toHaveBeenCalledWith(
+    expect(mockConfirm).toHaveBeenCalledWith(
       "구글 캘린더 연동을 해제할까요?",
       "ToDoDo가 구글 캘린더에 추가한 일정이 지워져요. ToDoDo의 할 일은 그대로 있어요.",
       expect.anything(),
     );
-    await pressAlertButton("취소");
+    await pressConfirmButton("취소");
     expect(mockDisconnect).not.toHaveBeenCalled();
     expect(screen.queryByText("구글 캘린더 연동 해제 중…")).toBeNull();
   });

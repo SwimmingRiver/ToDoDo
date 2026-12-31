@@ -44,7 +44,7 @@ export interface ToastAction {
 
 export interface ToastContextValue {
   /**
-   * 결과 안내를 잠깐 띄운다. 선택이 필요하거나 놓치면 안 되는 안내는 Alert.alert를 쓴다.
+   * 결과 안내를 잠깐 띄운다. 선택이 필요하면 useConfirm, 놓치면 안 되는 안내는 Alert.alert를 쓴다.
    * action은 "실행 취소"처럼 안 눌러도 되는 버튼에만 쓴다.
    */
   show: (title: string, description?: string, action?: ToastAction) => void;

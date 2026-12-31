@@ -1,7 +1,13 @@
 import { act, render } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
-import { Alert, Text, Platform } from "react-native";
+import { Text, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { ConfirmContextValue } from "../../shared/ui/confirm/ConfirmProvider";
+
+const mockConfirm = jest.fn<ConfirmContextValue["show"]>();
+jest.mock("../../shared/ui/confirm/ConfirmProvider", () => ({
+  useConfirm: () => ({ show: (...args: Parameters<ConfirmContextValue["show"]>) => mockConfirm(...args) }),
+}));
 
 const NOW = new Date(2026, 10, 24, 12, 0).getTime();
 
@@ -28,10 +34,8 @@ jest.mock("../push/pushClient", () => ({
 const getItem = jest.mocked(AsyncStorage.getItem);
 const setItem = jest.mocked(AsyncStorage.setItem);
 
-type AlertButton = { text: string; style?: string; onPress?: () => unknown };
 
 describe("ReminderPromptProvider", () => {
-  let alertSpy: jest.SpiedFunction<typeof Alert.alert>;
   let maybePrompt: () => void = () => {};
 
   const renderProvider = async () => {
@@ -51,7 +55,7 @@ describe("ReminderPromptProvider", () => {
       maybePrompt();
     });
   };
-  const buttons = () => (alertSpy.mock.calls.at(-1) as unknown as [string, string, AlertButton[]])[2];
+  const buttons = () => mockConfirm.mock.calls.at(-1)?.[2] ?? [];
 
   beforeEach(() => {
     jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] });
@@ -62,18 +66,17 @@ describe("ReminderPromptProvider", () => {
     setItem.mockResolvedValue(undefined);
     mockGetPermission.mockResolvedValue("undetermined");
     mockEnable.mockResolvedValue("granted");
-    alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockConfirm.mockClear();
   });
   afterEach(() => {
-    alertSpy.mockRestore();
     jest.useRealTimers();
   });
 
   it("shows when undetermined", async () => {
     await renderProvider();
     await prompt();
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith("마감 알림", "마감 30분 전에 알려 드릴까요?", expect.any(Array));
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    expect(mockConfirm).toHaveBeenCalledWith("마감 알림", "마감 30분 전에 알려 드릴까요?", expect.any(Array));
     expect(buttons().map((b) => b.text)).toEqual(["나중에", "켜기"]);
   });
 
@@ -81,28 +84,28 @@ describe("ReminderPromptProvider", () => {
     mockGetPermission.mockResolvedValue("granted");
     await renderProvider();
     await prompt();
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(mockConfirm).not.toHaveBeenCalled();
   });
 
   it("not when denied", async () => {
     mockGetPermission.mockResolvedValue("denied");
     await renderProvider();
     await prompt();
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(mockConfirm).not.toHaveBeenCalled();
   });
 
   it("not when user default is off", async () => {
     mockDefault = "off";
     await renderProvider();
     await prompt();
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(mockConfirm).not.toHaveBeenCalled();
   });
 
   it("uses the default setting label when the default is not loaded", async () => {
     mockDefault = undefined;
     await renderProvider();
     await prompt();
-    expect(alertSpy).toHaveBeenCalledWith("마감 알림", "마감 30분 전에 알려 드릴까요?", expect.any(Array));
+    expect(mockConfirm).toHaveBeenCalledWith("마감 알림", "마감 30분 전에 알려 드릴까요?", expect.any(Array));
   });
 
   it("later snoozes", async () => {
@@ -120,21 +123,21 @@ describe("ReminderPromptProvider", () => {
     await renderProvider();
     await prompt();
     expect(getItem).toHaveBeenCalledWith("tododo:reminderPromptSnoozedAt");
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(mockConfirm).not.toHaveBeenCalled();
   });
 
   it("shows again once 7 days have passed since snoozing", async () => {
     getItem.mockResolvedValue(String(NOW - 7 * 24 * 60 * 60 * 1000));
     await renderProvider();
     await prompt();
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
   });
 
   it("shows when snooze storage cannot be read", async () => {
     getItem.mockRejectedValue(new Error("storage"));
     await renderProvider();
     await prompt();
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
   });
 
   it("enable calls enablePushOnThisDevice", async () => {
@@ -176,7 +179,7 @@ describe("ReminderPromptProvider", () => {
       maybePrompt();
       maybePrompt();
     });
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
   });
 
   it("Android에서도 권한이 undetermined면 안내를 띄운다", async () => {
@@ -185,7 +188,7 @@ describe("ReminderPromptProvider", () => {
       mockGetPermission.mockResolvedValue("undetermined");
       await renderProvider();
       await prompt();
-      expect(alertSpy).toHaveBeenCalledWith("마감 알림", expect.any(String), expect.any(Array));
+      expect(mockConfirm).toHaveBeenCalledWith("마감 알림", expect.any(String), expect.any(Array));
     } finally {
       restore.restore();
     }

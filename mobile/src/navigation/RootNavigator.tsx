@@ -27,6 +27,7 @@ import { useEntitlementSync } from "../premium";
 import { useStartupMaintenance } from "../maintenance/useStartupMaintenance";
 import { resumePendingPurchases } from "../premium/iap/resumePending";
 import { useSyncTodosToCalendar } from "../calendarIntegration/useSyncTodosToCalendar";
+import { ConfirmProvider } from "../shared/ui/confirm/ConfirmProvider";
 import { ToastProvider } from "../shared/ui/toast/ToastProvider";
 import { hideSplash } from "../shared/lib/splash";
 import { reportError } from "../shared/lib/sentry";
@@ -222,17 +223,19 @@ export const RootNavigator = () => {
     <NavigationContainer ref={navigationRef} onReady={onNavigationReady} onStateChange={onNavigationStateChange}>
       {user ? (
         <ToastProvider>
-          <ReminderBannerProvider>
-            {/* 할 일 저장 직후의 알림 권한 안내. 폼 화면은 저장하자마자 닫히므로 화면 밖에 둔다. */}
-            <ReminderPromptProvider>
-              <EntitlementSync />
-              <CalendarSync />
-              <ReminderSync />
-              <DevicePushSync />
-              <PendingPurchaseResume />
-              <MainTabs />
-            </ReminderPromptProvider>
-          </ReminderBannerProvider>
+          <ConfirmProvider>
+            <ReminderBannerProvider>
+              {/* 할 일 저장 직후의 알림 권한 안내. 폼 화면은 저장하자마자 닫히므로 화면 밖에 둔다. */}
+              <ReminderPromptProvider>
+                <EntitlementSync />
+                <CalendarSync />
+                <ReminderSync />
+                <DevicePushSync />
+                <PendingPurchaseResume />
+                <MainTabs />
+              </ReminderPromptProvider>
+            </ReminderBannerProvider>
+          </ConfirmProvider>
         </ToastProvider>
       ) : (
         <LoginScreen />

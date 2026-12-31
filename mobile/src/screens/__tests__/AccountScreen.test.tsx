@@ -1,7 +1,13 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { Alert, Platform, type AlertButton } from "react-native";
+import { Alert, Platform } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ConfirmContextValue } from "../../shared/ui/confirm/ConfirmProvider";
+
+const mockConfirm = jest.fn<ConfirmContextValue["show"]>();
+jest.mock("../../shared/ui/confirm/ConfirmProvider", () => ({
+  useConfirm: () => ({ show: (...args: Parameters<ConfirmContextValue["show"]>) => mockConfirm(...args) }),
+}));
 
 const mockShowToast = jest.fn();
 jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
@@ -57,15 +63,14 @@ const renderScreen = async () => {
 };
 
 /**
- * 마지막으로 띄운 Alert에서 label 버튼의 onPress를 누른다. waitForHandler=false면 핸들러가
+ * 마지막으로 띄운 확인 창에서 label 버튼의 onPress를 누른다. waitForHandler=false면 핸들러가
  * 끝나기를 기다리지 않는다(끝나지 않는 signOut으로 "처리 중" 상태를 보는 테스트용).
  */
-const pressAlertButton = async (
-  alertSpy: jest.SpiedFunction<typeof Alert.alert>,
+const pressConfirmButton = async (
   label: string,
   waitForHandler = true,
 ) => {
-  const buttons = alertSpy.mock.calls[alertSpy.mock.calls.length - 1][2] as AlertButton[];
+  const buttons = mockConfirm.mock.calls.at(-1)![2];
   const button = buttons.find((b) => b.text === label);
   await act(async () => {
     const result = button?.onPress?.();
@@ -83,6 +88,7 @@ describe("AccountScreen", () => {
     mockSignOut.mockReset().mockResolvedValue(undefined);
     mockDeleteAccount.mockReset().mockResolvedValue(undefined);
     mockReportError.mockReset();
+    mockConfirm.mockClear();
     alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   });
 
@@ -111,10 +117,10 @@ describe("AccountScreen", () => {
     await renderScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "로그아웃" }));
-    expect(alertSpy).toHaveBeenCalledWith("로그아웃", "로그아웃할까요?", expect.any(Array));
+    expect(mockConfirm).toHaveBeenCalledWith("로그아웃", "로그아웃할까요?", expect.any(Array));
     expect(mockSignOut).not.toHaveBeenCalled();
 
-    await pressAlertButton(alertSpy, "로그아웃");
+    await pressConfirmButton("로그아웃");
 
     expect(mockSignOut).toHaveBeenCalledWith(queryClient);
   });
@@ -123,7 +129,7 @@ describe("AccountScreen", () => {
     await renderScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "로그아웃" }));
-    await pressAlertButton(alertSpy, "취소");
+    await pressConfirmButton("취소");
 
     expect(mockSignOut).not.toHaveBeenCalled();
   });
@@ -141,7 +147,7 @@ describe("AccountScreen", () => {
     await renderScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "로그아웃" }));
-    await pressAlertButton(alertSpy, "로그아웃");
+    await pressConfirmButton("로그아웃");
 
     expect(mockShowToast).toHaveBeenLastCalledWith("로그아웃 실패", "잠시 후 다시 시도해주세요.");
     expect(screen.getByRole("button", { name: "로그아웃" }).props.accessibilityState).toMatchObject({
@@ -154,7 +160,7 @@ describe("AccountScreen", () => {
     await renderScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "로그아웃" }));
-    await pressAlertButton(alertSpy, "로그아웃", false);
+    await pressConfirmButton("로그아웃", false);
 
     expect(screen.getByRole("button", { name: "로그아웃" }).props.accessibilityState).toMatchObject({
       disabled: true,
@@ -170,10 +176,10 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      expect(alertSpy).toHaveBeenCalledWith("회원 탈퇴", DELETE_MESSAGE, expect.any(Array));
+      expect(mockConfirm).toHaveBeenCalledWith("회원 탈퇴", DELETE_MESSAGE, expect.any(Array));
       expect(mockDeleteAccount).not.toHaveBeenCalled();
 
-      await pressAlertButton(alertSpy, "탈퇴하기");
+      await pressConfirmButton("탈퇴하기");
 
       expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
       // 탈퇴가 이미 기기 토큰을 지웠다 — 삭제된 uid로 푸시 해제를 다시 하지 않는다.
@@ -191,12 +197,12 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      expect(alertSpy).toHaveBeenCalledWith(
+      expect(mockConfirm).toHaveBeenCalledWith(
         "회원 탈퇴",
         `${DELETE_MESSAGE}\n\nApp Store 구독은 탈퇴해도 해지되지 않고 Apple을 통해 계속 결제돼요. 먼저 구독을 해지해 주세요.`,
         expect.any(Array),
       );
-      await pressAlertButton(alertSpy, "구독 관리");
+      await pressConfirmButton("구독 관리");
       expect(mockManage).toHaveBeenCalled();
       expect(mockDeleteAccount).not.toHaveBeenCalled();
     });
@@ -214,7 +220,7 @@ describe("AccountScreen", () => {
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
       // spyOn이 이전 테스트의 호출 기록을 이어받으므로 마지막 호출로 본다.
-      expect(alertSpy).toHaveBeenLastCalledWith(
+      expect(mockConfirm).toHaveBeenLastCalledWith(
         "회원 탈퇴",
         `${DELETE_MESSAGE}\n\nApp Store 구독은 탈퇴해도 해지되지 않고 Apple을 통해 계속 결제돼요. 먼저 구독을 해지해 주세요.`,
         expect.any(Array),
@@ -232,7 +238,7 @@ describe("AccountScreen", () => {
       appAccountToken: null, lastNotificationUUID: null, lastSignedDate: null,
     });
     const buttonLabels = () =>
-      (alertSpy.mock.calls[alertSpy.mock.calls.length - 1][2] as AlertButton[]).map((button) => button.text);
+      (mockConfirm.mock.calls.at(-1)![2]).map((button) => button.text);
 
     it('deletion dialog: auto-renewing google → "함께 해지돼요" notice, no "해지되지 않아요" warning', async () => {
       const future = new Date(Date.now() + 30 * 864e5).toISOString();
@@ -243,7 +249,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      expect(alertSpy).toHaveBeenLastCalledWith(
+      expect(mockConfirm).toHaveBeenLastCalledWith(
         "회원 탈퇴",
         `${DELETE_MESSAGE}\n\nGoogle Play 구독은 탈퇴하면 함께 해지돼요.`,
         expect.any(Array),
@@ -261,7 +267,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      expect(alertSpy).toHaveBeenLastCalledWith(
+      expect(mockConfirm).toHaveBeenLastCalledWith(
         "회원 탈퇴",
         `${DELETE_MESSAGE}\n\nApp Store 구독은 탈퇴해도 해지되지 않고 Apple을 통해 계속 결제돼요. 먼저 구독을 해지해 주세요.\n\nGoogle Play 구독은 탈퇴하면 함께 해지돼요.`,
         expect.any(Array),
@@ -283,7 +289,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      expect(alertSpy).toHaveBeenLastCalledWith("회원 탈퇴", `${DELETE_MESSAGE}\n\n${PADDLE_NOTICE}`, expect.any(Array));
+      expect(mockConfirm).toHaveBeenLastCalledWith("회원 탈퇴", `${DELETE_MESSAGE}\n\n${PADDLE_NOTICE}`, expect.any(Array));
     });
 
     it("Paddle 기록이 canceled면 Paddle 안내를 띄우지 않는다", async () => {
@@ -291,7 +297,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      expect(alertSpy).toHaveBeenLastCalledWith("회원 탈퇴", DELETE_MESSAGE, expect.any(Array));
+      expect(mockConfirm).toHaveBeenLastCalledWith("회원 탈퇴", DELETE_MESSAGE, expect.any(Array));
     });
 
     it("Apple 구독만 있으면 Paddle의 '구독이 즉시 해지되고' 안내를 띄우지 않는다", async () => {
@@ -303,7 +309,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      const message = alertSpy.mock.calls[alertSpy.mock.calls.length - 1][1];
+      const message = mockConfirm.mock.calls.at(-1)![1];
       expect(message).not.toContain("구독이 즉시 해지되고");
     });
 
@@ -318,7 +324,7 @@ describe("AccountScreen", () => {
         await renderScreen();
         await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
         // 경고 문구는 그대로 — 다른 기기(iPhone)에서 해지해야 한다는 사실은 같다.
-        expect(alertSpy).toHaveBeenLastCalledWith(
+        expect(mockConfirm).toHaveBeenLastCalledWith(
           "회원 탈퇴",
           `${DELETE_MESSAGE}\n\nApp Store 구독은 탈퇴해도 해지되지 않고 Apple을 통해 계속 결제돼요. 먼저 구독을 해지해 주세요.`,
           expect.any(Array),
@@ -349,7 +355,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      await pressAlertButton(alertSpy, "취소");
+      await pressConfirmButton("취소");
 
       expect(mockDeleteAccount).not.toHaveBeenCalled();
     });
@@ -359,7 +365,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      await pressAlertButton(alertSpy, "탈퇴하기");
+      await pressConfirmButton("탈퇴하기");
 
       expect(alertSpy).toHaveBeenLastCalledWith("탈퇴 실패", "일부만 처리됐어요. 다시 시도해 주세요.");
       expect(mockReportError).toHaveBeenCalledWith(expect.objectContaining({ message: "boom" }), "auth");
@@ -372,7 +378,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      expect(alertSpy).toHaveBeenLastCalledWith(
+      expect(mockConfirm).toHaveBeenLastCalledWith(
         "회원 탈퇴",
         `${DELETE_MESSAGE}\n\nApple 계정 확인 창이 한 번 더 열려요.`,
         expect.any(Array),
@@ -386,7 +392,7 @@ describe("AccountScreen", () => {
       try {
         await renderScreen();
         await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-        expect(alertSpy).toHaveBeenLastCalledWith(
+        expect(mockConfirm).toHaveBeenLastCalledWith(
           "회원 탈퇴",
           `${DELETE_MESSAGE}\n\nApple 계정 확인 창이 한 번 더 열려요.`,
           expect.any(Array),
@@ -403,7 +409,7 @@ describe("AccountScreen", () => {
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
       const callsBefore = alertSpy.mock.calls.length;
-      await pressAlertButton(alertSpy, "탈퇴하기");
+      await pressConfirmButton("탈퇴하기");
 
       expect(alertSpy.mock.calls.length).toBe(callsBefore);
       expect(mockReportError).not.toHaveBeenCalled();
@@ -418,7 +424,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      await pressAlertButton(alertSpy, "탈퇴하기");
+      await pressConfirmButton("탈퇴하기");
 
       expect(alertSpy).toHaveBeenLastCalledWith("탈퇴 실패", "Apple 확인에 실패해 아무것도 삭제되지 않았어요. 다시 시도해 주세요.");
       expect(mockReportError).toHaveBeenCalledWith(expect.any(AppleRevokeError), "auth");
@@ -431,7 +437,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      await pressAlertButton(alertSpy, "탈퇴하기");
+      await pressConfirmButton("탈퇴하기");
 
       expect(alertSpy).toHaveBeenLastCalledWith(
         "탈퇴 실패",
@@ -451,7 +457,7 @@ describe("AccountScreen", () => {
       try {
         await renderScreen();
         await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-        await pressAlertButton(alertSpy, "탈퇴하기", false);
+        await pressConfirmButton("탈퇴하기", false);
         await act(async () => advance("apple"));
         expect(screen.getByText("Apple 연결 해제 중…")).toBeTruthy();
       } finally {
@@ -464,7 +470,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      await pressAlertButton(alertSpy, "탈퇴하기", false);
+      await pressConfirmButton("탈퇴하기", false);
 
       expect(screen.getByRole("button", { name: "회원 탈퇴" }).props.accessibilityState).toMatchObject({ disabled: true });
       expect(screen.getByRole("button", { name: "로그아웃" }).props.accessibilityState).toMatchObject({ disabled: true });
@@ -479,7 +485,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      await pressAlertButton(alertSpy, "탈퇴하기", false);
+      await pressConfirmButton("탈퇴하기", false);
 
       // Apple 단계는 네이티브 확인 창이 떠 있어 진행 창을 띄우지 않는다.
       await act(async () => advance("apple"));
@@ -501,7 +507,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      await pressAlertButton(alertSpy, "탈퇴하기");
+      await pressConfirmButton("탈퇴하기");
 
       expect(alertSpy).toHaveBeenLastCalledWith("탈퇴 실패", "일부만 처리됐어요. 다시 시도해 주세요.");
       expect(screen.queryByText("완료될 때까지 앱을 닫지 마세요.")).toBeNull();
@@ -512,7 +518,7 @@ describe("AccountScreen", () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "회원 탈퇴" }));
-      await pressAlertButton(alertSpy, "탈퇴하기");
+      await pressConfirmButton("탈퇴하기");
 
       expect(alertSpy).toHaveBeenLastCalledWith("탈퇴 완료", "앱을 다시 실행해 주세요.");
     });

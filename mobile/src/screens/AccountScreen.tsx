@@ -15,6 +15,7 @@ import { useEntitlement } from "../premium/useEntitlement";
 import { purchaseClient } from "../premium/iap/purchaseClient";
 import { reportError } from "../shared/lib/sentry";
 import { FeedbackModal } from "../feedback";
+import { useConfirm } from "../shared/ui/confirm/ConfirmProvider";
 import { ProgressModal } from "../shared/ui/progressModal/ProgressModal";
 import { useToast } from "../shared/ui/toast/ToastProvider";
 import { colors } from "../theme/colors";
@@ -72,6 +73,7 @@ export const AccountScreen = () => {
   const { data: entitlement } = useEntitlement();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const confirm = useConfirm();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deletionStep, setDeletionStep] = useState<AccountDeletionStep | null>(null);
@@ -90,7 +92,7 @@ export const AccountScreen = () => {
   };
 
   const handleSignOutPress = () => {
-    Alert.alert("로그아웃", "로그아웃할까요?", [
+    confirm.show("로그아웃", "로그아웃할까요?", [
       { text: "취소", style: "cancel" },
       { text: "로그아웃", style: "destructive", onPress: runSignOut },
     ]);
@@ -149,7 +151,7 @@ export const AccountScreen = () => {
     ]
       .filter(Boolean)
       .join("\n\n");
-    Alert.alert("회원 탈퇴", message, [
+    confirm.show("회원 탈퇴", message, [
       { text: "취소", style: "cancel" },
       ...(showManageButton ? [{ text: "구독 관리", onPress: () => void purchaseClient.openManageSubscriptions() }] : []),
       { text: "탈퇴하기", style: "destructive", onPress: runDeleteAccount },
