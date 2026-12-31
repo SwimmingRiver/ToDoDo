@@ -2,7 +2,7 @@ import { createContext, useContext, useState } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider, useNavigate, type InitialEntry } from 'react-router-dom'
 import TodoDetail from '../todoDetail'
 import type { Todo } from '../../../types/todo.type'
 import { ToastProvider } from '@/shared/ui/toast/toastContext'
@@ -118,12 +118,17 @@ vi.mock('../../../hooks', () => ({
   useCreateChildTodo: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
-const GoToOtherTodo = () => {
+const TestNavigation = () => {
   const navigate = useNavigate()
   return (
-    <button type="button" onClick={() => navigate('/todo/B')}>
-      B로 이동
-    </button>
+    <>
+      <button type="button" onClick={() => navigate('/todo/B')}>
+        B로 이동
+      </button>
+      <button type="button" onClick={() => navigate(-1)}>
+        뒤로
+      </button>
+    </>
   )
 }
 
@@ -137,12 +142,12 @@ const DetailRoute = () => {
   useContext(RefreshContext)
   return (
     <>
-      <GoToOtherTodo />
+      <TestNavigation />
       <TodoDetail />
     </>
   )
 }
-const DetailRouter = ({ entries }: { entries: string[] }) => {
+const DetailRouter = ({ entries }: { entries: InitialEntry[] }) => {
   const [router] = useState(() =>
     createMemoryRouter(
       [
@@ -159,7 +164,7 @@ const DetailRouter = ({ entries }: { entries: string[] }) => {
     </RefreshContext.Provider>
   )
 }
-const detailUi = (entries = ['/todo/todo-1']) => (
+const detailUi = (entries: InitialEntry[] = ['/todo/todo-1']) => (
   <ToastProvider>
     <DetailRouter entries={entries} />
   </ToastProvider>
@@ -906,5 +911,105 @@ describe('날짜 오류', () => {
     expect(screen.queryByText(DATE_ERROR)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(mockState.updateTodo).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('칸 순서와 정보 배치', () => {
+  /** 화면에 나오는 순서대로 있는지 확인한다. */
+  const expectInOrder = (elements: HTMLElement[]) => {
+    elements.slice(1).forEach((el, i) => {
+      expect(elements[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+  }
+
+  it('무엇을·언제까지를 먼저, 생성일·수정일은 맨 아래에 보여준다', () => {
+    renderDetail()
+    expectInOrder([
+      screen.getByLabelText('제목'),
+      screen.getByText('상태'),
+      screen.getByLabelText('시작일시'),
+      screen.getByLabelText('마감일시'),
+      screen.getByLabelText('알림'),
+      screen.getByLabelText('우선순위'),
+      screen.getByLabelText('설명'),
+      screen.getByLabelText('이 할 일을 반복해요'),
+      screen.getByText('하위 할 일'),
+      screen.getByText(/^생성 /),
+    ])
+    expect(screen.getByText(/^생성 .* · 수정 /)).toBeInTheDocument()
+  })
+
+  it('완료한 할 일은 완료일을 상태 바로 아래에 보여준다', () => {
+    mockState.todo = makeTodo({ status: 'done', doneAt: '2026-06-15T00:00:00.000Z' })
+    renderDetail()
+    expectInOrder([screen.getByText('상태'), screen.getByText(/^완료일 /), screen.getByLabelText('시작일시')])
+  })
+
+  it('상태는 저장 버튼 없이 바로 저장된다고 알린다', () => {
+    renderDetail()
+    expect(screen.getByText('누르면 바로 저장돼요')).toBeInTheDocument()
+  })
+})
+
+describe('하위 할 일 구간', () => {
+  it('완료한 개수를 글자로 보여준다', () => {
+    mockState.allTodos = [
+      makeTodo({ id: 'c1', title: '하나', parentId: 'todo-1', status: 'done' }),
+      makeTodo({ id: 'c2', title: '둘', parentId: 'todo-1' }),
+      makeTodo({ id: 'c3', title: '셋', parentId: 'todo-1' }),
+    ]
+    renderDetail()
+    expect(screen.getByText('1/3 완료')).toBeInTheDocument()
+    expect(screen.getByLabelText('하위 할 일 추가')).toBeInTheDocument()
+  })
+
+  it('비어 있으면 추가 버튼을 하나만 보여준다', () => {
+    renderDetail()
+    expect(screen.getByText('하위 할 일이 없어요')).toBeInTheDocument()
+    expect(screen.getByText('+ 첫 하위 할 일 추가')).toBeInTheDocument()
+    expect(screen.queryByLabelText('하위 할 일 추가')).not.toBeInTheDocument()
+  })
+
+  it('반복 할 일이면 누를 수 없는 버튼 대신 추가할 수 없는 이유를 보여준다', () => {
+    mockState.todo = makeTodo({
+      startAt: '2099-06-14T00:00:00.000Z',
+      dueAt: '2099-06-14T00:00:00.000Z',
+      recurrence: { type: 'daily', endType: 'indefinite', endDate: null },
+      recurrenceId: 'series-1',
+    })
+    renderDetail()
+    expect(screen.getByText('반복 할 일에는 하위 할 일을 추가할 수 없어요')).toBeInTheDocument()
+    expect(screen.queryByText('+ 첫 하위 할 일 추가')).not.toBeInTheDocument()
+  })
+})
+
+describe('하위 할 일의 상위 표시', () => {
+  beforeEach(() => {
+    mockState.byId = false
+    mockState.todo = makeTodo({ id: 'child-1', parentId: 'parent-1' })
+    mockState.allTodos = [makeTodo({ id: 'parent-1', title: '이사 준비' })]
+  })
+  const parentLink = () => screen.getByRole('button', { name: '상위 할 일 이사 준비' })
+
+  it('상위로 간 뒤 닫으면 다시 하위로 돌아오지 않는다', async () => {
+    const user = setupUser()
+    render(detailUi(['/todo', '/todo/child-1']))
+    await user.click(parentLink())
+    await user.click(screen.getByRole('button', { name: '뒤로' }))
+    expect(await screen.findByText('목록 화면')).toBeInTheDocument()
+  })
+
+  it('상위에서 들어왔으면 새 화면을 쌓지 않고 상위로 되돌아간다', async () => {
+    const user = setupUser()
+    render(detailUi(['/todo', '/todo/parent-1', { pathname: '/todo/child-1', state: { fromParent: true } }]))
+    await user.click(parentLink())
+    await user.click(screen.getByRole('button', { name: '뒤로' }))
+    expect(await screen.findByText('목록 화면')).toBeInTheDocument()
+  })
+
+  it('상위를 찾을 수 없으면 표시하지 않는다', () => {
+    mockState.allTodos = []
+    renderDetail()
+    expect(screen.queryByText('상위 할 일')).not.toBeInTheDocument()
   })
 })

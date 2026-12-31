@@ -15,7 +15,7 @@ import {
   IconButton,
   InlineStatusRow,
   StatusPill,
-  StatusDotTrigger,
+  StatusDotButton,
   PriorityHighMark,
 } from "./projectCard.styles";
 
@@ -81,7 +81,6 @@ const ChildTodoCard = memo(({
       />
       <ChildCardWrapper
         $status={todo.status}
-        $priority={todo.priority}
         $dimmed={dimmed}
         data-dimmed={dimmed || undefined}
       >
@@ -89,7 +88,7 @@ const ChildTodoCard = memo(({
           <ChildCardLeft>
             {/* 상세 화면에서는 이 카드가 <form> 안에 렌더된다. type이 없으면 기본값 submit이라
                 클릭이 상위 할 일 저장으로 이어지므로 모든 버튼에 type="button"을 명시한다. */}
-            <StatusDotTrigger
+            <StatusDotButton
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -98,8 +97,8 @@ const ChildTodoCard = memo(({
               aria-label="상태 변경"
             >
               <ChildCardStatusDot $status={todo.status} />
-            </StatusDotTrigger>
-            <ChildCardTitle onClick={() => navigate(`/todo/${todo.id}`)}>
+            </StatusDotButton>
+            <ChildCardTitle onClick={() => navigate(`/todo/${todo.id}`, { state: { fromParent: true } })}>
               {todo.title}
             </ChildCardTitle>
             {todo.priority === "high" && (

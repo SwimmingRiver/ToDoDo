@@ -4,9 +4,25 @@ import { fontSize } from "@/styles/fontSize";
 import { radius } from "@/styles/radius";
 import { statusColors, type Status } from "@/styles/statusColors";
 
-export const StatusLabel = styled.span`
-  display: block;
+export const StatusLabelRow = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin-bottom: 8px;
+`;
+
+export const StatusHint = styled.span`
+  font-size: ${fontSize.caption};
+  color: ${colors.text.tertiary};
+`;
+
+export const DoneText = styled.p`
+  margin-top: 8px;
+  font-size: ${fontSize.caption};
+  color: ${colors.text.secondary};
+`;
+
+export const StatusLabel = styled.span`
   font-size: ${fontSize.body};
   font-weight: 600;
   color: ${colors.text.primary};

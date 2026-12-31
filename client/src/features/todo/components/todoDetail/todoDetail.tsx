@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useLocation, useParams, useNavigate } from "react-router-dom";
 import { FormProvider, useForm } from "react-hook-form";
 import {
   useTodoDetail,
@@ -11,7 +11,7 @@ import {
   useGetTodos,
 } from "../../hooks";
 import type { Todo } from "../../types";
-import { CircleAlert, SearchX, Trash2, Plus, ChevronDown, ChevronRight } from "lucide-react";
+import { CircleAlert, CornerLeftUp, SearchX, Trash2, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import {
   useToast,
   CheckboxSkeleton,
@@ -50,15 +50,14 @@ import type { RecurrenceFormValue } from "../recurrence/recurrenceFields.types";
 import ChildTodoCard from "../childTodoCard";
 import TodoForm from "../todoForm/todoForm";
 import { ProgressBar, ProgressFill, EmptyChildMessage } from "../projectCard.styles";
-import { getProjectProgress, getProjectSubtaskInfo } from "../../utils/projectUtils";
+import { getProjectProgress } from "../../utils/projectUtils";
 import {
   PanelFooterActions,
   DeleteButtonLabel,
   FormContainer,
-  InfoRow,
-  InfoItem,
-  InfoLabel,
-  InfoValue,
+  DateRow,
+  MetaText,
+  ParentLink,
   FormGroup,
   Label,
   LabelRow,
@@ -94,6 +93,8 @@ const toFormData = (todo: Todo): TodoFormData => ({
   dueAt: todo.dueAt ? toDatetimeLocalValue(todo.dueAt) : "",
   ...toReminderFormFields(todo.reminderOffsetMinutes),
 });
+
+const NO_CHILD_FOR_RECURRING = "반복 할 일에는 하위 할 일을 추가할 수 없어요";
 
 /** 오류 문구가 나타날 때 한 번, 스크롤 영역 밖(저장 줄 뒤)에 있으면 보이는 곳까지 올린다. */
 const revealOnMount = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
@@ -198,10 +199,17 @@ const TodoDetailView = ({ id }: { id: string }) => {
     () => (todo ? getProjectProgress(allTodos ?? [], todo.id) : 0),
     [allTodos, todo],
   );
-  const subtaskInfo = useMemo(
-    () => (todo ? getProjectSubtaskInfo(allTodos ?? [], todo.id, todo.status) : { total: 0, statusText: "" }),
-    [allTodos, todo],
-  );
+  const doneChildCount = childTodos.filter((t) => t.status === "done").length;
+
+  const parentTodo = todo?.parentId ? allTodos?.find((t) => t.id === todo.parentId) : undefined;
+  const location = useLocation();
+  const goToParent = () => {
+    if (!parentTodo) return;
+    // 상위에서 들어왔으면 되돌아간다. 아니면 이 화면을 상위로 바꾼다. 새로 쌓으면 상위를
+    // 닫았을 때 목록이 아니라 다시 하위로 돌아온다.
+    if (location.state?.fromParent) navigate(-1);
+    else navigate(`/todo/${parentTodo.id}`, { replace: true });
+  };
 
   const [isSubtaskExpanded, setIsSubtaskExpanded] = useState(true);
   const { isOpen: isAddChildOpen, setIsOpen: setIsAddChildOpen } = useModal();
@@ -525,22 +533,12 @@ const TodoDetailView = ({ id }: { id: string }) => {
           id="todo-detail-form"
           onSubmit={handleSubmit(onSubmit)}
         >
-          <InfoRow>
-            <InfoItem>
-              <InfoLabel>생성일</InfoLabel>
-              <InfoValue>{formatDateTime(todo.createdAt)}</InfoValue>
-            </InfoItem>
-            <InfoItem>
-              <InfoLabel>수정일</InfoLabel>
-              <InfoValue>{formatDateTime(todo.updatedAt)}</InfoValue>
-            </InfoItem>
-            {todo.doneAt && (
-              <InfoItem>
-                <InfoLabel>완료일</InfoLabel>
-                <InfoValue>{formatDateTime(todo.doneAt)}</InfoValue>
-              </InfoItem>
-            )}
-          </InfoRow>
+          {parentTodo && (
+            <ParentLink type="button" onClick={goToParent} aria-label={`상위 할 일 ${parentTodo.title}`}>
+              <CornerLeftUp size={14} aria-hidden="true" />
+              <span>{parentTodo.title}</span>
+            </ParentLink>
+          )}
 
           <FormGroup>
             <Label htmlFor="todo-detail-title">제목</Label>
@@ -556,7 +554,53 @@ const TodoDetailView = ({ id }: { id: string }) => {
             )}
           </FormGroup>
 
-          <StatusButtons status={todo.status} busy={updateTodo.isPending} onSelect={handleStatusChange} />
+          <StatusButtons
+            status={todo.status}
+            busy={updateTodo.isPending}
+            onSelect={handleStatusChange}
+            doneText={todo.doneAt ? `완료일 ${formatDateTime(todo.doneAt)}` : undefined}
+          />
+
+          <DateRow>
+            <FormGroup>
+              <Label htmlFor="todo-detail-start">시작일시</Label>
+              <Input
+                id="todo-detail-start"
+                type="datetime-local"
+                {...register("startAt", { onChange: () => clearErrors("dueAt") })}
+              />
+            </FormGroup>
+            {!hideDueAt && (
+              <FormGroup>
+                <Label htmlFor="todo-detail-due">마감일시</Label>
+                <Input
+                  id="todo-detail-due"
+                  type="datetime-local"
+                  aria-invalid={!!errors.dueAt}
+                  aria-describedby={errors.dueAt ? "todo-detail-due-error" : undefined}
+                  {...register("dueAt")}
+                />
+                {errors.dueAt && (
+                  <ErrorText id="todo-detail-due-error" ref={revealOnMount}>{errors.dueAt.message}</ErrorText>
+                )}
+              </FormGroup>
+            )}
+          </DateRow>
+
+          <FormGroup>
+            <FormProvider {...form}>
+              <ReminderFields isRecurring={recurrenceValue !== null} />
+            </FormProvider>
+          </FormGroup>
+
+          <FormGroup>
+            <Label htmlFor="todo-detail-priority">우선순위</Label>
+            <Select id="todo-detail-priority" {...register("priority")}>
+              <option value="low">낮음</option>
+              <option value="medium">보통</option>
+              <option value="high">높음</option>
+            </Select>
+          </FormGroup>
 
           <FormGroup>
             <LabelRow>
@@ -594,46 +638,6 @@ const TodoDetailView = ({ id }: { id: string }) => {
             )}
           </FormGroup>
 
-          <FormGroup>
-            <Label htmlFor="todo-detail-priority">우선순위</Label>
-            <Select id="todo-detail-priority" {...register("priority")}>
-              <option value="low">낮음</option>
-              <option value="medium">보통</option>
-              <option value="high">높음</option>
-            </Select>
-          </FormGroup>
-
-          <FormGroup>
-            <Label htmlFor="todo-detail-start">시작일시</Label>
-            <Input
-              id="todo-detail-start"
-              type="datetime-local"
-              {...register("startAt", { onChange: () => clearErrors("dueAt") })}
-            />
-          </FormGroup>
-
-          {!hideDueAt && (
-            <FormGroup>
-              <Label htmlFor="todo-detail-due">마감일시</Label>
-              <Input
-                id="todo-detail-due"
-                type="datetime-local"
-                aria-invalid={!!errors.dueAt}
-                aria-describedby={errors.dueAt ? "todo-detail-due-error" : undefined}
-                {...register("dueAt")}
-              />
-              {errors.dueAt && (
-                <ErrorText id="todo-detail-due-error" ref={revealOnMount}>{errors.dueAt.message}</ErrorText>
-              )}
-            </FormGroup>
-          )}
-
-          <FormGroup>
-            <FormProvider {...form}>
-              <ReminderFields isRecurring={recurrenceValue !== null} />
-            </FormProvider>
-          </FormGroup>
-
           {!todo.parentId && (
             <FormGroup>
               <RecurrenceFields
@@ -651,24 +655,24 @@ const TodoDetailView = ({ id }: { id: string }) => {
               <SubtaskSectionHeader>
                 <SubtaskLabelGroup>
                   <Label>하위 할 일</Label>
-                  <SubtaskCountBadge>{subtaskInfo.total}</SubtaskCountBadge>
+                  {hasChildren && (
+                    <SubtaskCountBadge>
+                      {doneChildCount}/{childTodos.length} 완료
+                    </SubtaskCountBadge>
+                  )}
                 </SubtaskLabelGroup>
-                <SubtaskHeaderActions>
-                  <SubtaskIconButton
-                    type="button"
-                    onClick={() => setIsAddChildOpen(true)}
-                    disabled={todo.recurrence != null}
-                    aria-disabled={todo.recurrence != null}
-                    title={
-                      todo.recurrence != null
-                        ? "반복 할 일에는 하위 할 일을 추가할 수 없어요"
-                        : undefined
-                    }
-                    aria-label="하위 할 일 추가"
-                  >
-                    <Plus size={16} />
-                  </SubtaskIconButton>
-                  {childTodos.length > 0 && (
+                {/* 비어 있을 때는 아래의 "첫 하위 할 일 추가" 하나만 둔다. */}
+                {hasChildren && (
+                  <SubtaskHeaderActions>
+                    <SubtaskIconButton
+                      type="button"
+                      onClick={() => setIsAddChildOpen(true)}
+                      disabled={todo.recurrence != null}
+                      title={todo.recurrence != null ? NO_CHILD_FOR_RECURRING : undefined}
+                      aria-label="하위 할 일 추가"
+                    >
+                      <Plus size={16} />
+                    </SubtaskIconButton>
                     <SubtaskIconButton
                       type="button"
                       onClick={() => setIsSubtaskExpanded((prev) => !prev)}
@@ -682,24 +686,23 @@ const TodoDetailView = ({ id }: { id: string }) => {
                         <ChevronRight size={16} />
                       )}
                     </SubtaskIconButton>
-                  )}
-                </SubtaskHeaderActions>
+                  </SubtaskHeaderActions>
+                )}
               </SubtaskSectionHeader>
 
-              {isSubtaskExpanded && childTodos.length === 0 && (
-                <>
-                  <EmptyChildMessage>하위 항목이 없어요</EmptyChildMessage>
-                  <EmptyChildAddButton
-                    type="button"
-                    onClick={() => setIsAddChildOpen(true)}
-                    disabled={todo.recurrence != null}
-                  >
-                    + 첫 하위 할 일 추가
-                  </EmptyChildAddButton>
-                </>
-              )}
+              {!hasChildren &&
+                (todo.recurrence != null ? (
+                  <EmptyChildMessage>{NO_CHILD_FOR_RECURRING}</EmptyChildMessage>
+                ) : (
+                  <>
+                    <EmptyChildMessage>하위 할 일이 없어요</EmptyChildMessage>
+                    <EmptyChildAddButton type="button" onClick={() => setIsAddChildOpen(true)}>
+                      + 첫 하위 할 일 추가
+                    </EmptyChildAddButton>
+                  </>
+                ))}
 
-              {isSubtaskExpanded && childTodos.length > 0 && (
+              {isSubtaskExpanded && hasChildren && (
                 <>
                   <ProgressBar>
                     <ProgressFill $progress={progress} />
@@ -717,6 +720,10 @@ const TodoDetailView = ({ id }: { id: string }) => {
               )}
             </FormGroup>
           )}
+
+          <MetaText>
+            생성 {formatDateTime(todo.createdAt)} · 수정 {formatDateTime(todo.updatedAt)}
+          </MetaText>
         </FormContainer>
       </DetailPanel>
 

@@ -2,7 +2,6 @@ import { css, styled } from "styled-components";
 import { colors } from "@/styles/colors";
 import type { Status } from "@/styles/statusColors";
 import { statusColors } from "@/styles/statusColors";
-import type { Todo } from "../types";
 
 export const CardContainer = styled.div<{ $isOverdue?: boolean }>`
   border-radius: 12px;
@@ -205,12 +204,12 @@ export const PriorityHighMark = styled.span`
 
 export const ChildCardWrapper = styled.div<{
   $status: Status;
-  $priority: Todo["priority"];
   $dimmed?: boolean;
 }>`
   border-radius: 10px;
   transition: opacity 0.15s ease;
-  border: 1px solid ${({ $status }) => statusColors[$status].border};
+  /* 상태는 점, 우선순위는 깃발로 이미 보인다. 테두리까지 색을 주면 카드가 본문보다 튄다. */
+  border: 1px solid ${colors.border.secondary};
   overflow: hidden;
   flex-shrink: 0;
   background: ${colors.background.primary};
@@ -222,12 +221,6 @@ export const ChildCardWrapper = styled.div<{
         text-decoration: line-through;
         color: ${colors.text.secondary};
       }
-    `}
-
-  ${({ $priority }) =>
-    $priority === "high" &&
-    css`
-      border-left: 3px solid ${colors.danger.main};
     `}
 
   ${({ $dimmed }) =>
@@ -279,17 +272,6 @@ export const StatusPill = styled.button<{ $status: Status; $isActive: boolean }>
   &:hover {
     background: ${({ $status }) => statusColors[$status].light};
   }
-`;
-
-export const StatusDotTrigger = styled.button`
-  background: none;
-  border: none;
-  padding: 2px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  border-radius: 50%;
 `;
 
 // 누르는 영역은 44px(터치 최소 크기)로 넓히고, 음수 여백으로 카드 레이아웃은 그대로 둔다.

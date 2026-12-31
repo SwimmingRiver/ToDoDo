@@ -85,7 +85,7 @@ describe("ChildTodoCard 기본 렌더링", () => {
 
     await user.click(screen.getByText("하위 할 일"));
 
-    expect(navigateSpy).toHaveBeenCalledWith("/todo/child-42");
+    expect(navigateSpy).toHaveBeenCalledWith("/todo/child-42", { state: { fromParent: true } });
   });
 
   it("제목은 type=button 버튼이라 키보드로 상세에 들어갈 수 있고 폼을 제출하지 않는다", async () => {
@@ -97,7 +97,7 @@ describe("ChildTodoCard 기본 렌더링", () => {
     title.focus();
     await user.keyboard("{Enter}");
 
-    expect(navigateSpy).toHaveBeenCalledWith("/todo/child-9");
+    expect(navigateSpy).toHaveBeenCalledWith("/todo/child-9", { state: { fromParent: true } });
   });
 
   it("완료한 하위 할 일은 제목에 취소선을 긋는다(색만으로 구분하지 않음)", () => {
