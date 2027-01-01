@@ -190,6 +190,18 @@ describe("ConfirmProvider", () => {
     expect(screen.queryByTestId("confirm-dialog")).toBeNull();
   });
 
+  it("cancelChoices는 떠 있거나 기다리는 선택 창을 취소로 닫고 안내는 남긴다", async () => {
+    await renderProvider();
+    await show("할 일 삭제", "삭제할까요?", twoButtons);
+    await show("로그아웃", "로그아웃할까요?", twoButtons);
+    await show("정리 실패", "목록을 확인해주세요");
+    await act(async () => confirm.cancelChoices());
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(remove).not.toHaveBeenCalled();
+    expect(screen.queryByText("로그아웃")).toBeNull();
+    expect(screen.getByText("정리 실패")).toBeTruthy();
+  });
+
   describe("계정이 바뀔 때", () => {
     const ui = (uid: string | null) => (
       <ConfirmProvider uid={uid}>

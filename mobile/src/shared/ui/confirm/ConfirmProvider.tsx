@@ -44,6 +44,8 @@ export interface ConfirmContextValue {
    * 놓쳐도 되는 결과 안내는 토스트를 쓴다. Alert.alert는 앱 디자인과 달라 쓰지 않는다.
    */
   show: (title: string, message?: string, buttons?: ConfirmButton[]) => void;
+  /** 떠 있거나 기다리는 선택 창을 모두 "취소"로 닫는다. "확인"만 있는 안내는 읽을 수 있게 둔다. */
+  cancelChoices: () => void;
 }
 
 const ConfirmContext = createContext<ConfirmContextValue>({
@@ -51,7 +53,11 @@ const ConfirmContext = createContext<ConfirmContextValue>({
   show: () => {
     throw new Error("ConfirmProvider가 없습니다");
   },
+  cancelChoices: () => {},
 });
+
+const isCancel = (button: ConfirmButton) => button.style === "cancel";
+const isNotice = (data: ConfirmData) => data.buttons.length === 1;
 
 const OK_BUTTONS: ConfirmButton[] = [{ text: "확인" }];
 
@@ -89,7 +95,6 @@ const ConfirmDialog = ({ data, onClose }: ConfirmDialogProps) => {
     button?.onPress?.();
   };
 
-  const isCancel = (button: ConfirmButton) => button.style === "cancel";
   // 버튼이 하나면 고를 것이 없으니 그 버튼으로 닫는다.
   const dismissButton = buttons.find(isCancel) ?? (buttons.length === 1 ? buttons[0] : undefined);
   const dismiss = () => {
@@ -190,7 +195,18 @@ export const ConfirmProvider = ({ uid = null, children }: ConfirmProviderProps) 
     );
   }, []);
   const handleClose = useCallback((id: number) => setQueue((current) => current.filter((item) => item.id !== id)), []);
-  const value = useMemo(() => ({ show }), [show]);
+
+  const queueRef = useRef(queue);
+  useEffect(() => {
+    queueRef.current = queue;
+  }, [queue]);
+  const cancelChoices = useCallback(() => {
+    const choices = queueRef.current.filter((item) => !isNotice(item));
+    if (choices.length === 0) return;
+    setQueue((current) => current.filter((item) => !choices.includes(item)));
+    choices.forEach((item) => item.buttons.find(isCancel)?.onPress?.());
+  }, []);
+  const value = useMemo(() => ({ show, cancelChoices }), [show, cancelChoices]);
 
   // 삭제 같은 선택 창이 다음 계정 화면에 남으면 안 된다. "확인"만 있는 안내(예: 탈퇴 결과)는 읽을 수 있게 둔다.
   const previousUid = useRef(uid);
@@ -198,7 +214,7 @@ export const ConfirmProvider = ({ uid = null, children }: ConfirmProviderProps) 
     const previous = previousUid.current;
     previousUid.current = uid;
     if (previous === null || previous === uid) return;
-    setQueue((current) => current.filter((item) => item.buttons.length === 1));
+    setQueue((current) => current.filter(isNotice));
   }, [uid]);
 
   const data = queue[0];

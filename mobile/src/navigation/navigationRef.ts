@@ -18,7 +18,18 @@ const detailTabName = (): string => {
   return tab?.state?.routes.some((route) => route.name === "TodoForm") ? tab.name : "오늘";
 };
 
+const openListeners = new Set<() => void>();
+
+/** 알림을 눌러 상세로 이동하기 직전에 부른다. 해제 함수를 돌려준다. */
+export const subscribeTodoDetailOpen = (listener: () => void): (() => void) => {
+  openListeners.add(listener);
+  return () => {
+    openListeners.delete(listener);
+  };
+};
+
 const navigateToTodoDetail = (todoId: string): void => {
+  openListeners.forEach((listener) => listener());
   // 루트 ParamList를 따로 선언하지 않아 navigate 인자가 never로 좁혀진다. 탭 이름은 RootNavigator의 Tab.Screen과 같다.
   (navigationRef.navigate as (name: string, params: object) => void)(detailTabName(), {
     screen: "TodoDetail",

@@ -17,9 +17,10 @@ jest.mock("../../premium", () => ({ useEntitlementSync: jest.fn() }));
 jest.mock("../../calendarIntegration/useSyncTodosToCalendar", () => ({ useSyncTodosToCalendar: jest.fn() }));
 jest.mock("../../premium/iap/resumePending", () => ({ resumePendingPurchases: jest.fn() }));
 jest.mock("../../auth/useAuthState", () => ({ useAuthState: jest.fn() }));
+let mockNavReady = false;
 jest.mock("@react-navigation/native", () => ({
   NavigationContainer: ({ children }: { children: unknown }) => children,
-  createNavigationContainerRef: () => ({ isReady: () => false, navigate: jest.fn() }),
+  createNavigationContainerRef: () => ({ isReady: () => mockNavReady, navigate: jest.fn(), getRootState: () => undefined }),
 }));
 jest.mock("../../reminders", () => ({
   ReminderBannerProvider: ({ children }: { children: unknown }) => children,
@@ -83,6 +84,7 @@ import { useAuthState } from "../../auth/useAuthState";
 import { resetStartupMaintenanceState } from "../../maintenance/useStartupMaintenance";
 import { resumePendingPurchases } from "../../premium/iap/resumePending";
 import { RootNavigator } from "../RootNavigator";
+import { openTodoDetail } from "../navigationRef";
 
 const runMock = runStartupMaintenance as unknown as jest.Mock<(...a: unknown[]) => Promise<unknown>>;
 const authMock = useAuthState as unknown as jest.Mock<() => { user: { uid: string } | null; loading: boolean }>;
@@ -136,6 +138,35 @@ describe("RootNavigator 확인 창", () => {
     await flush();
     await act(async () => mockLoginConfirm?.show("로그인 방법 연결", "안내"));
     expect(r.getByText("로그인 방법 연결")).toBeTruthy();
+  });
+});
+
+describe("RootNavigator 알림으로 이동", () => {
+  it("떠 있던 선택 창을 취소로 닫는다", async () => {
+    runMock.mockReset().mockResolvedValue({ written: 0, failedSweeps: [] });
+    mockNavReady = true;
+    try {
+      authMock.mockReturnValue({ user: null, loading: false });
+      const r = await render(
+        <QueryClientProvider client={new QueryClient()}>
+          <RootNavigator />
+        </QueryClientProvider>,
+      );
+      await flush();
+      const remove = jest.fn();
+      await act(async () =>
+        mockLoginConfirm?.show("할 일 삭제", "삭제할까요?", [
+          { text: "취소", style: "cancel" },
+          { text: "삭제", style: "destructive", onPress: remove },
+        ]),
+      );
+      expect(r.getByText("삭제할까요?")).toBeTruthy();
+      await act(async () => openTodoDetail("t1"));
+      expect(r.queryByText("삭제할까요?")).toBeNull();
+      expect(remove).not.toHaveBeenCalled();
+    } finally {
+      mockNavReady = false;
+    }
   });
 });
 
