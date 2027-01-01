@@ -9,7 +9,7 @@ import { radius } from "@/styles/radius";
 import ProfileMenu from "@/layouts/profileMenu/profileMenu";
 import ThemeMenu from "@/layouts/themeMenu/themeMenu";
 import NotificationMenu from "@/layouts/notificationMenu/notificationMenu";
-import UserAvatar from "@/layouts/userAvatar/userAvatar";
+import AccountAvatar from "@/layouts/userAvatar/accountAvatar";
 import { userLabel } from "@/layouts/userAvatar/userLabel";
 
 interface HeaderProps {
@@ -53,7 +53,7 @@ const Header = ({
         <UserInfo>
           <ProfileMenu onDeleteAccountClick={onDeleteAccountClick}>
             <UserInfoText>{userLabel(user)}</UserInfoText>
-            <UserAvatar user={user} size={24} />
+            <AccountAvatar user={user} size={24} />
           </ProfileMenu>
         </UserInfo>
         <HamburgerMenuButton onClick={onMenuOpen} aria-label="메뉴 열기">

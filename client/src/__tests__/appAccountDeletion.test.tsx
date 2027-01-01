@@ -14,6 +14,10 @@ vi.mock("@/features/reminders/hooks/useForegroundReminders", () => ({ useForegro
 vi.mock("@/features/reminders/hooks/useNotificationClickNavigation", () => ({
   useNotificationClickNavigation: () => undefined,
 }));
+vi.mock("@/features/entitlement/hooks/useIsPremium", () => ({
+  useIsPremium: () => ({ isPremium: false, isLoading: false }),
+}));
+vi.mock("@/features/entitlement/hooks/useEntitlement", () => ({ useEntitlement: () => ({ data: undefined }) }));
 vi.mock("@/features/entitlement/hooks/useEntitlementSync", () => ({ useEntitlementSync: () => undefined }));
 vi.mock("@/features/reminders/components/reminderPrompt/reminderPrompt", () => ({
   ReminderPromptProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
