@@ -20,7 +20,7 @@ eas build --platform android --profile production
 ### 버전
 
 - `cli.appVersionSource: "remote"` — 빌드 번호(iOS `buildNumber`, Android `versionCode`)는 EAS 서버가 관리하고, `production` 빌드마다 1씩 올린다(`autoIncrement`). `app.json`에 빌드 번호를 쓰지 않는다(써도 무시됨).
-- 사용자에게 보이는 버전은 `app.json`의 `"version"`(현재 `1.1.0`)이며 **자동으로 올라가지 않는다**. 기능 릴리스 때 직접 올려 커밋한다.
+- 사용자에게 보이는 버전은 `app.json`의 `"version"`(현재 `1.2.0`)이며 **자동으로 올라가지 않는다**. 기능 릴리스 때 직접 올려 커밋한다.
 - 첫 빌드는 빌드 번호 1로 시작한다. 이미 스토어에 올린 빌드가 있으면 첫 빌드 전에 `eas build:version:set`으로 마지막 제출 번호를 맞춘다.
 
 ### Sentry
