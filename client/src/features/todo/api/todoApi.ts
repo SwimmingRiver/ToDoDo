@@ -20,6 +20,8 @@ import {
   deleteTodo as coreDeleteTodo,
   editRecurringSeries as coreEditRecurringSeries,
   runStartupMaintenance as coreRunStartupMaintenance,
+  writeTodoUpdates,
+  type TodoWrite,
 } from "@tododo/core";
 import { createPlanTodos as coreCreatePlanTodos } from "@tododo/core/dist/api/planTodoApi.js";
 import type { PlanSubmission } from "@tododo/core/dist/api/planTodoApi.js";
@@ -219,6 +221,12 @@ export const editTodo = async (todo: Todo, allTodos: Todo[]) => {
   await batch.commit();
 
   return todo;
+};
+
+/** "실행 취소"용. 계산된 상태·완료 시각만 한 번에 저장한다(전부 성공하거나 전부 실패). */
+export const writeTodoStatuses = async (writes: TodoWrite[]): Promise<void> => {
+  getUserId();
+  await writeTodoUpdates(db, writes);
 };
 
 /** 하위 연쇄 삭제·상위 상태 재계산은 packages/core(deleteTodo)에 있고, 웹은 db와 현재 uid만 주입한다. */

@@ -2,11 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Todo } from "../types";
 import { editTodo, calcParentStatus } from "../api";
 import { resolveDoneAt } from "../utils/doneAt";
+import { UPDATE_TODO_KEY, UPDATE_TODO_SCOPE, refetchAfterLastSave } from "./updateTodoKey";
 
 export const useUpdateTodo = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: UPDATE_TODO_KEY,
+    scope: UPDATE_TODO_SCOPE,
     mutationFn: (todo: Todo) => {
       const allTodos = queryClient.getQueryData<Todo[]>(["todos"]) ?? [];
       return editTodo(todo, allTodos);
@@ -78,9 +81,6 @@ export const useUpdateTodo = () => {
     // 그대로 재사용된다 — 방금 저장한 필드(예: description)가 화면에 반영되지 않는
     // 버그의 원인이었다. ["todoDetail"]은 id 없이 prefix로 넘겨 해당 todo를 보고
     // 있던 모든 상세 쿼리를 함께 무효화한다.
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["todos"] });
-      queryClient.invalidateQueries({ queryKey: ["todoDetail"] });
-    },
+    onSettled: () => refetchAfterLastSave(queryClient),
   });
 };
