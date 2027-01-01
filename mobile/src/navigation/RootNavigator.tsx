@@ -27,6 +27,7 @@ import { useEntitlementSync } from "../premium";
 import { useStartupMaintenance } from "../maintenance/useStartupMaintenance";
 import { resumePendingPurchases } from "../premium/iap/resumePending";
 import { useSyncTodosToCalendar } from "../calendarIntegration/useSyncTodosToCalendar";
+import { ConfirmProvider, useConfirm } from "../shared/ui/confirm/ConfirmProvider";
 import { ToastProvider } from "../shared/ui/toast/ToastProvider";
 import { hideSplash } from "../shared/lib/splash";
 import { reportError } from "../shared/lib/sentry";
@@ -40,7 +41,7 @@ import {
   useRefreshHistoryOnForeground,
   useReminderRefresh,
 } from "../reminders";
-import { navigationRef, onNavigationReady, onNavigationStateChange } from "./navigationRef";
+import { navigationRef, onNavigationReady, onNavigationStateChange, subscribeTodoDetailOpen } from "./navigationRef";
 
 const TodayStack = createNativeStackNavigator<TodayStackParamList>();
 const TodoListStack = createNativeStackNavigator<TodoListStackParamList>();
@@ -194,6 +195,14 @@ const PendingPurchaseResume = () => {
   return null;
 };
 
+// 확인 창이 떠 있어도 알림은 누를 수 있다. 창을 그대로 두면 앞 화면의 "삭제할까요?"가 다른 할 일 위에 남거나,
+// 새로 열린 시트 뒤에 가려져 다음 확인 창까지 막는다. 질문을 떠난 것으로 보고 취소한다.
+const CancelConfirmOnNotificationOpen = () => {
+  const { cancelChoices } = useConfirm();
+  useEffect(() => subscribeTodoDetailOpen(cancelChoices), [cancelChoices]);
+  return null;
+};
+
 export const RootNavigator = () => {
   const { user, loading } = useAuthState();
   // MainTabs는 로그인 중에만 마운트되므로, 로그아웃(uid -> null)을 보려면 항상 마운트된 여기서 호출해야 한다.
@@ -220,23 +229,26 @@ export const RootNavigator = () => {
 
   return (
     <NavigationContainer ref={navigationRef} onReady={onNavigationReady} onStateChange={onNavigationStateChange}>
-      {user ? (
-        <ToastProvider>
-          <ReminderBannerProvider>
-            {/* 할 일 저장 직후의 알림 권한 안내. 폼 화면은 저장하자마자 닫히므로 화면 밖에 둔다. */}
-            <ReminderPromptProvider>
-              <EntitlementSync />
-              <CalendarSync />
-              <ReminderSync />
-              <DevicePushSync />
-              <PendingPurchaseResume />
-              <MainTabs />
-            </ReminderPromptProvider>
-          </ReminderBannerProvider>
-        </ToastProvider>
-      ) : (
-        <LoginScreen />
-      )}
+      <ConfirmProvider uid={user?.uid ?? null}>
+        <CancelConfirmOnNotificationOpen />
+        {user ? (
+          <ToastProvider>
+            <ReminderBannerProvider>
+              {/* 할 일 저장 직후의 알림 권한 안내. 폼 화면은 저장하자마자 닫히므로 화면 밖에 둔다. */}
+              <ReminderPromptProvider>
+                <EntitlementSync />
+                <CalendarSync />
+                <ReminderSync />
+                <DevicePushSync />
+                <PendingPurchaseResume />
+                <MainTabs />
+              </ReminderPromptProvider>
+            </ReminderBannerProvider>
+          </ToastProvider>
+        ) : (
+          <LoginScreen />
+        )}
+      </ConfirmProvider>
     </NavigationContainer>
   );
 };

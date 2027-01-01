@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usePreventRemove, useNavigation, type NavigationAction } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -18,6 +18,7 @@ import { PlanLockedNotice } from "../aiPlan/components/PlanLockedNotice";
 import { PlanPreviewStep } from "../aiPlan/components/PlanPreviewStep";
 import type { TodoListStackParamList } from "../navigation/types";
 import { useIsPremium } from "../premium";
+import { useConfirm } from "../shared/ui/confirm/ConfirmProvider";
 import { useToast } from "../shared/ui/toast/ToastProvider";
 import { toDateKey } from "../shared/utils/dateRange";
 import { colors } from "../theme/colors";
@@ -48,6 +49,7 @@ export const AiPlanScreen = () => {
   // isPending은 다음 렌더에서야 반영되므로, 같은 틱 안의 연속 탭은 ref로 막는다.
   const generateInFlight = useRef(false);
   const saveInFlight = useRef(false);
+  const confirm = useConfirm();
   // 이탈 가드는 usePreventRemove로 건다. 그래야 native-stack이 iOS 스와이프·헤더 뒤로가기도 막는다.
   // 이 훅은 플래그가 true인 동안 항상 막으므로, 통과시킬 때는 플래그를 먼저 false로 만든 뒤
   // 다음 렌더의 effect에서 goBack/dispatch 한다.
@@ -57,7 +59,7 @@ export const AiPlanScreen = () => {
     generate.isPending || createPlan.isPending || (draft.dirty && !saved && discardAction === null),
     ({ data }) => {
       if (generate.isPending || createPlan.isPending) return; // 생성·저장 중에는 조용히 막는다.
-      Alert.alert("수정한 내용이 사라져요", "편집한 계획을 저장하지 않고 닫을까요?", [
+      confirm.show("수정한 내용이 사라져요", "편집한 계획을 저장하지 않고 닫을까요?", [
         { text: "계속 편집", style: "cancel" },
         { text: "닫기", style: "destructive", onPress: () => setDiscardAction(data.action) },
       ]);
@@ -113,7 +115,7 @@ export const AiPlanScreen = () => {
   const requestRegenerate = () => {
     if (!lastInput) return;
     if (draft.dirty) {
-      Alert.alert(
+      confirm.show(
         "수정한 내용이 사라져요",
         "다시 만들면 편집한 계획이 새 결과로 바뀌고 사용 횟수가 1회 차감돼요.",
         [

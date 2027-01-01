@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
-import { Alert } from "react-native";
 import { AiPlanError } from "@tododo/core/dist/aiPlan/index.js";
+import type { ConfirmContextValue } from "../../shared/ui/confirm/ConfirmProvider";
+
+const mockConfirm = jest.fn<ConfirmContextValue["show"]>();
+jest.mock("../../shared/ui/confirm/ConfirmProvider", () => ({
+  useConfirm: () => ({ show: (...args: Parameters<ConfirmContextValue["show"]>) => mockConfirm(...args) }),
+}));
 
 let mockIsPremium = true;
 let mockIsLoading = false;
@@ -113,7 +118,7 @@ describe("AiPlanScreen", () => {
     mockGenerateMutate.mockReset();
     mockCreateMutate.mockReset();
     mockShowToast.mockReset();
-    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockConfirm.mockClear();
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -253,15 +258,15 @@ describe("AiPlanScreen", () => {
     expect(screen.getByRole("button", { name: "0개 추가" }).props.accessibilityState.disabled).toBe(true);
   });
 
-  it("dirty에서 다시 만들기 → 확인 Alert, 「다시 만들기」 선택 시 직전 입력으로 mutate", async () => {
+  it("dirty에서 다시 만들기 → 확인 창, 「다시 만들기」 선택 시 직전 입력으로 mutate", async () => {
     await generateAndPreview();
     await fireEvent.changeText(screen.getByDisplayValue("박스 구하기"), "박스 사기");
     await fireEvent.press(screen.getByText("다시 만들기"));
     expect(mockGenerateMutate).toHaveBeenCalledTimes(1); // 아직 재요청 안 함
-    const alertCall = (Alert.alert as jest.Mock).mock.calls.at(-1) as unknown as [string, string, { text: string; onPress?: () => void }[]];
+    const alertCall = mockConfirm.mock.calls.at(-1)!;
     expect(alertCall[0]).toBe("수정한 내용이 사라져요");
     await act(async () => {
-      alertCall[2].find((b) => b.text === "다시 만들기")!.onPress!();
+      alertCall[2]!.find((b) => b.text === "다시 만들기")!.onPress!();
     });
     expect(mockGenerateMutate).toHaveBeenCalledTimes(2);
     expect(mockGenerateMutate.mock.calls[1][0]).toEqual({ goal: "이사 준비", dueDate: null, today: "2026-11-20" });
@@ -321,7 +326,7 @@ describe("AiPlanScreen", () => {
   describe("이탈 가드 (usePreventRemove)", () => {
     const action = { type: "GO_BACK" };
     const alertArgs = () =>
-      ((Alert.alert as jest.Mock).mock.calls.at(-1) as unknown as [string, string, { text: string; onPress?: () => void }[]]);
+      (mockConfirm.mock.calls.at(-1)!);
 
     it("처음에는 막지 않는다", async () => {
       const { AiPlanScreen } = await import("../AiPlanScreen");
@@ -329,23 +334,23 @@ describe("AiPlanScreen", () => {
       expect(preventFlag).toBe(false);
     });
 
-    it("생성 중 → true, 콜백이 불려도 Alert 없음", async () => {
+    it("생성 중 → true, 콜백이 불려도 확인 창 없음", async () => {
       mockGenerateIsPending = true;
       const { AiPlanScreen } = await import("../AiPlanScreen");
       await render(<AiPlanScreen />);
       expect(preventFlag).toBe(true);
       preventCb!({ data: { action } });
-      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(mockConfirm).not.toHaveBeenCalled();
     });
 
-    it("저장 중 → true, 콜백이 불려도 Alert 없음", async () => {
+    it("저장 중 → true, 콜백이 불려도 확인 창 없음", async () => {
       await generateAndPreview();
       const { AiPlanScreen } = await import("../AiPlanScreen");
       mockCreateIsPending = true;
       await screen.rerender(<AiPlanScreen />);
       expect(preventFlag).toBe(true);
       preventCb!({ data: { action } });
-      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(mockConfirm).not.toHaveBeenCalled();
     });
 
     it("저장 중에는 제스처·헤더 뒤로가기를 끄고, 끝나면 되돌린다", async () => {
@@ -366,7 +371,7 @@ describe("AiPlanScreen", () => {
       expect(preventFlag).toBe(true);
     });
 
-    it("dirty에서 콜백 → 확인 Alert, 「닫기」 → 플래그 false가 된 뒤 원래 action dispatch", async () => {
+    it("dirty에서 콜백 → 확인 창, 「닫기」 → 플래그 false가 된 뒤 원래 action dispatch", async () => {
       await generateAndPreview();
       await fireEvent.changeText(screen.getByDisplayValue("박스 구하기"), "박스 사기");
       await act(async () => {
@@ -375,11 +380,11 @@ describe("AiPlanScreen", () => {
       const [title, message, buttons] = alertArgs();
       expect(title).toBe("수정한 내용이 사라져요");
       expect(message).toBe("편집한 계획을 저장하지 않고 닫을까요?");
-      expect(buttons.map((b) => b.text)).toEqual(["계속 편집", "닫기"]);
+      expect(buttons!.map((b) => b.text)).toEqual(["계속 편집", "닫기"]);
       expect(mockDispatch).not.toHaveBeenCalled();
       expect(preventFlag).toBe(true);
       await act(async () => {
-        buttons.find((b) => b.text === "닫기")!.onPress!();
+        buttons!.find((b) => b.text === "닫기")!.onPress!();
       });
       expect(mockDispatch).toHaveBeenCalledWith(action);
       expect(flagAtDispatch).toBe(false);

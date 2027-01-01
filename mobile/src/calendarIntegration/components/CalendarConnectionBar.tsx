@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { Todo } from "@tododo/core";
@@ -8,6 +8,7 @@ import type { CalendarStackParamList } from "../../navigation/types";
 import { useAuthState } from "../../auth/useAuthState";
 import { useIsPremium } from "../../premium";
 import { reportError } from "../../shared/lib/sentry";
+import { useConfirm } from "../../shared/ui/confirm/ConfirmProvider";
 import { ProgressModal } from "../../shared/ui/progressModal/ProgressModal";
 import { useToast } from "../../shared/ui/toast/ToastProvider";
 import { Button } from "../../shared/ui/button/Button";
@@ -41,6 +42,7 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
   const navigation = useNavigation<NativeStackNavigationProp<CalendarStackParamList>>();
   const { user } = useAuthState();
   const toast = useToast();
+  const confirm = useConfirm();
   const { isPremium, isLoading: isEntitlementLoading } = useIsPremium();
   const { data: integration, isLoading: isStatusLoading } = useCalendarIntegrationStatus();
   const { connect } = useConnectCalendar();
@@ -100,8 +102,8 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
         if (allDeleted) {
           toast.show("구글 캘린더 연동을 해제했어요");
         } else {
-          // 사용자가 직접 지워야 하므로 사라지는 토스트 대신 시스템 창으로 알린다.
-          Alert.alert(
+          // 사용자가 직접 지워야 하므로 사라지는 토스트 대신 확인 창으로 알린다.
+          confirm.show(
             "일부 일정이 남아 있어요",
             "연동은 해제했지만 일부 일정이 구글 캘린더에 남아 있을 수 있어요. 구글 캘린더에서 직접 삭제해주세요",
           );
@@ -119,7 +121,7 @@ export const CalendarConnectionBar = ({ todos }: CalendarConnectionBarProps) => 
 
   // 진행 창은 중간에 멈출 수 없어 먼저 한 번 묻는다.
   const handleDisconnectPress = () => {
-    Alert.alert(
+    confirm.show(
       "구글 캘린더 연동을 해제할까요?",
       "ToDoDo가 구글 캘린더에 추가한 일정이 지워져요. ToDoDo의 할 일은 그대로 있어요.",
       [

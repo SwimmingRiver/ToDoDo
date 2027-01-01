@@ -1,5 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
+import type { ConfirmContextValue } from "../../shared/ui/confirm/ConfirmProvider";
+
+const mockConfirm = jest.fn<ConfirmContextValue["show"]>();
+jest.mock("../../shared/ui/confirm/ConfirmProvider", () => ({
+  useConfirm: () => ({ show: (...args: Parameters<ConfirmContextValue["show"]>) => mockConfirm(...args) }),
+}));
 
 const mockUseTodos = jest.fn();
 jest.mock("../../hooks/useTodos", () => ({
@@ -302,8 +308,7 @@ describe("TodoDetailScreen", () => {
   });
 
   it("자식 삭제 버튼을 누르고 확정하면 그 자식이 삭제된다", async () => {
-    const { Alert } = require("react-native");
-    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockConfirm.mockClear();
     mockUseTodos.mockReturnValue({
       data: [
         rootTodo(),
@@ -317,20 +322,14 @@ describe("TodoDetailScreen", () => {
 
     fireEvent.press(screen.getByTestId("delete-child-child-1"));
 
-    const call = (Alert.alert as jest.Mock).mock.calls.at(-1) as [
-      string,
-      string,
-      { text: string; style?: string; onPress?: () => void }[],
-    ];
-    const destructive = call[2].find((button) => button.style === "destructive");
+    const destructive = mockConfirm.mock.calls.at(-1)?.[2]?.find((button) => button.style === "destructive");
     await destructive?.onPress?.();
 
     expect(mockDeleteTodoMutateAsync).toHaveBeenCalledWith("child-1");
   });
 
   it("삭제 버튼을 누르면 확인 다이얼로그를 띄우고, 확정하면 삭제 후 뒤로 간다", async () => {
-    const { Alert } = require("react-native");
-    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockConfirm.mockClear();
     mockUseTodos.mockReturnValue({ data: [rootTodo()] });
     mockDeleteTodoMutateAsync.mockResolvedValue(undefined);
 
@@ -339,18 +338,13 @@ describe("TodoDetailScreen", () => {
 
     fireEvent.press(screen.getByText("삭제"));
 
-    expect(Alert.alert).toHaveBeenCalledWith(
+    expect(mockConfirm).toHaveBeenCalledWith(
       "프로젝트 삭제",
       expect.any(String),
       expect.any(Array),
     );
 
-    const call = (Alert.alert as jest.Mock).mock.calls.at(-1) as [
-      string,
-      string,
-      { text: string; style?: string; onPress?: () => void }[],
-    ];
-    const destructive = call[2].find((button) => button.style === "destructive");
+    const destructive = mockConfirm.mock.calls.at(-1)?.[2]?.find((button) => button.style === "destructive");
     await destructive?.onPress?.();
 
     expect(mockDeleteTodoMutateAsync).toHaveBeenCalledWith("root-1");
@@ -399,7 +393,6 @@ describe("TodoDetailScreen", () => {
   });
 
   describe("반복", () => {
-    type AlertButton = { text: string; style?: string; onPress?: () => unknown };
     const START_AT = "2026-11-10T01:00:00.000Z";
     // 실제 반복 인스턴스처럼 dueAt은 그 회차 날짜(시작과 같은 날, KST 기준)다.
     const OCCURRENCE_DUE_AT = "2026-11-10T09:00:00.000Z";
@@ -412,15 +405,10 @@ describe("TodoDetailScreen", () => {
         dueAt: OCCURRENCE_DUE_AT,
         ...overrides,
       });
-    const spyAlert = () => {
-      const { Alert } = require("react-native");
-      return jest.spyOn(Alert, "alert").mockImplementation(() => {}) as unknown as jest.Mock;
-    };
-    const lastButtons = (alertSpy: jest.Mock) =>
-      (alertSpy.mock.calls.at(-1) as [string, string, AlertButton[]])[2];
+    const lastButtons = () => mockConfirm.mock.calls.at(-1)?.[2] ?? [];
 
     it("반복 할 일의 제목만 바꿔 저장해도 시리즈 수정 확인을 띄우고, 이후 일정에 적용 시 editRecurringSeries만 호출한다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockEditSeries.mockResolvedValue(undefined);
 
@@ -430,12 +418,12 @@ describe("TodoDetailScreen", () => {
       await screen.findByDisplayValue("바뀐 제목");
       await fireEvent.press(screen.getByText("저장"));
 
-      expect(alertSpy).toHaveBeenCalledWith(
+      expect(mockConfirm).toHaveBeenCalledWith(
         "반복 일정 수정",
         "이 변경은 이 일정과 이후 일정에 적용돼요.\n\n이전 일정과 이미 완료됐거나 진행 중인 회차는 그대로 둬요.",
         expect.any(Array),
       );
-      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
+      const apply = lastButtons().find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
@@ -459,7 +447,7 @@ describe("TodoDetailScreen", () => {
     });
 
     it("종료일이 있는 시리즈를 수정하면 회차 날짜가 아니라 기존 종료일을 유지한다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       const UNTIL = { type: "daily", endType: "untilDate", endDate: "2026-12-31" };
       mockUseTodos.mockReturnValue({ data: [recurringRoot({ recurrence: UNTIL })] });
       mockEditSeries.mockResolvedValue(undefined);
@@ -470,7 +458,7 @@ describe("TodoDetailScreen", () => {
       await fireEvent.press(screen.getByLabelText("반복 주기 매주"));
       await fireEvent.press(screen.getByLabelText("화요일"));
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
+      const apply = lastButtons().find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
@@ -483,7 +471,7 @@ describe("TodoDetailScreen", () => {
     });
 
     it("기존 untilDate 시리즈는 「날짜 지정」과 그 날짜로 채워지고, 제목만 바꿔도 endDate가 유지된다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       const UNTIL = { type: "daily", endType: "untilDate", endDate: "2026-12-31" };
       mockUseTodos.mockReturnValue({ data: [recurringRoot({ recurrence: UNTIL })] });
       mockEditSeries.mockResolvedValue(undefined);
@@ -495,7 +483,7 @@ describe("TodoDetailScreen", () => {
       await fireEvent.changeText(screen.getByDisplayValue("루트 할 일"), "바뀐 제목");
       await screen.findByDisplayValue("바뀐 제목");
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
+      const apply = lastButtons().find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
@@ -506,7 +494,7 @@ describe("TodoDetailScreen", () => {
     });
 
     it("종료를 없음으로 바꾸면 indefinite + endDate null로 저장한다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       const UNTIL = { type: "daily", endType: "untilDate", endDate: "2026-12-31" };
       mockUseTodos.mockReturnValue({ data: [recurringRoot({ recurrence: UNTIL })] });
       mockEditSeries.mockResolvedValue(undefined);
@@ -515,7 +503,7 @@ describe("TodoDetailScreen", () => {
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByRole("radio", { name: "반복 종료 없음" }));
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
+      const apply = lastButtons().find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
@@ -533,8 +521,7 @@ describe("TodoDetailScreen", () => {
     });
 
     it("endDate가 없는 옛 untilDate 문서는 「날짜 지정」+빈 날짜로 열리고 저장이 막힌다", async () => {
-      const alertSpy = spyAlert();
-      alertSpy.mockClear(); // spy는 테스트 간 호출 기록을 공유한다
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({
         data: [recurringRoot({ recurrence: { type: "daily", endType: "untilDate" } })],
       });
@@ -545,19 +532,19 @@ describe("TodoDetailScreen", () => {
       await fireEvent.press(screen.getByText("저장"));
 
       expect((await screen.findAllByText("종료일을 선택해주세요")).length).toBeGreaterThan(0);
-      expect(alertSpy).not.toHaveBeenCalled();
+      expect(mockConfirm).not.toHaveBeenCalled();
       expect(mockEditSeries).not.toHaveBeenCalled();
     });
 
     it("시리즈 수정 확인에서 취소하면 아무 mutation도 호출하지 않는다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("저장"));
 
-      const cancel = lastButtons(alertSpy).find((b) => b.text === "취소");
+      const cancel = lastButtons().find((b) => b.text === "취소");
       await act(async () => {
         await cancel?.onPress?.();
       });
@@ -570,14 +557,14 @@ describe("TodoDetailScreen", () => {
     });
 
     it("editRecurringSeries가 실패하면 시리즈 저장 실패 문구를 보여 주고 뒤로 가지 않는다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockEditSeries.mockRejectedValue(new Error("boom"));
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
+      const apply = lastButtons().find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         await apply?.onPress?.();
       });
@@ -589,14 +576,14 @@ describe("TodoDetailScreen", () => {
     });
 
     it("이후 일정에 적용을 두 번 눌러도 pending 동안 editRecurringSeries는 한 번만 호출된다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockEditSeries.mockReturnValue(new Promise(() => {}));
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
+      const apply = lastButtons().find((b) => b.text === "이후 일정에 적용");
       await act(async () => {
         void apply?.onPress?.();
         void apply?.onPress?.();
@@ -641,7 +628,7 @@ describe("TodoDetailScreen", () => {
     });
 
     it("전환 후 원본 삭제만 실패하면 정리 실패 문구를 띄우고 뒤로 간다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [rootTodo({ startAt: START_AT })] });
       mockCreateRecurring.mockResolvedValue([]);
       mockDeleteTodoMutateAsync.mockRejectedValue(new Error("삭제 실패"));
@@ -651,7 +638,7 @@ describe("TodoDetailScreen", () => {
       await fireEvent(screen.getByLabelText("이 할 일을 반복해요"), "valueChange", true);
       await fireEvent.press(screen.getByText("저장"));
 
-      expect(alertSpy).toHaveBeenCalledWith(
+      expect(mockConfirm).toHaveBeenCalledWith(
         expect.any(String),
         "새 반복 일정은 만들었지만 기존 항목을 정리하지 못했어요. 목록을 확인해주세요",
       );
@@ -659,7 +646,7 @@ describe("TodoDetailScreen", () => {
     });
 
     it("반복 할 일을 삭제하면 반복 삭제 문구를 띄우고, 확인 시 deleteRecurringSeries만 호출한다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockDeleteSeries.mockResolvedValue(undefined);
 
@@ -667,12 +654,12 @@ describe("TodoDetailScreen", () => {
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("삭제"));
 
-      expect(alertSpy).toHaveBeenCalledWith(
+      expect(mockConfirm).toHaveBeenCalledWith(
         "할 일 삭제",
         '"루트 할 일"은(는) 반복 일정이에요.\n\n삭제하면 이 반복의 모든 일정이 함께 삭제돼요.',
         expect.any(Array),
       );
-      const destructive = lastButtons(alertSpy).find((b) => b.style === "destructive");
+      const destructive = lastButtons().find((b) => b.style === "destructive");
       expect(destructive?.text).toBe("삭제");
       await act(async () => {
         await destructive?.onPress?.();
@@ -684,14 +671,14 @@ describe("TodoDetailScreen", () => {
     });
 
     it("반복 삭제 확인을 같은 틱에 두 번 눌러도 deleteRecurringSeries는 한 번만 호출된다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockDeleteSeries.mockReturnValue(new Promise(() => {}));
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("삭제"));
-      const destructive = lastButtons(alertSpy).find((b) => b.style === "destructive");
+      const destructive = lastButtons().find((b) => b.style === "destructive");
       await act(async () => {
         void destructive?.onPress?.();
         void destructive?.onPress?.();
@@ -701,40 +688,40 @@ describe("TodoDetailScreen", () => {
     });
 
     it("시리즈 삭제가 진행 중이면 저장을 눌러도 아무것도 하지 않는다(삭제된 시리즈 부활 방지)", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockDeleteSeries.mockReturnValue(new Promise(() => {}));
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("삭제"));
-      const destructive = lastButtons(alertSpy).find((b) => b.style === "destructive");
+      const destructive = lastButtons().find((b) => b.style === "destructive");
       await act(async () => {
         void destructive?.onPress?.();
       });
-      alertSpy.mockClear();
+      mockConfirm.mockClear();
 
       expect(screen.getByRole("button", { name: "저장" }).props.accessibilityState).toEqual(
         expect.objectContaining({ disabled: true }),
       );
       await fireEvent.press(screen.getByText("저장"));
 
-      expect(alertSpy).not.toHaveBeenCalled();
+      expect(mockConfirm).not.toHaveBeenCalled();
       expect(mockEditSeries).not.toHaveBeenCalled();
       expect(mockUpdateTodoMutateAsync).not.toHaveBeenCalled();
     });
 
     it("시리즈 삭제와 같은 틱에 저장 확인(이후 일정에 적용)이 눌려도 editRecurringSeries는 호출되지 않는다", async () => {
-      const alertSpy = spyAlert();
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({ data: [recurringRoot()] });
       mockDeleteSeries.mockReturnValue(new Promise(() => {}));
 
       const { TodoDetailScreen } = await import("../TodoDetailScreen");
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByText("저장"));
-      const apply = lastButtons(alertSpy).find((b) => b.text === "이후 일정에 적용");
+      const apply = lastButtons().find((b) => b.text === "이후 일정에 적용");
       await fireEvent.press(screen.getByText("삭제"));
-      const destructive = lastButtons(alertSpy).find((b) => b.style === "destructive");
+      const destructive = lastButtons().find((b) => b.style === "destructive");
       await act(async () => {
         void destructive?.onPress?.();
         void apply?.onPress?.();
@@ -796,7 +783,6 @@ describe("TodoDetailScreen", () => {
     });
   });
   describe("마감 알림", () => {
-    type AlertButton = { text: string; style?: string; onPress?: () => unknown };
     const START_AT = "2026-11-10T01:00:00.000Z";
     const DUE_AT = "2026-11-10T09:00:00.000Z";
     const DAILY = { type: "daily", endType: "indefinite", endDate: null };
@@ -907,8 +893,7 @@ describe("TodoDetailScreen", () => {
     });
 
     it("series edit passes reminderOffsetMinutes", async () => {
-      const { Alert } = require("react-native");
-      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {}) as unknown as jest.Mock;
+      mockConfirm.mockClear();
       mockUseTodos.mockReturnValue({
         data: [
           rootTodo({
@@ -926,7 +911,7 @@ describe("TodoDetailScreen", () => {
       await render(<TodoDetailScreen />);
       await fireEvent.press(screen.getByLabelText("알림 정각"));
       await fireEvent.press(screen.getByText("저장"));
-      const apply = (alertSpy.mock.calls.at(-1) as [string, string, AlertButton[]])[2].find(
+      const apply = (mockConfirm.mock.calls.at(-1)?.[2] ?? []).find(
         (b) => b.text === "이후 일정에 적용",
       );
       await act(async () => {
@@ -937,7 +922,6 @@ describe("TodoDetailScreen", () => {
         expect.objectContaining({ recurrenceId: "series-1", reminderOffsetMinutes: 0 }),
       );
       expect(mockMaybePrompt).toHaveBeenCalledTimes(1);
-      alertSpy.mockRestore();
     });
 
     it("conversion to recurring passes reminderOffsetMinutes", async () => {
