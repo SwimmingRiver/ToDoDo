@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Todo, TodoReorderUpdate } from "../types";
 import { reorderTodos } from "../api";
+import { refetchUnlessSaving } from "./updateTodoKey";
 
 // 칸반 보드 같은 컬럼 내 드래그 재정렬(useKanbanDrag)에서 사용. 여러 문서의 order를
 // 한 번에 bulk write하는 reorderTodos를 감싼다. useUpdateTodo와 동일한 이유로
@@ -29,8 +30,6 @@ export const useReorderTodos = () => {
         queryClient.setQueryData(["todos"], context.previous);
       }
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["todos"] });
-    },
+    onSettled: () => refetchUnlessSaving(queryClient),
   });
 };

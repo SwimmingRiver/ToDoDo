@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateTodoDueAt } from "../api";
+import { refetchUnlessSaving } from "./updateTodoKey";
 
 export const useUpdateTodoDueAt = () => {
   const queryClient = useQueryClient();
@@ -14,9 +15,6 @@ export const useUpdateTodoDueAt = () => {
       dueAt: string | null;
       startAt?: string | null;
     }) => updateTodoDueAt(id, dueAt, startAt),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["todos"] });
-      queryClient.invalidateQueries({ queryKey: ["todoDetail"] });
-    },
+    onSuccess: () => refetchUnlessSaving(queryClient),
   });
 };

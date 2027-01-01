@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, renderHook, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ToastProvider } from "@/shared/ui/toast/toastContext";
 import { CLICK_GUARD_MS, useToggleDone } from "../useToggleDone";
@@ -93,6 +93,37 @@ describe("useToggleDone", () => {
     await act(async () => finish());
     await waitFor(() => expect(writeTodoStatuses).toHaveBeenCalledTimes(1));
     expect(statuses()).toEqual(["todo"]);
+  });
+
+  it("누르고 바로 앱을 나가 탭이 가려져도 대기 중인 저장을 이어간다", async () => {
+    let finish!: () => void;
+    editTodo.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    const { toggle } = setup([row("a")]);
+    await toggle("a");
+    await clickUndo();
+    focusManager.setFocused(false);
+    try {
+      await act(async () => finish());
+      await waitFor(() => expect(writeTodoStatuses).toHaveBeenCalledTimes(1));
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+  });
+
+  it("앞선 저장이 실패해도 그 뒤에 체크한 할 일은 풀리지 않고 실행 취소할 수 있다", async () => {
+    let fail!: (error: Error) => void;
+    editTodo.mockReturnValueOnce(new Promise<void>((_, reject) => (fail = reject)));
+    const rows = [row("p"), ...["c1", "c2", "c3"].map((id) => row(id, { parentId: "p" }))];
+    const { toggle, statuses } = setup(rows, { childRowsStay: true });
+    await toggle("c1");
+    await toggle("c2");
+    // c2 저장은 끝나지 않은 채로 둔다.
+    editTodo.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => fail(new Error("offline")));
+    await screen.findByText("변경 실패");
+    expect(statuses().slice(1)).toEqual(["todo", "done", "todo"]);
+    await clickUndo();
+    expect(statuses().slice(1)).toEqual(["todo", "todo", "todo"]);
   });
 
   it("되돌리기에 실패하면 완료 상태로 두고 알려 준다", async () => {

@@ -75,4 +75,30 @@ describe("useUpdateTodo + editTodo 하위 완료 저장", () => {
       ["child-2", "done"],
     ]);
   });
+
+  it("화면에서만 완료된 형제는 세지 않고, 서버 기준으로 상위 상태를 저장한다", async () => {
+    const root = makeTodo({});
+    const [mine, sibling] = ["child-1", "child-2"].map((id) => makeTodo({ id, parentId: "root" }));
+    vi.mocked(getDoc).mockResolvedValue({ exists: () => true, data: () => mine } as never);
+    vi.mocked(getDocs).mockResolvedValue({
+      docs: [mine, sibling].map((child) => ({ id: child.id, data: () => child })),
+    } as never);
+    const update = vi.fn();
+    vi.mocked(writeBatch).mockReturnValue({ update, commit: vi.fn().mockResolvedValue(undefined) } as never);
+
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    // child-2의 완료는 아직 저장되지 않았다(실패할 수도 있다).
+    queryClient.setQueryData(["todos"], [root, mine, { ...sibling, status: "done" }]);
+    const wrapper = ({ children: node }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useUpdateTodo(), { wrapper });
+    await act(() => result.current.mutateAsync({ ...mine, status: "done" }));
+
+    const written = update.mock.calls.map(([ref, updates]) => [ref.id, updates.status]);
+    expect(written).toEqual([
+      ["child-1", "done"],
+      ["root", "doing"],
+    ]);
+  });
 });

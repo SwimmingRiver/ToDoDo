@@ -198,13 +198,16 @@ export const editTodo = async (todo: Todo, allTodos: Todo[]) => {
       });
   }
 
-  // 하위 변경 → 상위 상태 재계산 (캐시 기반)
+  // 하위 변경 → 상위 상태 재계산. 형제도 서버에서 읽는다 — 캐시에는 아직 저장되지 않은(실패할 수도 있는)
+  // 다른 하위의 완료가 먼저 반영돼 있어, 미완료 하위가 남은 상위를 완료로 저장할 수 있다.
   if (todo.parentId) {
-    const updatedTodos = allTodos.map((t) =>
-      t.id === id ? { ...t, ...data } : t,
+    const siblings = await getDocs(
+      query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", todo.parentId)),
     );
-    const siblings = updatedTodos.filter((t) => t.parentId === todo.parentId);
-    const { status: parentStatus } = calcParentStatus(siblings);
+    const { status: parentStatus } = calcParentStatus([
+      ...siblings.docs.filter((d) => d.id !== id).map((d) => ({ ...d.data(), id: d.id }) as Todo),
+      todo,
+    ]);
     const parent = allTodos.find((t) => t.id === todo.parentId);
     writes.push({
       id: todo.parentId,

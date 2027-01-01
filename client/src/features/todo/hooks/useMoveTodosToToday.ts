@@ -5,6 +5,7 @@ import { useToast } from "@/shared/ui/toast/useToast";
 import type { Todo } from "../types";
 import { writeTodoDates } from "../api";
 import { planMoveToToday } from "../utils/moveToToday";
+import { waitForSaves } from "./updateTodoKey";
 
 const UNDO_TOAST_DURATION = 6000;
 
@@ -18,6 +19,8 @@ export const useMoveTodosToToday = () => {
 
   // 낡은 캐시로 같은 항목을 다시 옮기지 않도록, 호출하는 쪽이 새로 받아오기가 끝날 때까지 기다린다.
   const invalidate = useCallback(async (): Promise<void> => {
+    // 아직 저장 중인 완료가 있으면 옛 상태를 읽어 와 체크가 풀려 보인다.
+    await waitForSaves(queryClient);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["todos"] }),
       queryClient.invalidateQueries({ queryKey: ["todoDetail"] }),

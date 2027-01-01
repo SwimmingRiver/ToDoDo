@@ -2,17 +2,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Todo } from "../types";
 import { editTodo, calcParentStatus } from "../api";
 import { resolveDoneAt } from "../utils/doneAt";
-import { UPDATE_TODO_KEY, UPDATE_TODO_SCOPE, refetchAfterLastSave } from "./updateTodoKey";
+import { UPDATE_TODO_KEY, enqueueSave, refetchAfterLastSave, revertTodos } from "./updateTodoKey";
 
 export const useUpdateTodo = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: UPDATE_TODO_KEY,
-    scope: UPDATE_TODO_SCOPE,
     mutationFn: (todo: Todo) => {
       const allTodos = queryClient.getQueryData<Todo[]>(["todos"]) ?? [];
-      return editTodo(todo, allTodos);
+      return enqueueSave(queryClient, () => editTodo(todo, allTodos));
     },
     onMutate: async (updatedTodo) => {
       await queryClient.cancelQueries({ queryKey: ["todos"] });
@@ -65,12 +64,14 @@ export const useUpdateTodo = () => {
         return next;
       });
 
-      return { previous, previousDetail };
+      const current = new Map(queryClient.getQueryData<Todo[]>(["todos"])?.map((t) => [t.id, t]));
+      const before = new Map(
+        previous?.filter((t) => current.get(t.id) !== t).map((t) => [t.id, t]),
+      );
+      return { before, previousDetail };
     },
     onError: (_err, todo, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(["todos"], context.previous);
-      }
+      revertTodos(queryClient, context?.before);
       if (context?.previousDetail) {
         queryClient.setQueryData(["todoDetail", todo.id], context.previousDetail);
       }

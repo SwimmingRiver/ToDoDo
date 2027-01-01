@@ -5,7 +5,13 @@ import { planDoneUndo, planTodoUpdate, type TodoWrite } from "@tododo/core/dist/
 import { useToast } from "@/shared/ui/toast/useToast";
 import type { Todo } from "../types";
 import { writeTodoStatuses } from "../api";
-import { UPDATE_TODO_KEY, UPDATE_TODO_SCOPE, refetchAfterLastSave } from "./updateTodoKey";
+import {
+  UPDATE_TODO_KEY,
+  enqueueSave,
+  refetchAfterLastSave,
+  revertTodos,
+  snapshotById,
+} from "./updateTodoKey";
 import { useUpdateTodo } from "./useUpdateTodo";
 
 /** 완료한 행이 사라지면 아래 행이 그 자리로 올라온다. 이어진 클릭이 다음 할 일까지 끝내지 않게 무시하는 시간. */
@@ -55,15 +61,13 @@ export const useToggleDone = ({ childRowsStay = false }: UseToggleDoneOptions = 
 
   const { mutate: restore } = useMutation({
     mutationKey: UPDATE_TODO_KEY,
-    scope: UPDATE_TODO_SCOPE,
-    mutationFn: (writes: TodoWrite[]) => writeTodoStatuses(writes),
+    mutationFn: (writes: TodoWrite[]) => enqueueSave(queryClient, () => writeTodoStatuses(writes)),
     onMutate: async (writes) => {
       await queryClient.cancelQueries({ queryKey: ["todos"] });
       const updatesById = new Map(writes.map((write) => [write.id, write.updates]));
-      const before = new Map(
-        (queryClient.getQueryData<Todo[]>(["todos"]) ?? [])
-          .filter((t) => updatesById.has(t.id))
-          .map((t) => [t.id, t]),
+      const before = snapshotById(
+        queryClient.getQueryData<Todo[]>(["todos"]) ?? [],
+        new Set(updatesById.keys()),
       );
       queryClient.setQueryData<Todo[]>(["todos"], (todos) =>
         todos?.map((t) => ({ ...t, ...updatesById.get(t.id) })),
@@ -74,8 +78,7 @@ export const useToggleDone = ({ childRowsStay = false }: UseToggleDoneOptions = 
       return before;
     },
     onError: (error, _writes, before) => {
-      // 되돌리려던 항목만 원래대로 둔다. 그 사이 바꾼 다른 할 일은 유지한다.
-      queryClient.setQueryData<Todo[]>(["todos"], (todos) => todos?.map((t) => before?.get(t.id) ?? t));
+      revertTodos(queryClient, before);
       Sentry.captureException(error, { tags: { feature: "doneUndo" } });
       showError("되돌리지 못했어요", "잠시 후 다시 시도해 주세요");
     },
