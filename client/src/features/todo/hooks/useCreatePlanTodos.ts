@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import * as Sentry from "@sentry/react";
 import { createPlanTodos, type PlanSubmission } from "../api";
+import { refetchTodos } from "./updateTodoKey";
 
 /**
  * 캘린더 연동 사용자의 구글 캘린더 반영은 App 전역 useSyncTodosToCalendar가
@@ -11,7 +12,7 @@ export const useCreatePlanTodos = () => {
   return useMutation({
     mutationFn: (submission: PlanSubmission) => createPlanTodos(submission),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["todos"] });
+      void refetchTodos(queryClient);
     },
     onError: (error) => {
       Sentry.captureException(error, { tags: { feature: "aiPlan" } });

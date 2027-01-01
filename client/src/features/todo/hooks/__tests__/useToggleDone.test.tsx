@@ -183,6 +183,41 @@ describe("useToggleDone", () => {
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["todos"] }));
   });
 
+  it("완료를 푼 직후의 클릭도 무시한다(올라온 다음 완료 할 일까지 풀지 않게)", async () => {
+    const done = { status: "done" as const, doneAt: "earlier" };
+    const { toggle, statuses } = setup([row("a", done), row("b", done)]);
+    await toggle("a");
+    await toggle("b");
+    await toggle("a");
+    expect(statuses()).toEqual(["todo", "done"]);
+  });
+
+  it("완료한 하위를 두 번 눌러도 한 번만 풀린다", async () => {
+    const { toggle, statuses } = setup(
+      [row("p", { status: "doing" }), row("c", { parentId: "p", status: "done", doneAt: "earlier" })],
+      { childRowsStay: true },
+    );
+    await toggle("c");
+    await toggle("c");
+    expect(statuses()).toEqual(["todo", "todo"]);
+    expect(editTodo).toHaveBeenCalledTimes(1);
+  });
+
+  it("상태만 저장해, 그 사이 바뀐 날짜를 옛 값으로 덮지 않는다", async () => {
+    const { toggle } = setup([row("a")]);
+    await toggle("a");
+    expect(editTodo.mock.calls[0][2]).toEqual({ statusOnly: true });
+  });
+
+  it("서로 다른 할 일의 저장은 앞 저장을 기다리지 않는다", async () => {
+    editTodo.mockReturnValue(new Promise(() => {}));
+    const { toggle } = setup([row("a"), row("b")]);
+    await toggle("a");
+    tick(CLICK_GUARD_MS);
+    await toggle("b");
+    expect(editTodo).toHaveBeenCalledTimes(2);
+  });
+
   it("완료한 것을 누르면 시작 전으로 바꾸고, 방금 띄운 완료 토스트를 닫는다", async () => {
     const { toggle, read } = setup([row("a")]);
     await toggle("a");

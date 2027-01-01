@@ -77,4 +77,21 @@ test.describe('목록에서 한 번 눌러 완료', () => {
     await page.goto('/todo')
     await expect(page.getByText('할 일이 없어요')).toBeVisible({ timeout: 10000 })
   })
+
+  test('모바일 오늘 화면에서 완료 토스트가 떠도 "할 일 추가"를 누를 수 있다', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await loginAsTestUser(page)
+    await page.goto('/today')
+    const title = `장보기 ${Date.now()}`
+    await page.getByLabel('빠른 할 일 추가').fill(title)
+    await page.keyboard.press('Enter')
+    await ring(page, title).click()
+    await expect(page.getByRole('button', { name: '실행 취소' })).toBeVisible()
+    await page.waitForTimeout(400)
+    await shot(page, 'mobile-today-toast')
+    await page.getByRole('button', { name: '할 일 추가', exact: true }).click({ timeout: 3000 })
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await shot(page, 'mobile-today-modal-toast')
+    await page.getByRole('dialog').getByRole('button', { name: '추가', exact: true }).click({ timeout: 2000 })
+  })
 })

@@ -6,6 +6,7 @@ import { doc, setDoc, writeBatch } from "firebase/firestore";
 import { db } from "@/shared/lib/firestore";
 import { auth } from "@/shared/lib/firebase";
 import { useGetTodos } from "@/features/todo";
+import { refetchTodos } from "@/features/todo/hooks/updateTodoKey";
 import { useReminderDefault } from "@/features/reminders";
 import {
   planCalendarSync,
@@ -231,7 +232,7 @@ export const useSyncTodosToCalendar = (): void => {
         // 재조회 결과가 pendingRerun으로 이어져 최신 todos로 한 번만 다시 돈다.
         if (wroteAny) {
           try {
-            await queryClient.invalidateQueries({ queryKey: ["todos"] });
+            await refetchTodos(queryClient);
           } catch (error) {
             console.error("todos 재조회 실패:", error);
           }

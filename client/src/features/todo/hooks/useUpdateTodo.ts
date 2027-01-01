@@ -2,16 +2,21 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Todo } from "../types";
 import { editTodo, calcParentStatus } from "../api";
 import { resolveDoneAt } from "../utils/doneAt";
-import { UPDATE_TODO_KEY, enqueueSave, refetchAfterLastSave, revertTodos } from "./updateTodoKey";
+import { UPDATE_TODO_KEY, enqueueSave, familyId, refetchAfterLastSave, revertTodos } from "./updateTodoKey";
 
-export const useUpdateTodo = () => {
+interface UseUpdateTodoOptions {
+  /** 상태만 바꾸는 곳. 넘긴 할 일의 나머지 필드는 저장하지 않아, 그 사이 바뀐 날짜·순서를 옛 값으로 덮지 않는다. */
+  statusOnly?: boolean;
+}
+
+export const useUpdateTodo = ({ statusOnly = false }: UseUpdateTodoOptions = {}) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: UPDATE_TODO_KEY,
     mutationFn: (todo: Todo) => {
       const allTodos = queryClient.getQueryData<Todo[]>(["todos"]) ?? [];
-      return enqueueSave(queryClient, () => editTodo(todo, allTodos));
+      return enqueueSave(queryClient, familyId(todo), () => editTodo(todo, allTodos, { statusOnly }));
     },
     onMutate: async (updatedTodo) => {
       await queryClient.cancelQueries({ queryKey: ["todos"] });

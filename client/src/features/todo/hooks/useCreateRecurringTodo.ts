@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Todo } from "../types";
 import { createRecurringTodo } from "../api";
+import { refetchTodos } from "./updateTodoKey";
 
 // 반복(recurrence)이 설정된 할 일 생성은 useCreateTodo와 별도 훅으로 분리했다.
 // 생성 시점에 이미 N개의 Todo 문서를 batch로 만들어야 해서 성공/무효화 흐름이
@@ -13,8 +14,7 @@ export const useCreateRecurringTodo = () => {
   return useMutation({
     mutationFn: (todo: Todo) => createRecurringTodo(todo),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["todos"] });
-      queryClient.invalidateQueries({ queryKey: ["todoDetail"] });
+      void refetchTodos(queryClient);
     },
   });
 };

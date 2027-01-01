@@ -2,6 +2,7 @@ import {
   collection,
   addDoc,
   getDocs,
+  getDocsFromServer,
   doc,
   updateDoc,
   query,
@@ -156,7 +157,12 @@ export const createTodo = async (todo: Todo) => {
 // useUpdateTodo.ts 등 기존 호출부가 "../api"에서 그대로 가져다 쓸 수 있도록 재수출한다.
 export { calcParentStatus };
 
-export const editTodo = async (todo: Todo, allTodos: Todo[]) => {
+/** @param options.statusOnly 상태와 완료 시각만 저장한다(useUpdateTodo 참고). */
+export const editTodo = async (
+  todo: Todo,
+  allTodos: Todo[],
+  { statusOnly = false }: { statusOnly?: boolean } = {},
+) => {
   assertNoRecurrenceParentConflict(todo);
   const userId = getUserId();
   const { id, ...data } = todo;
@@ -171,21 +177,30 @@ export const editTodo = async (todo: Todo, allTodos: Todo[]) => {
   // 이미 저장돼 있던(레거시) startAt/dueAt까지 소급 검증하면, 날짜와 무관한 필드만
   // 바꾸는 편집(상태 토글 등)까지 전부 막혀버린다. 이번 편집이 실제로 날짜 값을
   // 바꿀 때만 검증한다.
-  if (data.startAt !== existingData.startAt || data.dueAt !== existingData.dueAt) {
+  if (!statusOnly && (data.startAt !== existingData.startAt || data.dueAt !== existingData.dueAt)) {
     assertValidTodoDates(data);
   }
 
   // 완료 시각은 호출부가 넘긴 값이 아니라 저장된 이전 상태로 정한다(resolveDoneAt 참고).
   const writes: Array<{ id: string; updates: object }> = [
-    { id, updates: { ...data, doneAt: resolveDoneAt(existingData, data.status, now), updatedAt: now } },
+    {
+      id,
+      updates: {
+        ...(statusOnly ? { status: data.status } : data),
+        doneAt: resolveDoneAt(existingData, data.status, now),
+        updatedAt: now,
+      },
+    },
   ];
 
   // 상위 done → 하위 전부 done. 이미 완료된 하위는 건드리지 않는다(완료 시각 보존).
   // 하위는 allTodos(캐시)가 아니라 서버에서 읽는다 — useUpdateTodo의 onMutate가 이 함수보다 먼저
   // 캐시의 하위를 done으로 바꿔 두므로, 캐시에서 미완료를 찾으면 항상 0건이라 저장되지 않는다.
   // 하위 할 일은 다시 하위를 갖지 않으므로 조회하지 않는다.
+  // getDocs는 연결이 끊기면 오류 대신 메모리에 있는 일부만(빈 목록일 수도) 돌려준다. 그 목록으로 판단하면
+  // 미완료 하위가 남은 상위를 완료로 저장할 수 있어, 아래 두 조회는 getDocsFromServer를 쓴다.
   if (data.status === "done" && !todo.parentId) {
-    const children = await getDocs(
+    const children = await getDocsFromServer(
       query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", id)),
     );
     children.docs
@@ -201,7 +216,7 @@ export const editTodo = async (todo: Todo, allTodos: Todo[]) => {
   // 하위 변경 → 상위 상태 재계산. 형제도 서버에서 읽는다 — 캐시에는 아직 저장되지 않은(실패할 수도 있는)
   // 다른 하위의 완료가 먼저 반영돼 있어, 미완료 하위가 남은 상위를 완료로 저장할 수 있다.
   if (todo.parentId) {
-    const siblings = await getDocs(
+    const siblings = await getDocsFromServer(
       query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", todo.parentId)),
     );
     const { status: parentStatus } = calcParentStatus([

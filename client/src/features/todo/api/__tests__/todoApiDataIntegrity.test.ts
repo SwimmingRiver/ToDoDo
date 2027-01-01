@@ -28,6 +28,7 @@ vi.mock("firebase/firestore", () => ({
   collection: vi.fn(() => ({})),
   addDoc: vi.fn(),
   getDocs: vi.fn(),
+  getDocsFromServer: vi.fn(),
   // doc(collectionRef) -> 자동 생성 id / doc(db, "todos", id) -> 지정된 id
   doc: vi.fn((...args: unknown[]) => {
     if (args.length <= 1) {
@@ -47,10 +48,11 @@ vi.mock("firebase/firestore", () => ({
 // recurringTodoApi.test.ts와 동일한 이유: once 큐 leak 방지를 위해 매 테스트 완전 리셋
 const resetFirestoreMocks = async () => {
   autoIdCounter = 0;
-  const { getDocs, addDoc, updateDoc, deleteDoc, getDoc, writeBatch } = await import(
+  const { getDocs, getDocsFromServer, addDoc, updateDoc, deleteDoc, getDoc, writeBatch } = await import(
     "firebase/firestore"
   );
   vi.mocked(getDocs).mockReset();
+  vi.mocked(getDocsFromServer).mockReset();
   vi.mocked(addDoc).mockReset();
   vi.mocked(updateDoc).mockReset();
   vi.mocked(deleteDoc).mockReset();
@@ -339,13 +341,13 @@ describe("editTodo batch 원자성 (상위/하위 상태 동기화)", () => {
   });
 
   it("상위 done 처리 시 본인+하위 쓰기가 개별 updateDoc이 아니라 단일 batch 커밋으로 실행된다", async () => {
-    const { getDoc, getDocs, updateDoc, writeBatch } = await import("firebase/firestore");
+    const { getDoc, getDocsFromServer, updateDoc, writeBatch } = await import("firebase/firestore");
 
     vi.mocked(getDoc).mockResolvedValueOnce({
       exists: () => true,
       data: () => ({ userId: "test-user-id" }),
     } as unknown as Awaited<ReturnType<typeof getDoc>>);
-    vi.mocked(getDocs).mockResolvedValue(
+    vi.mocked(getDocsFromServer).mockResolvedValue(
       toDocSnapshot([
         makeTodo({ id: "child-1", parentId: "root-1", status: "todo" }),
         makeTodo({ id: "child-2", parentId: "root-1", status: "doing" }),
@@ -446,8 +448,8 @@ describe("editTodo 완료 시각(doneAt) 기록", () => {
 
   // storedChildren: 서버에 저장된 하위 할 일. 상위 완료는 캐시가 아니라 이 조회 결과로 하위를 고른다.
   const setup = async (existing: Record<string, unknown>, storedChildren: Todo[] = []) => {
-    const { getDoc, getDocs, writeBatch } = await import("firebase/firestore");
-    vi.mocked(getDocs).mockResolvedValue(toDocSnapshot(storedChildren) as unknown as GetDocsResult);
+    const { getDoc, getDocsFromServer, writeBatch } = await import("firebase/firestore");
+    vi.mocked(getDocsFromServer).mockResolvedValue(toDocSnapshot(storedChildren) as unknown as GetDocsResult);
     vi.mocked(getDoc).mockResolvedValueOnce({
       exists: () => true,
       data: () => ({ userId: "test-user-id", ...existing }),
@@ -469,6 +471,29 @@ describe("editTodo 완료 시각(doneAt) 기록", () => {
     await editTodo(todo, [todo]);
 
     expect(updatesFor("todo-1")?.doneAt).toBe(NOW.toISOString());
+  });
+
+  it("statusOnly면 상태와 완료 시각만 저장한다(그 사이 옮긴 날짜를 옛 값으로 덮지 않게)", async () => {
+    const { editTodo, updatesFor } = await setup({ status: "todo", dueAt: "2030-01-15T00:00:00.000Z" });
+    const stale = makeTodo({ status: "done", dueAt: "2030-01-01T00:00:00.000Z" });
+
+    await editTodo(stale, [stale], { statusOnly: true });
+
+    expect(updatesFor("todo-1")).toEqual({
+      status: "done",
+      doneAt: NOW.toISOString(),
+      updatedAt: NOW.toISOString(),
+    });
+  });
+
+  it("형제를 서버에서 읽지 못하면 상위를 추측해 저장하지 않고 실패한다", async () => {
+    const { editTodo, batch } = await setup({ status: "todo", parentId: "p" });
+    const { getDocsFromServer } = await import("firebase/firestore");
+    vi.mocked(getDocsFromServer).mockRejectedValue(new Error("unavailable"));
+    const child = makeTodo({ status: "done", parentId: "p" });
+
+    await expect(editTodo(child, [child])).rejects.toThrow("unavailable");
+    expect(batch.commit).not.toHaveBeenCalled();
   });
 
   it("이미 완료된 할 일을 다시 저장하면(제목 수정 등) 처음 완료 시각을 유지한다", async () => {

@@ -87,7 +87,7 @@ interface RowMenuProps {
 const RowMenu = ({ todo, onEdit, onDelete, onAddChild, onStatusOpen }: RowMenuProps) => {
   const [open, setOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
-  const updateTodo = useUpdateTodo();
+  const updateTodo = useUpdateTodo({ statusOnly: true });
   const toast = useToast();
   const wrapRef = useRef<HTMLDivElement>(null);
 

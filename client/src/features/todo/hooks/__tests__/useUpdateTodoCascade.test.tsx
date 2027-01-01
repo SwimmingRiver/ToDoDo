@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { getDoc, getDocs, writeBatch } from "firebase/firestore";
+import { getDoc, getDocsFromServer, writeBatch } from "firebase/firestore";
 import { useUpdateTodo } from "../useUpdateTodo";
 import type { Todo } from "../../types/todo.type";
 
@@ -16,7 +16,7 @@ vi.mock("@/shared/lib/firestore", () => ({ db: {} }));
 vi.mock("firebase/firestore", () => ({
   collection: vi.fn(() => ({})),
   addDoc: vi.fn(),
-  getDocs: vi.fn(),
+  getDocsFromServer: vi.fn(),
   getDoc: vi.fn(),
   doc: vi.fn((_db: unknown, _name: string, id: string) => ({ id })),
   updateDoc: vi.fn(),
@@ -53,7 +53,7 @@ describe("useUpdateTodo + editTodo 하위 완료 저장", () => {
     const root = makeTodo({});
     const children = ["child-1", "child-2"].map((id) => makeTodo({ id, parentId: "root" }));
     vi.mocked(getDoc).mockResolvedValue({ exists: () => true, data: () => root } as never);
-    vi.mocked(getDocs).mockResolvedValue({
+    vi.mocked(getDocsFromServer).mockResolvedValue({
       docs: children.map((child) => ({ id: child.id, data: () => child })),
     } as never);
     const update = vi.fn();
@@ -80,7 +80,7 @@ describe("useUpdateTodo + editTodo 하위 완료 저장", () => {
     const root = makeTodo({});
     const [mine, sibling] = ["child-1", "child-2"].map((id) => makeTodo({ id, parentId: "root" }));
     vi.mocked(getDoc).mockResolvedValue({ exists: () => true, data: () => mine } as never);
-    vi.mocked(getDocs).mockResolvedValue({
+    vi.mocked(getDocsFromServer).mockResolvedValue({
       docs: [mine, sibling].map((child) => ({ id: child.id, data: () => child })),
     } as never);
     const update = vi.fn();

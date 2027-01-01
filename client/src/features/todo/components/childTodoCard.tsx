@@ -38,7 +38,7 @@ const ChildTodoCard = memo(({
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const deleteTodo = useDeleteTodo();
-  const updateTodo = useUpdateTodo();
+  const updateTodo = useUpdateTodo({ statusOnly: true });
   const navigate = useNavigate();
   const toast = useToast();
 
