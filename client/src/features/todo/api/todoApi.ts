@@ -158,10 +158,18 @@ export const createTodo = async (todo: Todo) => {
 export { calcParentStatus };
 
 /** @param options.statusOnly 상태와 완료 시각만 저장한다(useUpdateTodo 참고). */
+/** 상위의 하위를 서버에 저장된 값으로 읽는다. 연결이 끊기면 일부만 돌려주지 않고 오류를 낸다. */
+export const getChildrenFromServer = async (parentId: string): Promise<Todo[]> => {
+  const children = await getDocsFromServer(
+    query(collection(db, "todos"), where("userId", "==", getUserId()), where("parentId", "==", parentId)),
+  );
+  return children.docs.map((d) => ({ ...d.data(), id: d.id }) as Todo);
+};
+
 export const editTodo = async (
   todo: Todo,
   allTodos: Todo[],
-  { statusOnly = false }: { statusOnly?: boolean } = {},
+  { statusOnly = false, onSent }: { statusOnly?: boolean; onSent?: () => void } = {},
 ) => {
   assertNoRecurrenceParentConflict(todo);
   const userId = getUserId();
@@ -198,13 +206,11 @@ export const editTodo = async (
   // 캐시의 하위를 done으로 바꿔 두므로, 캐시에서 미완료를 찾으면 항상 0건이라 저장되지 않는다.
   // 하위 할 일은 다시 하위를 갖지 않으므로 조회하지 않는다.
   // getDocs는 연결이 끊기면 오류 대신 메모리에 있는 일부만(빈 목록일 수도) 돌려준다. 그 목록으로 판단하면
-  // 미완료 하위가 남은 상위를 완료로 저장할 수 있어, 아래 두 조회는 getDocsFromServer를 쓴다.
+  // 미완료 하위가 남은 상위를 완료로 저장할 수 있어, 아래 두 조회는 getChildrenFromServer를 쓴다.
   if (data.status === "done" && !todo.parentId) {
-    const children = await getDocsFromServer(
-      query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", id)),
-    );
-    children.docs
-      .filter((child) => child.data().status !== "done")
+    const children = await getChildrenFromServer(id);
+    children
+      .filter((child) => child.status !== "done")
       .forEach((child) => {
         writes.push({
           id: child.id,
@@ -216,11 +222,9 @@ export const editTodo = async (
   // 하위 변경 → 상위 상태 재계산. 형제도 서버에서 읽는다 — 캐시에는 아직 저장되지 않은(실패할 수도 있는)
   // 다른 하위의 완료가 먼저 반영돼 있어, 미완료 하위가 남은 상위를 완료로 저장할 수 있다.
   if (todo.parentId) {
-    const siblings = await getDocsFromServer(
-      query(collection(db, "todos"), where("userId", "==", userId), where("parentId", "==", todo.parentId)),
-    );
+    const siblings = await getChildrenFromServer(todo.parentId);
     const { status: parentStatus } = calcParentStatus([
-      ...siblings.docs.filter((d) => d.id !== id).map((d) => ({ ...d.data(), id: d.id }) as Todo),
+      ...siblings.filter((t) => t.id !== id),
       todo,
     ]);
     const parent = allTodos.find((t) => t.id === todo.parentId);
@@ -236,15 +240,19 @@ export const editTodo = async (
   writes.forEach(({ id: writeId, updates }) => {
     batch.update(doc(db, "todos", writeId), updates);
   });
-  await batch.commit();
+  const committed = batch.commit();
+  onSent?.();
+  await committed;
 
   return todo;
 };
 
 /** "실행 취소"용. 계산된 상태·완료 시각만 한 번에 저장한다(전부 성공하거나 전부 실패). */
-export const writeTodoStatuses = async (writes: TodoWrite[]): Promise<void> => {
+export const writeTodoStatuses = async (writes: TodoWrite[], onSent?: () => void): Promise<void> => {
   getUserId();
-  await writeTodoUpdates(db, writes);
+  const committed = writeTodoUpdates(db, writes);
+  onSent?.();
+  await committed;
 };
 
 /** 하위 연쇄 삭제·상위 상태 재계산은 packages/core(deleteTodo)에 있고, 웹은 db와 현재 uid만 주입한다. */

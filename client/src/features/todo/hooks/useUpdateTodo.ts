@@ -16,10 +16,16 @@ export const useUpdateTodo = ({ statusOnly = false }: UseUpdateTodoOptions = {})
     mutationKey: UPDATE_TODO_KEY,
     mutationFn: (todo: Todo) => {
       const allTodos = queryClient.getQueryData<Todo[]>(["todos"]) ?? [];
-      return enqueueSave(queryClient, familyId(todo), () => editTodo(todo, allTodos, { statusOnly }));
+      return enqueueSave(
+        queryClient,
+        familyId(todo),
+        (onSent) => editTodo(todo, allTodos, { statusOnly, onSent }),
+        statusOnly ? "status" : "all",
+      );
     },
     onMutate: async (updatedTodo) => {
-      await queryClient.cancelQueries({ queryKey: ["todos"] });
+      // 진행 중인 목록 읽기는 취소하지 않는다. 취소하면 방금 추가하거나 지운 할 일이 마지막 저장이 끝날 때까지
+      // 반영되지 않는다. 늦게 온 응답이 이 변경을 덮는 것은 readKeepingUnsaved가 막는다.
       const previous = queryClient.getQueryData<Todo[]>(["todos"]);
 
       // 상세는 다른 캐시를 본다. 여기서 같이 바꾸지 않으면, 상세에서 상태를 바꾼 직후

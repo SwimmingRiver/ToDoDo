@@ -17,7 +17,7 @@ export const useUpdateTodoDueAt = () => {
       startAt?: string | null;
     }) => updateTodoDueAt(id, dueAt, startAt),
     onSuccess: (_result, { id, dueAt, startAt }) => {
-      // 다른 저장을 기다렸다 다시 읽는 동안 옛 날짜가 보이지 않게 먼저 반영한다.
+      // 먼저 반영한다. 다시 읽어 오는 동안 옛 날짜로 돌아가 보이지 않게.
       queryClient.setQueryData<Todo[]>(["todos"], (todos) =>
         todos?.map((t) => (t.id === id ? { ...t, dueAt, ...(startAt !== undefined && { startAt }) } : t)),
       );

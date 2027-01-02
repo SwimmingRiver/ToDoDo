@@ -8,10 +8,12 @@ import type { Todo } from "../../types";
 
 const editTodo = vi.fn();
 const writeTodoStatuses = vi.fn();
+const getChildrenFromServer = vi.fn();
 vi.mock("../../api", async () => ({
   calcParentStatus: (await import("@tododo/core/dist/api/todoApi.js")).calcParentStatus,
   editTodo: (...args: unknown[]) => editTodo(...args),
   writeTodoStatuses: (...args: unknown[]) => writeTodoStatuses(...args),
+  getChildrenFromServer: (...args: unknown[]) => getChildrenFromServer(...args),
 }));
 vi.mock("@sentry/react", () => ({ captureException: vi.fn() }));
 
@@ -44,6 +46,7 @@ describe("useToggleDone", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     editTodo.mockReset().mockResolvedValue(undefined);
     writeTodoStatuses.mockReset().mockResolvedValue(undefined);
+    getChildrenFromServer.mockReset().mockResolvedValue([]);
   });
   afterEach(() => vi.useRealTimers());
 
@@ -76,9 +79,28 @@ describe("useToggleDone", () => {
     await toggle("p");
     await clickUndo();
     expect(read()).toEqual(before);
-    expect(writeTodoStatuses).toHaveBeenCalledWith([
+    expect(writeTodoStatuses.mock.calls[0][0]).toEqual([
       { id: "p", updates: { status: "doing", doneAt: null } },
       { id: "c", updates: { status: "todo", doneAt: null } },
+    ]);
+  });
+
+  it("앞서 체크한 형제의 저장이 실패했으면, 실행 취소한 하위의 상위는 서버의 형제로 다시 계산한다", async () => {
+    let fail!: (error: Error) => void;
+    editTodo.mockReturnValueOnce(new Promise<void>((_, reject) => (fail = reject)));
+    const rows = [row("p"), row("c1", { parentId: "p" }), row("c2", { parentId: "p" })];
+    const { toggle } = setup(rows, { childRowsStay: true });
+    await toggle("c1");
+    await toggle("c2");
+    await clickUndo();
+    getChildrenFromServer.mockResolvedValue([rows[1], { ...rows[2], status: "done" }]);
+    await act(async () => fail(new Error("permission-denied")));
+    await waitFor(() => expect(writeTodoStatuses).toHaveBeenCalledTimes(1));
+    expect(getChildrenFromServer).toHaveBeenCalledWith("p");
+    // 화면 목록만 보면 c1이 완료라 상위가 "진행 중"으로 저장된다.
+    expect(writeTodoStatuses.mock.calls[0][0]).toEqual([
+      { id: "c2", updates: { status: "todo", doneAt: null } },
+      { id: "p", updates: { status: "todo", doneAt: null } },
     ]);
   });
 
@@ -206,7 +228,7 @@ describe("useToggleDone", () => {
   it("상태만 저장해, 그 사이 바뀐 날짜를 옛 값으로 덮지 않는다", async () => {
     const { toggle } = setup([row("a")]);
     await toggle("a");
-    expect(editTodo.mock.calls[0][2]).toEqual({ statusOnly: true });
+    expect(editTodo.mock.calls[0][2]).toMatchObject({ statusOnly: true });
   });
 
   it("서로 다른 할 일의 저장은 앞 저장을 기다리지 않는다", async () => {

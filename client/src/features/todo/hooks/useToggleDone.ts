@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/react";
 import { planDoneUndo, planTodoUpdate, type TodoWrite } from "@tododo/core/dist/api/todoApi.js";
 import { useToast } from "@/shared/ui/toast/useToast";
 import type { Todo } from "../types";
-import { writeTodoStatuses } from "../api";
+import { getChildrenFromServer, writeTodoStatuses } from "../api";
 import {
   UPDATE_TODO_KEY,
   enqueueSave,
@@ -38,6 +38,16 @@ const describeAlsoDone = (todo: Todo, count: number): string | undefined => {
   return todo.parentId ? "상위 할 일도 함께 완료했어요" : `하위 할 일 ${count}개도 함께 완료했어요`;
 };
 
+interface DoneUndo {
+  todo: Todo;
+  /** 완료를 누르기 직전 목록 */
+  before: Todo[];
+  /** 실행 취소를 누른 순간의 목록 */
+  current: Todo[];
+  /** 화면에 바로 반영할 변경 */
+  writes: TodoWrite[];
+}
+
 interface UseToggleDoneOptions {
   /** 하위를 완료해도 그 행이 제자리에 있는 화면인지(목록의 펼친 카드). 오늘 화면은 완료 묶음으로 옮겨 간다. */
   childRowsStay?: boolean;
@@ -62,10 +72,16 @@ export const useToggleDone = ({ childRowsStay = false }: UseToggleDoneOptions = 
 
   const { mutate: restore } = useMutation({
     mutationKey: UPDATE_TODO_KEY,
-    mutationFn: ({ family, writes }: { family: string; writes: TodoWrite[] }) =>
-      enqueueSave(queryClient, family, () => writeTodoStatuses(writes)),
-    onMutate: async ({ writes }) => {
-      await queryClient.cancelQueries({ queryKey: ["todos"] });
+    mutationFn: ({ todo, before, current, writes }: DoneUndo) =>
+      enqueueSave(queryClient, familyId(todo), async (onSent) => {
+        const { parentId } = todo;
+        if (!parentId) return writeTodoStatuses(writes, onSent);
+        // 화면 목록에는 끝내 실패한 형제의 완료가 섞여 있을 수 있다. 상위 상태는 서버에 저장된 형제로 다시 계산한다.
+        const siblings = (await getChildrenFromServer(parentId)).filter((t) => t.id !== todo.id);
+        const saved = [...current.filter((t) => t.parentId !== parentId || t.id === todo.id), ...siblings];
+        return writeTodoStatuses(planDoneUndo(todo.id, before, saved), onSent);
+      }),
+    onMutate: ({ writes }) => {
       const updatesById = new Map(writes.map((write) => [write.id, write.updates]));
       const before = snapshotById(
         queryClient.getQueryData<Todo[]>(["todos"]) ?? [],
@@ -132,8 +148,9 @@ export const useToggleDone = ({ childRowsStay = false }: UseToggleDoneOptions = 
           onClick: () => {
             if (undone) return;
             undone = true;
-            const writes = planDoneUndo(todo.id, before, readTodos());
-            if (writes.length > 0) restore({ family: familyId(todo), writes });
+            const current = readTodos();
+            const writes = planDoneUndo(todo.id, before, current);
+            if (writes.length > 0) restore({ todo, before, current, writes });
             else info("그 사이 바뀐 할 일이라 되돌리지 않았어요");
           },
         },
