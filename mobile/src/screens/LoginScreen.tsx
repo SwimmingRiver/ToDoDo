@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import * as AppleAuthentication from "expo-apple-authentication";
@@ -11,6 +11,7 @@ import { consumeLinkedNotice } from "../auth/linkedNotice";
 import { useConfirm } from "../shared/ui/confirm/ConfirmProvider";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, spacing } from "../theme/spacing";
+import { Text } from "../shared/ui/text/Text";
 
 // 안드로이드 Apple 버튼용 로고(흰색). 경로는 Simple Icons(CC0)의 Apple 마크.
 const AppleIcon = () => (

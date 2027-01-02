@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronDown } from "lucide-react-native";
 import { PERIOD_PRESETS, PERIOD_TAB_LABELS, type InsightsFilter, type ProjectOption } from "@tododo/core";
 import { BottomSheet } from "../../shared/ui/bottomSheet/BottomSheet";
 import { SegmentedControl } from "../../shared/ui/segmentedControl/SegmentedControl";
 import { colors } from "../../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../../theme/spacing";
+import { Text } from "../../shared/ui/text/Text";
 
 interface InsightsFilterBarProps {
   filter: InsightsFilter;

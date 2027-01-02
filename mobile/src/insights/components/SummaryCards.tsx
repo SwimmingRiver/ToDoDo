@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { CompletionRateResult } from "@tododo/core";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 import { cardStyles } from "./cardStyles";
+import { Text } from "../../shared/ui/text/Text";
 
 interface SummaryCardsProps {
   /** "이번 달" 같은 기간 접두사. 카드 제목이 필터를 따라가게 한다. */

@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { getStripDates, isSameLocalDay, toDateKey, type DayMarker } from "../../utils/dateRange";
 import { colors } from "../../../theme/colors";
 import { spacing, radius, MIN_TOUCH_TARGET } from "../../../theme/spacing";
+import { FIXED_SLOT_MAX_FONT_SCALE } from "../../../theme/fontScale";
+import { Text } from "../text/Text";
 
 const WEEKDAY_SHORT_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 const WEEKDAY_FULL_LABELS = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
@@ -12,7 +14,7 @@ const WEEKDAY_FULL_LABELS = ["일요일", "월요일", "화요일", "수요일",
  * 큰 글자 설정에서도 1.5배까지만 키운다(14pt 숫자 → 21pt). 날짜를 누르면 아래 목록이 바뀌므로
  * 여기서 읽지 못해도 정보를 잃지 않는다.
  */
-export const WEEK_STRIP_MAX_FONT_SCALE = 1.5;
+export const WEEK_STRIP_MAX_FONT_SCALE = FIXED_SLOT_MAX_FONT_SCALE;
 
 const MARKER_COLOR: Record<DayMarker, string | null> = {
   none: null,

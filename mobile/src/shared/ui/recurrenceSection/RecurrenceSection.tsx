@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 import {
   WEEKDAY_LABELS,
   DEFAULT_RECURRENCE_FORM_VALUE,
@@ -9,6 +9,7 @@ import {
 import { DateField } from "../dateField/DateField";
 import { colors } from "../../../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface RecurrenceSectionProps {
   /** 하위 할 일 존재 또는 startAt 미입력 시 true */

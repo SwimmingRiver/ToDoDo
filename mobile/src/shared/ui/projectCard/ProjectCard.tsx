@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronDown, ChevronRight } from "lucide-react-native";
 import type { Todo } from "@tododo/core";
 import type { ProjectCardData } from "../../utils/projectUtils";
@@ -12,6 +12,7 @@ import { ChildTodoCard } from "../childTodoCard/ChildTodoCard";
 import { colors } from "../../../theme/colors";
 import { getDaysLeft, getDueLabel } from "../../utils/due";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface ProjectCardProps {
   data: ProjectCardData;

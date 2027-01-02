@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Flag, Pencil, Trash2 } from "lucide-react-native";
 import type { Todo } from "@tododo/core";
 import { StatusRing } from "../statusRing/StatusRing";
@@ -6,6 +6,7 @@ import { IconButton } from "../iconButton/IconButton";
 import { colors } from "../../../theme/colors";
 import { statusColors } from "../../../theme/statusColors";
 import { radius, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface ChildTodoCardProps {
   todo: Todo;

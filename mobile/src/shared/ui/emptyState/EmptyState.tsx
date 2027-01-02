@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { Button } from "../button/Button";
 import { colors } from "../../../theme/colors";
 import { spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface EmptyStateProps {
   icon: LucideIcon;

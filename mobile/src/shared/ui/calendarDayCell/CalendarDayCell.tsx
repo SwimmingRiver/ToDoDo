@@ -1,7 +1,9 @@
 import type { ComponentProps } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { CalendarProps, DateData } from "react-native-calendars";
 import { colors } from "../../../theme/colors";
+import { FIXED_SLOT_MAX_FONT_SCALE } from "../../../theme/fontScale";
+import { Text } from "../text/Text";
 
 // 라이브러리가 DayProps/DayState 타입을 루트에서 export하지 않아 dayComponent의 props로 유도한다.
 // date는 DayProps(string)와 dayComponent 전용(DateData)이 교차돼 있어, 실제로 넘어오는 DateData로 좁힌다.
@@ -34,6 +36,7 @@ export const CalendarDayCell = ({ date, state, marking, onPress, accessibilityLa
       >
         {/* 오늘 → 선택 순서: 선택이 뒤에 와야 오늘이면서 선택된 날도 흰 글자가 된다. */}
         <Text
+          maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}
           style={[
             styles.label,
             isDisabled && styles.labelDisabled,

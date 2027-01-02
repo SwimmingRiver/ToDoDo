@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { colors } from "../../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../../theme/spacing";
+import { Text } from "../../shared/ui/text/Text";
+import { FIXED_SLOT_MAX_FONT_SCALE } from "../../theme/fontScale";
 
 interface WeekHeaderProps {
   label: string;
@@ -16,14 +18,16 @@ export const WeekHeader = ({ label, onPrev, onNext, onToday }: WeekHeaderProps) 
     <Pressable onPress={onPrev} accessibilityRole="button" accessibilityLabel="이전 주" hitSlop={13} style={styles.arrow}>
       <ChevronLeft size={20} color={colors.brand.strong} />
     </Pressable>
-    <Text style={styles.label} accessibilityRole="header">
+    <Text style={styles.label} accessibilityRole="header" maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}>
       {label}
     </Text>
     <Pressable onPress={onNext} accessibilityRole="button" accessibilityLabel="다음 주" hitSlop={13} style={styles.arrow}>
       <ChevronRight size={20} color={colors.brand.strong} />
     </Pressable>
     <Pressable onPress={onToday} accessibilityRole="button" accessibilityLabel="오늘" style={styles.todayChip}>
-      <Text style={styles.todayChipText}>오늘</Text>
+      <Text style={styles.todayChipText} maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}>
+        오늘
+      </Text>
     </Pressable>
   </View>
 );

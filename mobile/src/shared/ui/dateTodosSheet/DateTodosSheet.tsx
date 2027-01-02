@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { CalendarDays } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Todo } from "@tododo/core";
@@ -16,6 +16,7 @@ import { colors } from "../../../theme/colors";
 import { formatMonthDay } from "../../utils/formatToday";
 import { statusColors, type Status } from "../../../theme/statusColors";
 import { spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 const STATUS_LABEL: Record<Status, string> = {
   todo: "할 일",

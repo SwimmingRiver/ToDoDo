@@ -16,7 +16,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
@@ -25,6 +24,7 @@ import { FullWindowOverlay } from "react-native-screens";
 import { colors } from "../../../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../../../theme/spacing";
 import { useReduceMotionEnabled } from "../../lib/accessibilitySettings";
+import { Text } from "../text/Text";
 
 const FADE_MS = 200;
 /** 이보다 글자를 크게 쓰면 나란히 놓은 버튼의 글자가 잘려 세로로 놓는다. */

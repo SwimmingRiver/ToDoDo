@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../shared/ui/button/Button";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../theme/spacing";
 import { FeedbackError, submitFeedback } from "./feedbackProxyApi";
 import { useSheetKeyboardInset } from "./useSheetKeyboardInset";
+import { Text } from "../shared/ui/text/Text";
+import { TextInput } from "../shared/ui/textInput/TextInput";
 
 const MAX_LENGTH = 1000;
 const CLOSE_DELAY_MS = 1500;

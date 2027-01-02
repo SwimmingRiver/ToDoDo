@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { colors } from "../../../theme/colors";
 import { urgencyColors } from "../../../theme/urgencyColors";
+import { Text } from "../text/Text";
 
 interface DueBadgeProps {
   /** 배지 문구(getDueLabel 결과, 예: "3시간 남음", "D-1 · 14:30"). */

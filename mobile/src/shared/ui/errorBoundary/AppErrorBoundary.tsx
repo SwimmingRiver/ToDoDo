@@ -1,10 +1,11 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Sentry from "@sentry/react-native";
 import { Button } from "../button/Button";
 import { colors } from "../../../theme/colors";
 import { spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface AppErrorBoundaryProps {
   children: ReactNode;

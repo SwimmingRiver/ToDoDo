@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, FlatList, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, FlatList, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { BellOff } from "lucide-react-native";
@@ -28,6 +28,7 @@ import { EmptyState } from "../shared/ui/emptyState/EmptyState";
 import { ReminderChips } from "../shared/ui/reminderField/ReminderField";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../theme/spacing";
+import { Text } from "../shared/ui/text/Text";
 
 type Nav = {
   navigate: (name: "TodoDetail", params: { id: string }) => void;
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, color: colors.text.secondary },
   statusOn: { fontSize: 15, fontWeight: "600", color: colors.brand.strong, flexShrink: 1, textAlign: "right" },
   // primary Button은 기본이 width 100%(하단 풀폭 버튼용)라, 라벨과 한 줄에 둘 땐 내용 폭으로 되돌린다.
-  smallButton: { width: "auto", height: MIN_TOUCH_TARGET, minWidth: 96, paddingHorizontal: spacing.lg },
+  smallButton: { width: "auto", minHeight: MIN_TOUCH_TARGET, minWidth: 96, paddingHorizontal: spacing.lg },
   sectionTitle: { fontSize: 14, fontWeight: "600", color: colors.text.secondary },
   item: {
     flexDirection: "row",

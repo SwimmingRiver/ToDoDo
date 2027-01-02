@@ -1,8 +1,10 @@
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Button } from "../../shared/ui/button/Button";
 import { DateField } from "../../shared/ui/dateField/DateField";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
+import { Text } from "../../shared/ui/text/Text";
+import { TextInput } from "../../shared/ui/textInput/TextInput";
 
 interface PlanGoalStepProps {
   goal: string;

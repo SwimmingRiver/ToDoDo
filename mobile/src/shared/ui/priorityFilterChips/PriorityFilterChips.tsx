@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { TodoPriority } from "@tododo/core";
 import { colors } from "../../../theme/colors";
 import { spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 const CHIPS: readonly { value: TodoPriority; label: string }[] = [
   { value: "high", label: "높음" },

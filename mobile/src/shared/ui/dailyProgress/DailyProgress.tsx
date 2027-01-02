@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ProgressBar } from "../progressBar/ProgressBar";
 import { colors } from "../../../theme/colors";
 import { spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface DailyProgressProps {
   dateLabel: string;

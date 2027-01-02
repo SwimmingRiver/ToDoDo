@@ -4,7 +4,12 @@ import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
 const mockShowToast = jest.fn();
 const mockHideToast = jest.fn();
-jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast, hide: mockHideToast }) }));
+const mockBottomOffset = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({
+  FOOTER_BUTTON_HEIGHT: 48,
+  useToast: () => ({ show: mockShowToast, hide: mockHideToast }),
+  useToastBottomOffset: (offset: number) => mockBottomOffset(offset),
+}));
 
 const mockUseTodos = jest.fn();
 jest.mock("../../hooks/useTodos", () => ({
@@ -681,5 +686,18 @@ describe("TodoListScreen", () => {
       expect(refetchArchived).toHaveBeenCalledTimes(1);
       expect(mockShowToast).not.toHaveBeenCalled();
     });
+  });
+
+  it("하단 버튼이 두 줄로 커지면 그만큼 토스트를 올리고, 완료 탭에서는 되돌린다", async () => {
+    mockUseTodos.mockReturnValue({ data: [rootTodo()], isLoading: false, isError: false, refetch: jest.fn() });
+    const { TodoListScreen } = await import("../TodoListScreen");
+    await render(<TodoListScreen />);
+    await fireEvent(screen.getByTestId("list-footer"), "layout", { nativeEvent: { layout: { height: 48 } } });
+    expect(mockBottomOffset).toHaveBeenLastCalledWith(0);
+    await fireEvent(screen.getByTestId("list-footer"), "layout", { nativeEvent: { layout: { height: 128 } } });
+    expect(mockBottomOffset).toHaveBeenLastCalledWith(80);
+
+    await fireEvent.press(screen.getByText("완료"));
+    expect(mockBottomOffset).toHaveBeenLastCalledWith(0);
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native";
 import { colors } from "../../../theme/colors";
+import { Text } from "../text/Text";
 
 interface NoticeBarProps {
   message: string;
