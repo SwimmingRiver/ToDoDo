@@ -1,6 +1,7 @@
 import { styled } from "styled-components";
 import { media } from "@/styles/breakpoints";
 import { colors } from "@/styles/colors";
+import { fontSize } from "@/styles/fontSize";
 import { radius } from "@/styles/radius";
 
 const BannerContainer = styled.div`
@@ -26,7 +27,7 @@ const Message = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: ${fontSize.sub};
   font-weight: 500;
   color: ${colors.brand.strong};
   word-break: keep-all;
@@ -38,7 +39,7 @@ const LoginButton = styled.button`
   padding: 0 16px;
   background-color: ${colors.brand.strong};
   color: ${colors.brand.onStrong};
-  font-size: 13px;
+  font-size: ${fontSize.sub};
   font-weight: 600;
   white-space: nowrap;
   border: none;
