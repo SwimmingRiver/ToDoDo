@@ -27,6 +27,11 @@ describe("Footer", () => {
     );
   });
 
+  it("저장소 링크를 보여주지 않는다", () => {
+    renderFooter();
+    expect(screen.queryByRole("link", { name: "GitHub" })).not.toBeInTheDocument();
+  });
+
   it("모든 화면(앱 안 포함)에서 전자상거래법 신원정보를 보여준다", () => {
     renderFooter();
     const info = screen.getByRole("region", { name: "사업자정보" });

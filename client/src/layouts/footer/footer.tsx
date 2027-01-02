@@ -1,6 +1,7 @@
 import { styled } from "styled-components";
 import { media } from "../../styles/breakpoints";
 import { colors } from "@/styles/colors";
+import { fontSize } from "@/styles/fontSize";
 import LegalLinks from "@/features/legal/components/legalLinks";
 import BusinessInfo from "@/features/legal/components/businessInfo";
 // 본문(content/)이 아니라 설정만 가져온다 — 모든 화면이 받는 공유 청크에 약관 전문이 실리지 않게.
@@ -17,12 +18,12 @@ const FooterContainer = styled.footer`
   gap: 8px;
   flex-wrap: wrap;
   container-type: inline-size;
-  font-size: 14px;
+  font-size: ${fontSize.body};
   color: ${colors.text.secondary};
 
   ${media.mobile} {
     padding: 12px 8px;
-    font-size: 12px;
+    font-size: ${fontSize.caption};
     gap: 6px;
   }
 `;
@@ -65,13 +66,6 @@ const Footer = () => {
   return (
     <FooterContainer>
       <span>© {new Date().getFullYear()} ToDoDo</span>
-      <Divider>|</Divider>
-      <FooterLink
-        href="https://github.com/SwimmingRiver/tododo"
-        target="_blank"
-      >
-        GitHub
-      </FooterLink>
       <Divider>|</Divider>
       <FooterLink href={`mailto:${contactEmail}`}>문의하기</FooterLink>
       <LegalDivider>|</LegalDivider>
