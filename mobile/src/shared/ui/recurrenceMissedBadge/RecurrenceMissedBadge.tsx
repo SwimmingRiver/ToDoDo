@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { colors } from "../../../theme/colors";
 import { radius } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface RecurrenceMissedBadgeProps {
   /** 같은 반복 시리즈에서 조용히 archived 처리된(overdueArchived) 지난 회차 수 */

@@ -1,7 +1,8 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Check } from "lucide-react-native";
 import { colors } from "../../../theme/colors";
 import { MIN_TOUCH_TARGET, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 export interface BottomSheetOption<T extends string> {
   value: T;

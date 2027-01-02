@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { colors } from "../../../theme/colors";
 import { radius } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface OverdueBadgeProps {
   /** "N일 초과"로 렌더링 */

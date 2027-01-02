@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useIsFocused,
@@ -33,6 +33,8 @@ import { getTodoDateValidationError } from "../shared/utils/todoDateValidation";
 import { reportError } from "../shared/lib/sentry";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/spacing";
+import { FIXED_SLOT_MAX_FONT_SCALE } from "../theme/fontScale";
+import { Text } from "../shared/ui/text/Text";
 
 // 오프라인이면 Firestore 쓰기가 연결될 때까지 끝나지 않는다. 이 시간이 지나면 확인을 받고 닫게 해 준다.
 const SLOW_SAVE_MS = 5000;
@@ -243,6 +245,7 @@ export const TodoFormScreen = () => {
           onPress={() => navigation.goBack()}
           disabled={isPending && !isSlowSave}
           style={styles.headerButton}
+          maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}
         />
       ),
       headerRight: () => (
@@ -252,6 +255,7 @@ export const TodoFormScreen = () => {
           onPress={() => void submitRef.current()}
           disabled={!canSubmit}
           style={styles.headerButton}
+          maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}
         />
       ),
     });

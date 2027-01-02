@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -45,6 +45,7 @@ import {
   getRecurringMissedCount,
   type ProjectCardData,
 } from "../shared/utils/projectUtils";
+import { Text } from "../shared/ui/text/Text";
 
 // 기준 소스: client/src/features/todo/components/todoList.tsx + projectCard.tsx +
 // childTodoCard.tsx + utils/projectUtils.ts (design/spec.md "### 2. TodoListScreen" 절).
@@ -456,8 +457,10 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
     marginBottom: spacing.xs,
   },
+  // 큰 글자에서 두 버튼이 한 줄에 안 들어가면 다음 줄로 내린다.
   footer: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: spacing.sm,
     marginHorizontal: spacing.lg,
     marginBottom: spacing.lg,
@@ -482,7 +485,8 @@ const styles = StyleSheet.create({
     color: colors.brand.strong,
   },
   addButton: {
-    flex: 1,
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",

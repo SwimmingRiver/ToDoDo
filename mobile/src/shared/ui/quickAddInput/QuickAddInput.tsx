@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, StyleSheet, TextInput, View } from "react-native";
 import { useCreateTodo } from "../../../hooks/useCreateTodo";
 import { useTodos } from "../../../hooks/useTodos";
 import { parseLocalDateOnly } from "../../utils/dateRange";
 import { colors } from "../../../theme/colors";
+import { Text } from "../text/Text";
 
 // 체험 입력칸·웹 quickAddInput과 같은 제목 길이 제한
 const MAX_TITLE_LENGTH = 100;

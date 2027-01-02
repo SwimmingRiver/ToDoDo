@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { CheckCircle2, ChevronDown, ChevronRight } from "lucide-react-native";
 import type { CompletedCard, Todo } from "@tododo/core";
 import { formatMonthDay } from "../../utils/formatToday";
 import { colors } from "../../../theme/colors";
 import { statusColors } from "../../../theme/statusColors";
 import { radius, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface CompletedProjectCardProps {
   card: CompletedCard<Todo>;

@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 import { useScreenReaderEnabled } from "../../shared/lib/accessibilitySettings";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 import { openTodoDetail } from "../../navigation/navigationRef";
+import { Text } from "../../shared/ui/text/Text";
 
 export const BANNER_DURATION_MS = 4000;
 

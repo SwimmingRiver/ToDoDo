@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -22,6 +22,7 @@ import { formatTodayLabel } from "../shared/utils/formatToday";
 import { toDateKey, parseLocalDateOnly } from "../shared/utils/dateRange";
 import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
+import { Text } from "../shared/ui/text/Text";
 
 /** 한 번에 보여줄 최대 개수. 밀린 일이 많아도 오늘 할 일이 화면 아래로 밀려나지 않게 접는다. */
 const MISSED_VISIBLE_LIMIT = 5;

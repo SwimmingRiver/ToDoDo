@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Button } from "../../shared/ui/button/Button";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
+import { Text } from "../../shared/ui/text/Text";
 
 interface PlanLockedNoticeProps {
   onSubscribe: () => void;

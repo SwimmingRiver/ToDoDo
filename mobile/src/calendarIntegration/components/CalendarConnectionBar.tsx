@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { Todo } from "@tododo/core";
@@ -21,6 +21,7 @@ import {
   type ConnectCalendarResult,
 } from "../useCalendarIntegration";
 import { findOrphanGoogleEventIds, loadSnapshot } from "../snapshotStorage";
+import { Text } from "../../shared/ui/text/Text";
 
 interface CalendarConnectionBarProps {
   /** 해제 시 Firestore에서 googleEventId를 지울 대상. 화면이 이미 들고 있는 목록을 받는다. */

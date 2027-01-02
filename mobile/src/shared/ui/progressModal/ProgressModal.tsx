@@ -1,7 +1,8 @@
-import { ActivityIndicator, Modal, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, StyleSheet, View } from "react-native";
 import { useKeepAwake } from "expo-keep-awake";
 import { colors } from "../../../theme/colors";
 import { radius, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface ProgressContent {
   title: string;

@@ -1,10 +1,11 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { BarChart3 } from "lucide-react-native";
 import type { TrendBucket } from "@tododo/core";
 import { EmptyState } from "../../shared/ui/emptyState/EmptyState";
 import { BarChart } from "../charts/BarChart";
 import { useMeasuredWidth } from "../charts/useMeasuredWidth";
 import { cardStyles } from "./cardStyles";
+import { Text } from "../../shared/ui/text/Text";
 
 interface CompletionTrendCardProps {
   buckets: TrendBucket[];

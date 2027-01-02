@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Repeat } from "lucide-react-native";
 import { colors } from "../../../theme/colors";
 import { radius } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface RecurrenceBadgeProps {
   /** true면 아이콘만(스크린리더용 라벨 "반복 할 일"), false(기본)면 "반복" 텍스트 포함 */

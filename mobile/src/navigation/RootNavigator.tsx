@@ -23,6 +23,7 @@ import type { TodayStackParamList, TodoListStackParamList, CalendarStackParamLis
 import { Button } from "../shared/ui/button/Button";
 import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
+import { FIXED_SLOT_MAX_FONT_SCALE } from "../theme/fontScale";
 import { useEntitlementSync } from "../premium";
 import { useStartupMaintenance } from "../maintenance/useStartupMaintenance";
 import { resumePendingPurchases } from "../premium/iap/resumePending";
@@ -79,7 +80,13 @@ const todoDetailScreenOptions = ({
   return {
     title: "할 일 상세",
     headerLeft: () => (
-      <Button title="닫기" variant="text" onPress={navigation.goBack} style={{ paddingHorizontal: spacing.sm }} />
+      <Button
+        title="닫기"
+        variant="text"
+        onPress={navigation.goBack}
+        style={{ paddingHorizontal: spacing.sm }}
+        maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}
+      />
     ),
   };
 };

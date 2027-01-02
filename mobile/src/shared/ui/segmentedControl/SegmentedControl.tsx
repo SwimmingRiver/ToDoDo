@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { colors } from "../../../theme/colors";
 import { MIN_TOUCH_TARGET, radius } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 /** 상자 안쪽 여백. 칸의 hitSlop이 이 여백을 채워 보이는 높이는 38pt, 누르는 높이는 44pt가 된다. */
 const PADDING = 3;

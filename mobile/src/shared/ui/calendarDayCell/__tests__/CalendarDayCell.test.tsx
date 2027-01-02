@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from "@testing-library/react-native";
 import { describe, it, expect, jest } from "@jest/globals";
 import { CalendarDayCell } from "../CalendarDayCell";
 import { colors } from "../../../../theme/colors";
+import { FIXED_SLOT_MAX_FONT_SCALE } from "../../../../theme/fontScale";
 
 const date = { year: 2026, month: 6, day: 20, timestamp: 0, dateString: "2026-06-20" };
 
@@ -56,5 +57,11 @@ describe("CalendarDayCell", () => {
 
     expect(screen.getByTestId("calendar-dot-2026-06-20-todo")).toHaveStyle({ backgroundColor: "#111111" });
     expect(screen.getByTestId("calendar-dot-2026-06-20-doing")).toHaveStyle({ backgroundColor: "#222222" });
+  });
+
+  it("숫자가 28px 원을 넘지 않도록 글자 배율을 제한한다", async () => {
+    await render(<CalendarDayCell date={date} state="" onPress={jest.fn()} />);
+    expect(screen.getByText("20").props.maxFontSizeMultiplier).toBe(FIXED_SLOT_MAX_FONT_SCALE);
+    expect(14 * FIXED_SLOT_MAX_FONT_SCALE).toBeLessThan(28);
   });
 });

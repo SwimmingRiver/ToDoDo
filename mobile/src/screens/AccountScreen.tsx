@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,6 +20,7 @@ import { ProgressModal } from "../shared/ui/progressModal/ProgressModal";
 import { useToast } from "../shared/ui/toast/ToastProvider";
 import { colors } from "../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../theme/spacing";
+import { Text } from "../shared/ui/text/Text";
 
 // 기본 문구는 항상 보인다. 아래 안내들은 해당 구독이 있을 때만 덧붙인다.
 const DELETE_MESSAGE = "할 일·설정·구글 캘린더 연동이 모두 삭제되고 복구할 수 없어요.";
