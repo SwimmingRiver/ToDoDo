@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "fs";
 import { join, relative } from "path";
 import { useEffect, useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { TextInput } from "../../textInput/TextInput";
 import { Text } from "../Text";
 
 let mockFontScale = 1;
@@ -70,12 +71,26 @@ describe("Text", () => {
     expect(screen.getByTestId("title").props.value).toBe("쓰던 글");
   });
 
-  it("앱 화면은 react-native의 Text를 직접 쓰지 않는다", () => {
+  it("입력 칸은 새로 만들지 않고 네이티브 속성만 바꿔 높이를 다시 재게 한다", async () => {
+    const ref = jest.fn<(instance: unknown) => void>();
+    const tree = () => <TextInput testID="title" ref={ref} />;
+    const { rerender } = await render(tree());
+    const before = screen.getByTestId("title").props.nativeID;
+
+    mockFontScale = 3.571;
+    await rerender(tree());
+
+    expect(screen.getByTestId("title").props.nativeID).not.toBe(before);
+    // 다시 마운트되면 null로 한 번 불린 뒤 새 인스턴스로 또 불린다.
+    expect(ref).toHaveBeenCalledTimes(1);
+  });
+
+  it("앱 화면은 react-native의 Text·TextInput을 직접 쓰지 않는다", () => {
     const offenders = sourceFiles(SRC)
-      .filter((path) => !path.endsWith(join("text", "Text.tsx")))
+      .filter((path) => !path.endsWith(join("text", "Text.tsx")) && !path.endsWith(join("textInput", "TextInput.tsx")))
       .filter((path) =>
         [...readFileSync(path, "utf8").matchAll(/import \{([^}]*)\} from "react-native";/g)].some(([, names]) =>
-          names.split(",").some((name) => /^Text( as |$)/.test(name.trim())),
+          names.split(",").some((name) => /^Text(Input)?( as |$)/.test(name.trim())),
         ),
       )
       .map((path) => relative(SRC, path));

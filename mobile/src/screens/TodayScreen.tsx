@@ -14,7 +14,7 @@ import { DailyProgress } from "../shared/ui/dailyProgress/DailyProgress";
 import { TodayTodoItem } from "../shared/ui/todayTodoItem/TodayTodoItem";
 import { EmptyState } from "../shared/ui/emptyState/EmptyState";
 import { NoticeBar } from "../shared/ui/noticeBar/NoticeBar";
-import { useToast } from "../shared/ui/toast/ToastProvider";
+import { FOOTER_BUTTON_HEIGHT, useToastBottomOffset } from "../shared/ui/toast/ToastProvider";
 import { ListSkeleton } from "../shared/ui/skeleton/ListSkeleton";
 import { QuickAddInput } from "../shared/ui/quickAddInput/QuickAddInput";
 import { getMissedLabel } from "../shared/utils/due";
@@ -75,12 +75,10 @@ export const TodayScreen = () => {
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
 
   // 토스트는 이 안내와 같은 자리에 뜬다. "실행 취소"를 가리지 않게 안내 높이만큼 올려 둔다.
-  const { setBottomOffset } = useToast();
-  const hasNotice = notice !== null;
-  useEffect(() => {
-    if (!hasNotice) return;
-    return () => setBottomOffset(0);
-  }, [hasNotice, setBottomOffset]);
+  // 큰 글자에서 버튼이 기본 높이보다 커진 만큼도 더한다.
+  const [noticeHeight, setNoticeHeight] = useState(0);
+  const [footerExtra, setFooterExtra] = useState(0);
+  useToastBottomOffset((notice !== null ? noticeHeight : 0) + footerExtra);
 
   const handleOpenDetail = (todo: Todo) => navigation.navigate("TodoDetail", { id: todo.id });
   const handleAdd = () => {
@@ -222,7 +220,7 @@ export const TodayScreen = () => {
       )}
 
       {notice && (
-        <View testID="today-notice" onLayout={(event) => setBottomOffset(event.nativeEvent.layout.height)}>
+        <View testID="today-notice" onLayout={(event) => setNoticeHeight(event.nativeEvent.layout.height)}>
           <NoticeBar
             message={notice.message}
             actionLabel={notice.onUndo && "실행 취소"}
@@ -235,6 +233,7 @@ export const TodayScreen = () => {
         onPress={handleAdd}
         accessibilityRole="button"
         accessibilityLabel="할 일 추가"
+        onLayout={(event) => setFooterExtra(Math.max(0, event.nativeEvent.layout.height - FOOTER_BUTTON_HEIGHT))}
         style={({ pressed }) => [styles.addButton, pressed && styles.addButtonPressed]}
       >
         <Plus size={16} color={colors.background.primary} />

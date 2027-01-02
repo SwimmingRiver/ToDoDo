@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import {
   CUSTOM_REMINDER_CHOICE,
   REMINDER_DISABLED_HINT,
@@ -17,6 +17,7 @@ import {
 import { colors } from "../../../theme/colors";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../../../theme/spacing";
 import { Text } from "../text/Text";
+import { TextInput } from "../textInput/TextInput";
 
 type ChipOption = { value: string; label: string };
 

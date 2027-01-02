@@ -3,11 +3,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   Animated,
   Dimensions,
@@ -36,6 +38,8 @@ const SLIDE_DISTANCE = 12;
 const TAB_BAR_HEIGHT = 49;
 /** 오늘·목록 화면 하단 버튼 줄(높이 48 + 아래 여백 16). 이 버튼들을 가리지 않는 높이에 띄운다. */
 const FOOTER_HEIGHT = 64;
+/** 위 줄에서 버튼이 차지하는 높이. 큰 글자에서 버튼이 이보다 커지면 화면이 그 차이를 useToastBottomOffset으로 알린다. */
+export const FOOTER_BUTTON_HEIGHT = 48;
 
 export interface ToastAction {
   label: string;
@@ -50,13 +54,29 @@ export interface ToastContextValue {
   show: (title: string, description?: string, action?: ToastAction) => void;
   /** 떠 있는 안내를 닫는다. 같은 자리에 선택 창이 열려 항목을 가릴 때 쓴다. */
   hide: () => void;
-  /** 화면 하단에 다른 안내(오늘 화면의 "실행 취소" 등)가 있을 때 가리지 않게 토스트를 그 높이만큼 올린다. 사라지면 0. */
-  setBottomOffset: (offset: number) => void;
+  /** 화면별로 토스트를 더 올릴 높이를 적는다. 화면에서는 직접 부르지 않고 useToastBottomOffset을 쓴다. */
+  setBottomOffset: (owner: string, offset: number) => void;
 }
 
 const ToastContext = createContext<ToastContextValue>({ show: () => {}, hide: () => {}, setBottomOffset: () => {} });
 
 export const useToast = (): ToastContextValue => useContext(ToastContext);
+
+/**
+ * 화면 하단에 다른 안내(오늘 화면의 "실행 취소" 등)나 커진 버튼이 있을 때 가리지 않게 토스트를 그 높이만큼 올린다.
+ * 탭 화면은 안 보여도 마운트된 채 남으므로 보고 있는 동안에만 적용한다. 새 화면의 focus가 옛 화면의
+ * blur보다 먼저 올 수 있어, 서로 지우지 않도록 화면마다 따로 적는다.
+ */
+export const useToastBottomOffset = (offset: number) => {
+  const { setBottomOffset } = useToast();
+  const owner = useId();
+  useFocusEffect(
+    useCallback(() => {
+      setBottomOffset(owner, offset);
+      return () => setBottomOffset(owner, 0);
+    }, [owner, offset, setBottomOffset]),
+  );
+};
 
 /** 키보드가 화면 아래에서 가리는 높이. Android는 창 크기가 줄어들므로 0이다. */
 const useKeyboardOverlap = (): number => {
@@ -151,7 +171,8 @@ const Toast = ({ toast, bottomOffset, reduceMotion, screenReaderEnabled, onHidde
  */
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toast, setToast] = useState<ToastData | null>(null);
-  const [bottomOffset, setBottomOffset] = useState(0);
+  const [bottomOffsets, setBottomOffsets] = useState<Record<string, number>>({});
+  const bottomOffset = Math.max(0, ...Object.values(bottomOffsets));
   const nextId = useRef(0);
   const screenReaderEnabled = useScreenReaderEnabled();
   const reduceMotion = useReduceMotionEnabled();
@@ -164,7 +185,10 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const handleHidden = useCallback((id: number) => {
     setToast((current) => (current?.id === id ? null : current));
   }, []);
-  const value = useMemo(() => ({ show, hide, setBottomOffset }), [show, hide]);
+  const setBottomOffset = useCallback((owner: string, offset: number) => {
+    setBottomOffsets((prev) => ((prev[owner] ?? 0) === offset ? prev : { ...prev, [owner]: offset }));
+  }, []);
+  const value = useMemo(() => ({ show, hide, setBottomOffset }), [show, hide, setBottomOffset]);
 
   const renderToast = () => {
     if (!toast) return null;

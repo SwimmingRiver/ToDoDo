@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -49,6 +49,7 @@ import { colors } from "../theme/colors";
 import { type Status } from "../theme/statusColors";
 import { radius, spacing } from "../theme/spacing";
 import { Text } from "../shared/ui/text/Text";
+import { TextInput } from "../shared/ui/textInput/TextInput";
 
 const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
   { value: "todo", label: "할 일" },

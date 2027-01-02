@@ -14,7 +14,9 @@ jest.mock("react-native-screens", () => {
   };
 });
 
-import { ToastProvider, useToast, type ToastContextValue } from "../ToastProvider";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createNavigationContainerRef, NavigationContainer } from "@react-navigation/native";
+import { ToastProvider, useToast, useToastBottomOffset, type ToastContextValue } from "../ToastProvider";
 
 let toast: ToastContextValue;
 const Capture = () => {
@@ -135,9 +137,48 @@ describe("ToastProvider", () => {
     await show("안내");
     const bottom = () => StyleSheet.flatten(screen.getByTestId("toast").props.style).bottom as number;
     const base = bottom();
-    await act(async () => toast.setBottomOffset(56));
+    await act(async () => toast.setBottomOffset("today", 56));
     expect(bottom()).toBe(base + 56);
-    await act(async () => toast.setBottomOffset(0));
+    await act(async () => toast.setBottomOffset("today", 0));
+    expect(bottom()).toBe(base);
+  });
+
+  it("탭을 옮기면 보고 있는 화면의 높이만 적용한다", async () => {
+    const Tab = createBottomTabNavigator();
+    const Today = () => {
+      useToastBottomOffset(20);
+      return null;
+    };
+    const List = () => {
+      useToastBottomOffset(80);
+      return null;
+    };
+    const Calendar = () => null;
+    const navigationRef = createNavigationContainerRef<Record<string, undefined>>();
+    await render(
+      <ToastProvider>
+        <Capture />
+        <NavigationContainer ref={navigationRef}>
+          <Tab.Navigator>
+            <Tab.Screen name="Calendar" component={Calendar} />
+            <Tab.Screen name="Today" component={Today} />
+            <Tab.Screen name="List" component={List} />
+          </Tab.Navigator>
+        </NavigationContainer>
+      </ToastProvider>,
+    );
+    await show("안내");
+    const bottom = () => StyleSheet.flatten(screen.getByTestId("toast").props.style).bottom as number;
+    const base = bottom();
+    const go = (name: string) => act(async () => navigationRef.navigate(name));
+
+    await go("List");
+    expect(bottom()).toBe(base + 80);
+    await go("Today");
+    expect(bottom()).toBe(base + 20);
+    await go("List");
+    expect(bottom()).toBe(base + 80);
+    await go("Calendar");
     expect(bottom()).toBe(base);
   });
 

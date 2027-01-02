@@ -1,7 +1,7 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { PanResponder, ScrollView, StyleSheet, View } from "react-native";
 import { useIsLargeText } from "../../hooks/useIsLargeText";
-import { swipeDirection } from "../swipe";
+import { isHorizontalMove, swipeDirection } from "../swipe";
 import { getWeekDateKeys } from "../weekRange";
 import type { WeekDayItem } from "../weekDayItems";
 import { WeekDayRow } from "./WeekDayRow";
@@ -34,11 +34,22 @@ export const WeekRowsView = ({
   // PanResponder는 한 번만 만들므로 최신 콜백은 ref로 읽는다.
   const onSwipeRef = useRef(onSwipeWeek);
   onSwipeRef.current = onSwipeWeek;
+  // 큰 글자에서만 세로로 스크롤되므로, 그때만 밀기를 일찍 가로채고 미는 동안 스크롤을 멈춘다.
+  const isLargeText = useIsLargeText();
+  const isLargeTextRef = useRef(isLargeText);
+  isLargeTextRef.current = isLargeText;
+  const [isSwiping, setIsSwiping] = useState(false);
   const panResponder = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) => swipeDirection(gesture.dx, gesture.dy) !== 0,
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          isLargeTextRef.current
+            ? isHorizontalMove(gesture.dx, gesture.dy)
+            : swipeDirection(gesture.dx, gesture.dy) !== 0,
+        onPanResponderGrant: () => setIsSwiping(true),
+        onPanResponderTerminate: () => setIsSwiping(false),
         onPanResponderRelease: (_, gesture) => {
+          setIsSwiping(false);
           const direction = swipeDirection(gesture.dx, gesture.dy);
           if (direction !== 0) onSwipeRef.current(direction);
         },
@@ -46,7 +57,6 @@ export const WeekRowsView = ({
     [],
   );
 
-  const isLargeText = useIsLargeText();
   const rows = dateKeys.map((dateKey) => (
     <WeekDayRow
       key={dateKey}
@@ -61,7 +71,12 @@ export const WeekRowsView = ({
   return (
     <View style={styles.body} {...panResponder.panHandlers}>
       {isLargeText ? (
-        <ScrollView testID="week-rows-scroll" contentContainerStyle={styles.scrollContent} alwaysBounceVertical={false}>
+        <ScrollView
+          testID="week-rows-scroll"
+          contentContainerStyle={styles.scrollContent}
+          alwaysBounceVertical={false}
+          scrollEnabled={!isSwiping}
+        >
           {rows}
         </ScrollView>
       ) : (

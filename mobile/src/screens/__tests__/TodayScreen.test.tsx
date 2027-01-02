@@ -4,8 +4,12 @@ import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 
 const mockShowToast = jest.fn();
-const mockSetBottomOffset = jest.fn();
-jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast, setBottomOffset: mockSetBottomOffset }) }));
+const mockBottomOffset = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({
+  FOOTER_BUTTON_HEIGHT: 48,
+  useToast: () => ({ show: mockShowToast }),
+  useToastBottomOffset: (offset: number) => mockBottomOffset(offset),
+}));
 
 const mockUseTodayTodos = jest.fn();
 jest.mock("../../hooks/useTodayTodos", () => ({
@@ -147,17 +151,20 @@ describe("TodayScreen", () => {
   });
 
   it("실행 취소 안내가 떠 있는 동안 토스트를 그 높이만큼 올리고, 사라지면 되돌린다", async () => {
-    mockSetBottomOffset.mockClear();
+    mockBottomOffset.mockClear();
     mockUseTodayTodos.mockReturnValue(hookResult());
     mockMoveState = { isPending: false, notice: { message: "2개를 오늘로 옮겼어요", isError: false, onUndo: jest.fn() } };
     const { TodayScreen } = await import("../TodayScreen");
     const view = await render(<TodayScreen />);
     await fireEvent(screen.getByTestId("today-notice"), "layout", { nativeEvent: { layout: { height: 56 } } });
-    expect(mockSetBottomOffset).toHaveBeenLastCalledWith(56);
+    expect(mockBottomOffset).toHaveBeenLastCalledWith(56);
+    // 큰 글자에서 버튼이 기본 48보다 커진 만큼 더 올린다.
+    await fireEvent(screen.getByRole("button", { name: "할 일 추가" }), "layout", { nativeEvent: { layout: { height: 68 } } });
+    expect(mockBottomOffset).toHaveBeenLastCalledWith(76);
 
     mockMoveState = { isPending: false, notice: null };
     await view.rerender(<TodayScreen />);
-    expect(mockSetBottomOffset).toHaveBeenLastCalledWith(0);
+    expect(mockBottomOffset).toHaveBeenLastCalledWith(20);
   });
 
   describe("섹션 제목", () => {
