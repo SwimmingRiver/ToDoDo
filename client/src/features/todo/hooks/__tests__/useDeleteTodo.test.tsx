@@ -54,10 +54,15 @@ describe('useDeleteTodo 훅', () => {
 
     const queryClient = new QueryClient({
       defaultOptions: {
-        queries: { retry: false, gcTime: 0 },
+        queries: { retry: false },
         mutations: { retry: false },
       },
     })
+    queryClient.setQueryData(['todos'], [
+      { id: 'todo-1', parentId: null },
+      { id: 'child', parentId: 'todo-1' },
+      { id: 'other', parentId: null },
+    ])
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     const Wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -74,5 +79,7 @@ describe('useDeleteTodo 훅', () => {
     expect(vi.mocked(deleteTodo)).toHaveBeenCalledWith('todo-1')
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['todos'] })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['todoDetail'] })
+    // 다시 읽기 전에도 지운 할 일과 그 하위가 목록에 남지 않는다.
+    expect(queryClient.getQueryData(['todos'])).toEqual([{ id: 'other', parentId: null }])
   })
 })

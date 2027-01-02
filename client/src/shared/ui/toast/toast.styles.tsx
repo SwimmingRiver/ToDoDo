@@ -49,7 +49,8 @@ const ToastContainer = styled.div`
 
   ${media.mobile} {
     top: auto;
-    bottom: 20px;
+    /* 아래쪽 버튼(탭바 65px + 오늘 화면 "할 일 추가" 16+48px, 창·상세의 저장 버튼)을 가리지 않는 높이 */
+    bottom: 141px;
     left: 12px;
     right: auto;
     width: calc(100% - 24px);

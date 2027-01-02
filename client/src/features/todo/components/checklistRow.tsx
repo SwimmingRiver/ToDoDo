@@ -28,12 +28,6 @@ import {
   ActionSlot,
 } from "./checklistRow.styles";
 
-const STATUS_LABELS: Record<Todo["status"], string> = {
-  todo: "시작 전",
-  doing: "진행 중",
-  done: "완료",
-};
-
 /**
  * 날짜·시각 메타. 지난 건 "어제/N일 지남", 오늘은 시각(없으면 "오늘"), 그 외 "M월 D일 시각".
  * 완료한 할 일은 날짜 문구를 숨긴다(옛 카드가 완료 시 마감 문구를 뺀 것과 같다).
@@ -60,60 +54,41 @@ const STATUS_OPTIONS: BottomSheetOption<Status>[] = ALL_STATUSES.map((value) => 
   ...statusMeta[value],
 }));
 
-/** 상태 링을 누르면 상태 선택 시트가 열린다(옛 ProjectCard·ChildTodoCard와 같은 mutation·토스트). */
+/** 한 번 눌러 완료하는 원. 완료한 할 일은 시작 전으로 되돌린다. "진행 중"은 더보기 메뉴의 "상태 변경"에서 고른다. */
 const StatusRingButton = ({
   todo,
   overdue,
+  onToggleDone,
 }: {
   todo: Todo;
   overdue?: boolean;
-}) => {
-  const [open, setOpen] = useState(false);
-  const updateTodo = useUpdateTodo();
-  const toast = useToast();
-
-  const handleSelect = (status: Status) => {
-    updateTodo.mutate(
-      { ...todo, status },
-      {
-        onSuccess: () => toast.success("상태 변경", `"${todo.title}" 상태가 변경됐어요`),
-        onError: () => toast.error("변경 실패", "상태 변경 중 오류가 생겼어요"),
-      },
-    );
-    setOpen(false);
-  };
-
-  return (
-    <>
-      <RingButton
-        type="button"
-        aria-label={`상태 변경, 지금: ${STATUS_LABELS[todo.status]}`}
-        onClick={() => setOpen(true)}
-      >
-        <StatusRing $status={todo.status} $overdue={overdue} aria-hidden="true" />
-      </RingButton>
-      <BottomSheet
-        isOpen={open}
-        onClose={() => setOpen(false)}
-        title="상태 변경"
-        options={STATUS_OPTIONS}
-        selectedValue={todo.status}
-        onSelect={handleSelect}
-      />
-    </>
-  );
-};
+  onToggleDone: (todo: Todo) => void;
+}) => (
+  <RingButton
+    type="button"
+    role="checkbox"
+    aria-checked={todo.status === "done"}
+    aria-label={`${todo.title} 완료 처리${todo.status === "doing" ? ", 지금: 진행 중" : ""}`}
+    onClick={() => onToggleDone(todo)}
+  >
+    <StatusRing $status={todo.status} $overdue={overdue} aria-hidden="true" />
+  </RingButton>
+);
 
 interface RowMenuProps {
   todo: Todo;
   onEdit: (todo: Todo) => void;
   onDelete: (id: string) => void;
   onAddChild?: (parentId: string) => void;
+  onStatusOpen: () => void;
 }
 
-/** 수정·하위 할 일 추가·삭제를 모은 더보기 메뉴. 밖을 누르거나 Esc로 닫는다. */
-const RowMenu = ({ todo, onEdit, onDelete, onAddChild }: RowMenuProps) => {
+/** 수정·상태 변경·하위 할 일 추가·삭제를 모은 더보기 메뉴. 밖을 누르거나 Esc로 닫는다. */
+const RowMenu = ({ todo, onEdit, onDelete, onAddChild, onStatusOpen }: RowMenuProps) => {
   const [open, setOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const updateTodo = useUpdateTodo({ statusOnly: true });
+  const toast = useToast();
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -138,6 +113,17 @@ const RowMenu = ({ todo, onEdit, onDelete, onAddChild }: RowMenuProps) => {
   };
   const isRecurring = todo.recurrence != null;
 
+  const handleStatusSelect = (status: Status) => {
+    updateTodo.mutate(
+      { ...todo, status },
+      {
+        onSuccess: () => toast.success("상태 변경", `"${todo.title}" 상태가 변경됐어요`),
+        onError: () => toast.error("변경 실패", "상태 변경 중 오류가 생겼어요"),
+      },
+    );
+    setStatusOpen(false);
+  };
+
   return (
     <MenuWrap ref={wrapRef}>
       <MoreButton
@@ -153,6 +139,19 @@ const RowMenu = ({ todo, onEdit, onDelete, onAddChild }: RowMenuProps) => {
         <Menu role="menu">
           <MenuItem type="button" role="menuitem" onClick={() => run(() => onEdit(todo))}>
             수정
+          </MenuItem>
+          <MenuItem
+            type="button"
+            role="menuitem"
+            onClick={() =>
+              run(() => {
+                // 완료 토스트가 시트의 선택지를 가리지 않게 먼저 닫는다.
+                onStatusOpen();
+                setStatusOpen(true);
+              })
+            }
+          >
+            상태 변경
           </MenuItem>
           {onAddChild && (
             <MenuItem
@@ -178,6 +177,14 @@ const RowMenu = ({ todo, onEdit, onDelete, onAddChild }: RowMenuProps) => {
           </MenuItem>
         </Menu>
       )}
+      <BottomSheet
+        isOpen={statusOpen}
+        onClose={() => setStatusOpen(false)}
+        title="상태 변경"
+        options={STATUS_OPTIONS}
+        selectedValue={todo.status}
+        onSelect={handleStatusSelect}
+      />
     </MenuWrap>
   );
 };
@@ -190,6 +197,9 @@ export interface ChecklistRowProps {
   onEdit: (todo: Todo) => void;
   onDelete: (id: string) => void;
   onAddChild: (parentId: string) => void;
+  onToggleDone: (todo: Todo) => void;
+  /** 행 메뉴에서 상태 변경 시트를 열 때 부른다. */
+  onStatusOpen: () => void;
   /** 검색·필터 중일 때 걸린 하위 id. 주어지면 여기에 없는 하위는 흐리게 보여준다. */
   highlightedChildIds?: ReadonlySet<string>;
   /** 행 오른쪽에 붙는 동작 자리(예: 오늘로 옮기기). */
@@ -205,6 +215,8 @@ const ChecklistRow = memo(
     onEdit,
     onDelete,
     onAddChild,
+    onToggleDone,
+    onStatusOpen,
     highlightedChildIds,
     rowAction,
   }: ChecklistRowProps) => {
@@ -221,7 +233,7 @@ const ChecklistRow = memo(
     return (
       <RowItem>
         <RowLine>
-          <StatusRingButton todo={todo} overdue={ringOverdue} />
+          <StatusRingButton todo={todo} overdue={ringOverdue} onToggleDone={onToggleDone} />
           <TitleButton type="button" $done={todo.status === "done"} onClick={() => onOpen(todo)}>
             {todo.title}
           </TitleButton>
@@ -252,7 +264,13 @@ const ChecklistRow = memo(
             )}
           </Meta>
           {action && <ActionSlot>{action}</ActionSlot>}
-          <RowMenu todo={todo} onEdit={onEdit} onDelete={onDelete} onAddChild={onAddChild} />
+          <RowMenu
+            todo={todo}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onAddChild={onAddChild}
+            onStatusOpen={onStatusOpen}
+          />
         </RowLine>
         {isExpanded && childTodos.length > 0 && (
           <ChildList aria-label="하위 할 일">
@@ -263,7 +281,7 @@ const ChecklistRow = memo(
               return (
                 <RowItem key={child.id} data-dimmed={dimmed || undefined}>
                   <RowLine>
-                    <StatusRingButton todo={child} />
+                    <StatusRingButton todo={child} onToggleDone={onToggleDone} />
                     <TitleButton
                       type="button"
                       $done={child.status === "done"}
@@ -279,7 +297,12 @@ const ChecklistRow = memo(
                       )}
                       {childDate && <DateText $overdue={childDate.missed}>{childDate.text}</DateText>}
                     </Meta>
-                    <RowMenu todo={child} onEdit={onEdit} onDelete={onDelete} />
+                    <RowMenu
+                      todo={child}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                      onStatusOpen={onStatusOpen}
+                    />
                   </RowLine>
                 </RowItem>
               );

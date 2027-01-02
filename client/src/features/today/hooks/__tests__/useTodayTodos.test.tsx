@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { ToastProvider } from '@/shared/ui/toast/toastContext'
 import { useTodayTodos } from '../useTodayTodos'
 import type { Todo } from '@/features/todo/types/todo.type'
 
@@ -59,7 +60,9 @@ const createWrapper = () => {
   })
 
   const Wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
   )
 
   return Wrapper

@@ -21,6 +21,8 @@ export interface TodoChecklistProps {
   onEdit: (todo: Todo) => void;
   onDelete: (id: string) => void;
   onAddChild: (parentId: string) => void;
+  onToggleDone: (todo: Todo) => void;
+  onStatusOpen: () => void;
   /** 구간 머리 오른쪽 동작 자리(예: 모두 오늘로 옮기기). */
   sectionAction?: (section: ListSection) => ReactNode;
   /** 행 오른쪽 동작 자리(예: 오늘로 옮기기). */
@@ -37,6 +39,8 @@ const TodoChecklist = ({
   onEdit,
   onDelete,
   onAddChild,
+  onToggleDone,
+  onStatusOpen,
   sectionAction,
   rowAction,
 }: TodoChecklistProps) => (
@@ -67,6 +71,8 @@ const TodoChecklist = ({
                   onEdit={onEdit}
                   onDelete={onDelete}
                   onAddChild={onAddChild}
+                  onToggleDone={onToggleDone}
+                  onStatusOpen={onStatusOpen}
                   rowAction={rowAction}
                 />
               ))}

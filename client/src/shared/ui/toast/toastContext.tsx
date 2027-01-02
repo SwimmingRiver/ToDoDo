@@ -74,6 +74,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
       schedule(`auto:${id}`, () => {
         removeToast(id);
       }, duration);
+      return id;
     },
     [removeToast, schedule]
   );
@@ -103,7 +104,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   );
 
   return (
-    <ToastContext.Provider value={{ showToast, success, error, warning, info }}>
+    <ToastContext.Provider value={{ showToast, success, error, warning, info, dismiss: removeToast }}>
       {children}
       <Toast toasts={toasts} onClose={removeToast} />
     </ToastContext.Provider>

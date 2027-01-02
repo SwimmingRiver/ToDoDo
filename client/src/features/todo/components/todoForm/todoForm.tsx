@@ -96,6 +96,7 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
   } = form;
   const createTodo = useCreateTodo();
   const updateTodo = useUpdateTodo();
+  const { data: todos } = useGetTodos();
   const createChildTodo = useCreateChildTodo();
   const createRecurringTodo = useCreateRecurringTodo();
   const editRecurringSeries = useEditRecurringSeries();
@@ -261,8 +262,12 @@ const TodoForm = ({ todo, parentId, initialStartDate, onClose, onSubmittingChang
 
     if (todo) {
       const newRecurrence = !showRecurrenceSection ? null : toRecurrenceRule(recurrenceValue);
+      // 창을 연 뒤 상태가 바뀌었을 수 있다(완료 안내의 "실행 취소"). 옛 상태로 덮지 않게 지금 상태를 쓴다.
+      const latest = todos?.find((t) => t.id === todo.id) ?? todo;
       const updatedFields = {
         ...todo,
+        status: latest.status,
+        doneAt: latest.doneAt,
         ...fields,
         startAt: data.startAt ? new Date(data.startAt).toISOString() : null,
         dueAt: dueAtIso,

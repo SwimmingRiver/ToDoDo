@@ -51,6 +51,8 @@ const setup = (
     onEdit: vi.fn(),
     onDelete: vi.fn(),
     onAddChild: vi.fn(),
+    onToggleDone: vi.fn(),
+    onStatusOpen: vi.fn(),
   };
   const user = setupUser();
   renderRow(
@@ -117,6 +119,8 @@ describe("ChecklistRow", () => {
         onEdit={vi.fn()}
         onDelete={vi.fn()}
         onAddChild={vi.fn()}
+        onToggleDone={vi.fn()}
+        onStatusOpen={vi.fn()}
       />,
     );
     expect(screen.getByLabelText("우선순위 높음")).toHaveTextContent("!");
@@ -132,32 +136,65 @@ describe("ChecklistRow", () => {
     expect(screen.getByRole("button", { name: "옮기기 todo-1" })).toBeInTheDocument();
   });
 
-  it("상태 링은 버튼이고 상태 선택 시 useUpdateTodo가 status만 바꿔 호출된다", async () => {
-    const data = makeData({ todo: makeTodo({ status: "doing" }) });
-    const { user } = setup(data);
-    await user.click(screen.getByRole("button", { name: "상태 변경, 지금: 진행 중" }));
-    await user.click(await screen.findByText("완료"));
-    expect(updateMutate).toHaveBeenCalledTimes(1);
-    expect(updateMutate.mock.calls[0][0]).toEqual({ ...data.todo, status: "done" });
+  it("원을 누르면 시트 없이 바로 onToggleDone이 불린다", async () => {
+    const data = makeData();
+    const { user, onToggleDone } = setup(data);
+    await user.click(screen.getByRole("checkbox", { name: "분기 보고서 완료 처리" }));
+    expect(onToggleDone).toHaveBeenCalledWith(data.todo);
+    expect(screen.queryByText("상태 변경")).not.toBeInTheDocument();
+    expect(updateMutate).not.toHaveBeenCalled();
   });
 
-  it("링 버튼은 제목 버튼과 별개로 포커스되고 제목 클릭은 상태 시트를 열지 않는다", async () => {
-    const { user, onOpen } = setup(makeData());
-    const ring = screen.getByRole("button", { name: /상태 변경/ });
-    const title = screen.getByRole("button", { name: "분기 보고서" });
-    ring.focus();
-    expect(ring).toHaveFocus();
+  it("원은 완료 여부를 체크 상태로, 진행 중은 이름으로 알린다", () => {
+    const { unmount } = renderRow(
+      <ChecklistRow
+        data={makeData({ todo: makeTodo({ status: "done" }) })}
+        isExpanded={false}
+        onOpen={vi.fn()}
+        onToggleExpand={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onAddChild={vi.fn()}
+        onToggleDone={vi.fn()}
+        onStatusOpen={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("checkbox")).toBeChecked();
+    unmount();
+    setup(makeData({ todo: makeTodo({ status: "doing" }) }));
+    const ring = screen.getByRole("checkbox", { name: "분기 보고서 완료 처리, 지금: 진행 중" });
+    expect(ring).not.toBeChecked();
+  });
+
+  it("더보기 메뉴의 '상태 변경'에서 진행 중으로 바꾼다", async () => {
+    const data = makeData();
+    const { user, onStatusOpen } = setup(data);
+    await user.click(screen.getByRole("button", { name: /메뉴$/ }));
+    await user.click(screen.getByRole("menuitem", { name: "상태 변경" }));
+    expect(onStatusOpen).toHaveBeenCalledTimes(1);
+    await user.click(await screen.findByText("진행 중"));
+    expect(updateMutate).toHaveBeenCalledTimes(1);
+    expect(updateMutate.mock.calls[0][0]).toEqual({ ...data.todo, status: "doing" });
+  });
+
+  it("원은 제목 버튼과 별개로 포커스되고 제목 클릭은 완료하지 않는다", async () => {
+    const { user, onOpen, onToggleDone } = setup(makeData());
+    screen.getByRole("checkbox").focus();
     await user.tab();
+    const title = screen.getByRole("button", { name: "분기 보고서" });
     expect(title).toHaveFocus();
     await user.click(title);
     expect(onOpen).toHaveBeenCalled();
-    expect(screen.queryByText("상태 변경")).not.toBeInTheDocument();
+    expect(onToggleDone).not.toHaveBeenCalled();
   });
 
-  it("하위 행의 링으로도 상태를 바꾼다", async () => {
-    const child = makeTodo({ id: "c1", title: "하위", parentId: "todo-1", status: "todo" });
-    const { user } = setup(makeData({ childTodos: [child] }), { isExpanded: true });
-    await user.click(screen.getAllByRole("button", { name: /상태 변경, 지금/ })[1]);
+  it("하위 행도 원으로 완료하고 메뉴에서 상태를 바꾼다", async () => {
+    const child = makeTodo({ id: "c1", title: "하위", parentId: "todo-1" });
+    const { user, onToggleDone } = setup(makeData({ childTodos: [child] }), { isExpanded: true });
+    await user.click(screen.getByRole("checkbox", { name: "하위 완료 처리" }));
+    expect(onToggleDone).toHaveBeenCalledWith(child);
+    await user.click(screen.getByRole("button", { name: "하위 메뉴" }));
+    await user.click(screen.getByRole("menuitem", { name: "상태 변경" }));
     await user.click(await screen.findByText("진행 중"));
     expect(updateMutate.mock.calls[0][0]).toEqual({ ...child, status: "doing" });
   });
@@ -202,6 +239,8 @@ describe("ChecklistRow", () => {
         onEdit={vi.fn()}
         onDelete={vi.fn()}
         onAddChild={vi.fn()}
+        onToggleDone={vi.fn()}
+        onStatusOpen={vi.fn()}
       />,
     );
     expect(screen.getByText("3일 지남")).toBeInTheDocument();
