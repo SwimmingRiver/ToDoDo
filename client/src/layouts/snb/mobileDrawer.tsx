@@ -11,7 +11,7 @@ import { useAuth } from "@/features/auth/context/useAuth";
 import LegalLinks from "@/features/legal/components/legalLinks";
 import BusinessInfo from "@/features/legal/components/businessInfo";
 import ProfileMenu from "@/layouts/profileMenu/profileMenu";
-import UserAvatar from "@/layouts/userAvatar/userAvatar";
+import AccountAvatar from "@/layouts/userAvatar/accountAvatar";
 import { userLabel } from "@/layouts/userAvatar/userLabel";
 import { useNavItemActive } from "@/layouts/navActive";
 import {
@@ -83,7 +83,7 @@ const MobileDrawer = ({ isOpen, onClose, onFeedbackClick, onDeleteAccountClick }
       <DrawerContainer $isClosing={isClosing}>
         <UserSection>
           <ProfileMenu onDeleteAccountClick={handleDeleteAccountClick}>
-            <UserAvatar user={user} size={40} />
+            <AccountAvatar user={user} size={40} />
             <UserInfo>
               <UserName>{userLabel(user)}</UserName>
             </UserInfo>

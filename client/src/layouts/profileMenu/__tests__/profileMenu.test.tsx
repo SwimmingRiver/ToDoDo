@@ -5,6 +5,7 @@ import ProfileMenu from "../profileMenu";
 
 const logout = vi.fn();
 
+vi.mock("@/features/entitlement/hooks/useEntitlement", () => ({ useEntitlement: () => ({ data: undefined }) }));
 vi.mock("@/features/auth/context/useAuth", () => ({
   useAuth: () => ({
     user: { displayName: "강수영", photoURL: "" },

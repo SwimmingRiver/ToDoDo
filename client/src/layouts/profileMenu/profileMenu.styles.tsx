@@ -1,5 +1,6 @@
 import { styled } from "styled-components";
 import { colors } from "@/styles/colors";
+import { fontSize } from "@/styles/fontSize";
 
 export const TriggerButton = styled.button`
   display: flex;
@@ -18,6 +19,10 @@ export const MenuList = styled.div`
 `;
 
 export const MenuRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 16px 20px;
   font-size: 16px;
   color: ${colors.text.primary};
@@ -27,4 +32,10 @@ export const MenuRow = styled.div`
   &:active {
     background-color: ${colors.background.secondary};
   }
+`;
+
+export const PremiumStatusText = styled.span<{ $needsAttention: boolean }>`
+  flex-shrink: 0;
+  font-size: ${fontSize.sub};
+  color: ${({ $needsAttention }) => ($needsAttention ? colors.danger.text : colors.brand.strong)};
 `;

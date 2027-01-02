@@ -14,7 +14,7 @@ vi.mock("@/layouts/themeMenu/themeMenu", () => ({ default: () => null }));
 vi.mock("@/layouts/profileMenu/profileMenu", () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-vi.mock("@/layouts/userAvatar/userAvatar", () => ({ default: () => null }));
+vi.mock("@/layouts/userAvatar/accountAvatar", () => ({ default: () => null }));
 
 const renderHeader = (props: { isSidebarOpen: boolean; onSidebarToggle?: () => void }) =>
   render(
