@@ -101,4 +101,24 @@ describe("useUpdateTodo + editTodo 하위 완료 저장", () => {
       ["root", "doing"],
     ]);
   });
+
+  it("함께 바뀐 상위의 상세도 바로 맞추고, 저장에 실패하면 되돌린다", async () => {
+    const root = makeTodo({});
+    const child = makeTodo({ id: "child-1", parentId: "root" });
+    let fail!: (error: Error) => void;
+    vi.mocked(getDoc).mockReturnValue(new Promise((_, reject) => (fail = reject)) as never);
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    queryClient.setQueryData(["todos"], [root, child]);
+    queryClient.setQueryData(["todoDetail", "root"], root);
+    const wrapper = ({ children: node }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useUpdateTodo({ statusOnly: true }), { wrapper });
+    const detailStatus = () => queryClient.getQueryData<Todo>(["todoDetail", "root"])?.status;
+
+    await act(async () => result.current.mutate({ ...child, status: "done" }));
+    expect(detailStatus()).toBe("done");
+    await act(async () => fail(new Error("permission-denied")));
+    expect(detailStatus()).toBe("todo");
+  });
 });

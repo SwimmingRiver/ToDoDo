@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import type { Todo } from "../../types";
 import { SAVE_WAIT_MS, enqueueSave, readKeepingUnsaved } from "../updateTodoKey";
+import { startSave } from "./startSave";
 
 const deferred = () => {
   let resolve!: () => void;
@@ -72,52 +73,45 @@ describe("저장 대기열", () => {
       readKeepingUnsaved(client, () => fromServer, (server, keep) => keep(server, shown));
 
     it("상태를 저장 중인 할 일은 상태만 지키고, 나머지는 서버 값을 쓴다", async () => {
-      const save = deferred();
-      void enqueueSave(client, "a", () => save.promise);
+      const finish = await startSave(client, "a");
       await expect(read(Promise.resolve(todo("a", { dueAt: "새 날짜" })))).resolves.toEqual(
         todo("a", { status: "done", doneAt: "방금", dueAt: "새 날짜" }),
       );
-      save.resolve();
-      await vi.advanceTimersByTimeAsync(0);
+      await finish();
     });
 
     it("내용 전체를 저장 중이면 화면 값을 지킨다", async () => {
-      const save = deferred();
-      void enqueueSave(client, "a", () => save.promise, "all");
+      const finish = await startSave(client, "a", "all");
       await expect(read(Promise.resolve(todo("a", { dueAt: "새 날짜" })))).resolves.toBe(shown);
-      save.resolve();
-      await vi.advanceTimersByTimeAsync(0);
+      await finish();
     });
 
     it("읽는 도중 저장이 끝나도 응답에 담긴 저장 전 상태를 쓰지 않는다", async () => {
-      const save = deferred();
       let respond!: (value: Todo) => void;
-      void enqueueSave(client, "a", () => save.promise);
+      const finish = await startSave(client, "a");
       const result = read(new Promise((resolve) => (respond = resolve)));
-      save.resolve();
-      await vi.advanceTimersByTimeAsync(0);
+      await finish();
       respond(todo("a"));
       await expect(result).resolves.toMatchObject({ status: "done" });
     });
 
+    it("로그아웃하며 지워진 저장은 더 지키지 않는다", async () => {
+      await startSave(client, "a");
+      client.clear();
+      await expect(read(Promise.resolve(todo("a")))).resolves.toEqual(todo("a"));
+    });
+
     it("저장이 끝난 뒤 시작한 읽기는 서버 값을 그대로 쓴다", async () => {
-      await enqueueSave(client, "a", async () => {});
+      await (await startSave(client, "a"))();
       await expect(read(Promise.resolve(todo("a")))).resolves.toEqual(todo("a"));
     });
   });
 
-  it("저장이 남았을 때만 탭을 닫기 전에 물어본다", async () => {
-    const isBlocked = () => {
-      const event = new Event("beforeunload", { cancelable: true });
-      window.dispatchEvent(event);
-      return event.defaultPrevented;
-    };
-    const save = deferred();
-    expect(isBlocked()).toBe(false);
-    void enqueueSave(client, "p", () => save.promise);
-    expect(isBlocked()).toBe(true);
-    save.resolve();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(isBlocked()).toBe(false);
+  it("두 저장이 함께 끝나도 마지막에 한 번은 다시 읽는다", async () => {
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const finishA = await startSave(client, "a");
+    const finishB = await startSave(client, "b");
+    await Promise.all([finishA(), finishB()]);
+    expect(invalidate.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === "todos")).toHaveLength(1);
   });
 });

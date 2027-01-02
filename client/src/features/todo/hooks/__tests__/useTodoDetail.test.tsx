@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useTodoDetail } from '../useTodoDetail'
+import { startSave } from './startSave'
 import type { Todo } from '../../types/todo.type'
 
 vi.mock('@/shared/lib/firebase', () => ({
@@ -97,5 +98,23 @@ describe('useTodoDetail 훅', () => {
 
     await waitFor(() => expect(result.current.todo).toBeDefined(), { timeout: 3000 })
     expect(result.current.isMissing).toBe(false)
+  })
+
+  it('목록에서 방금 완료한 할 일은, 저장이 끝나기 전에 상세를 열어도 완료로 보인다', async () => {
+    const { getTodoDetail } = await import('../../api')
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    queryClient.setQueryData(['todos'], [makeTodo({ status: 'done', doneAt: '방금' })])
+    await startSave(queryClient, 'todo-detail-1')
+    vi.mocked(getTodoDetail).mockResolvedValueOnce(makeTodo({ description: '서버 설명' }))
+
+    const { result } = renderHook(() => useTodoDetail({ id: 'todo-detail-1' }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    })
+
+    await waitFor(() =>
+      expect(result.current.todo).toMatchObject({ status: 'done', doneAt: '방금', description: '서버 설명' }),
+    )
   })
 })

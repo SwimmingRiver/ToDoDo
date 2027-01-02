@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, renderHook, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, focusManager, onlineManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ToastProvider } from "@/shared/ui/toast/toastContext";
 import { CLICK_GUARD_MS, useToggleDone } from "../useToggleDone";
@@ -40,6 +40,11 @@ describe("useToggleDone", () => {
   };
   const clickUndo = () =>
     act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "실행 취소" }).at(-1)!));
+  /** 상위를 완료하면 서버가 이 하위들을 함께 완료한다. */
+  const completeOnServer = (children: Todo[], alreadyDone: Todo[] = []) => {
+    editTodo.mockImplementationOnce(async (_todo, _all, { onSent }) => onSent(children));
+    getChildrenFromServer.mockResolvedValue([...children.map((t) => ({ ...t, status: "done" })), ...alreadyDone]);
+  };
   const tick = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
   beforeEach(() => {
@@ -75,6 +80,7 @@ describe("useToggleDone", () => {
 
   it("실행 취소를 누르면 화면과 저장 모두 누르기 전 상태로 되돌린다", async () => {
     const before = [row("p", { status: "doing" }), row("c", { parentId: "p" })];
+    completeOnServer([before[1]]);
     const { read, toggle } = setup(before);
     await toggle("p");
     await clickUndo();
@@ -83,6 +89,83 @@ describe("useToggleDone", () => {
       { id: "p", updates: { status: "doing", doneAt: null } },
       { id: "c", updates: { status: "todo", doneAt: null } },
     ]);
+  });
+
+  it("상위를 실행 취소하면 화면이 몰랐던 하위도 되돌리고, 다른 기기에서 이미 완료한 하위는 둔다", async () => {
+    const unknown = row("new", { parentId: "p", status: "doing" });
+    const c = row("c", { parentId: "p" });
+    completeOnServer([unknown], [{ ...c, status: "done", doneAt: "폰에서" }]);
+    const { toggle } = setup([row("p"), c]);
+    await toggle("p");
+    await clickUndo();
+    expect(writeTodoStatuses.mock.calls[0][0]).toEqual([
+      { id: "p", updates: { status: "todo", doneAt: null } },
+      { id: "new", updates: { status: "doing", doneAt: null } },
+    ]);
+  });
+
+  it("연결이 불안정해 하위를 읽지 못해도, 완료할 때 알게 된 하위까지 되돌린다", async () => {
+    const c = row("c", { parentId: "p" });
+    completeOnServer([c, row("new", { parentId: "p" })]);
+    getChildrenFromServer.mockRejectedValue(new Error("unavailable"));
+    const { toggle, statuses } = setup([row("p"), c]);
+    await toggle("p");
+    await clickUndo();
+    expect(writeTodoStatuses.mock.calls[0][0].map((write: { id: string }) => write.id)).toEqual(["p", "c", "new"]);
+    expect(statuses()).toEqual(["todo", "todo"]);
+  });
+
+  it("다시 완료한 저장이 실패하면, 예전 완료 때의 하위 기록으로 되돌리지 않는다", async () => {
+    const c = row("c", { parentId: "p" });
+    completeOnServer([c]);
+    const { toggle } = setup([row("p"), c]);
+    await toggle("p");
+    // 상세에서 상위만 다시 "진행 중"으로 바꿨다. 하위는 완료로 남는다.
+    client.setQueryData(["todos"], [row("p", { status: "doing" }), { ...c, status: "done", doneAt: "earlier" }]);
+    let fail!: (error: Error) => void;
+    editTodo.mockReturnValueOnce(new Promise<void>((_, reject) => (fail = reject)));
+    tick(CLICK_GUARD_MS);
+    await toggle("p");
+    await clickUndo();
+    await act(async () => fail(new Error("unavailable")));
+    await waitFor(() => expect(writeTodoStatuses).toHaveBeenCalledTimes(1));
+    expect(writeTodoStatuses.mock.calls[0][0].map((write: { id: string }) => write.id)).toEqual(["p"]);
+  });
+
+  describe("오프라인에서 체크하면", () => {
+    const isCloseBlocked = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    beforeEach(() => onlineManager.setOnline(false));
+    afterEach(() => onlineManager.setOnline(true));
+
+    it("저장이 시작되지 않았어도 탭을 닫기 전에 물어보고, 저장되면 묻지 않는다", async () => {
+      const { toggle } = setup([row("a")]);
+      await toggle("a");
+      expect(editTodo).not.toHaveBeenCalled();
+      expect(isCloseBlocked()).toBe(true);
+      await act(async () => {
+        onlineManager.setOnline(true);
+        await client.resumePausedMutations();
+      });
+      expect(editTodo).toHaveBeenCalledTimes(1);
+      expect(isCloseBlocked()).toBe(false);
+    });
+
+    it("저장하지 못한 채 로그아웃해도, 다음 저장 뒤의 다시 읽기를 막지 않는다", async () => {
+      const { toggle } = setup([row("a")]);
+      await toggle("a");
+      client.clear();
+      expect(isCloseBlocked()).toBe(false);
+      onlineManager.setOnline(true);
+      client.setQueryData(["todos"], [row("b")]);
+      const invalidate = vi.spyOn(client, "invalidateQueries");
+      tick(CLICK_GUARD_MS);
+      await toggle("b");
+      await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["todos"] }));
+    });
   });
 
   it("앞서 체크한 형제의 저장이 실패했으면, 실행 취소한 하위의 상위는 서버의 형제로 다시 계산한다", async () => {

@@ -3,7 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useGetTodos } from '../useGetTodos'
-import { enqueueSave, refetchTodos } from '../updateTodoKey'
+import { refetchTodos } from '../updateTodoKey'
+import { startSave } from './startSave'
 import type { Todo } from '../../types/todo.type'
 
 vi.mock('@/shared/lib/firebase', () => ({
@@ -85,8 +86,7 @@ describe('useGetTodos 훅', () => {
     const { result } = renderHook(() => useGetTodos(), { wrapper })
     await waitFor(() => expect(result.current.data).toHaveLength(2))
 
-    let finish!: () => void
-    const saving = enqueueSave(queryClient, 'a', () => new Promise<void>((resolve) => (finish = resolve)))
+    await startSave(queryClient, 'a')
     queryClient.setQueryData<Todo[]>(['todos'], (todos) =>
       todos?.map((t) => (t.id === 'a' ? { ...t, status: 'done' } : t)),
     )
@@ -94,7 +94,5 @@ describe('useGetTodos 훅', () => {
     await act(() => refetchTodos(queryClient))
 
     await waitFor(() => expect(result.current.data?.map((t) => [t.id, t.status])).toEqual([['a', 'done'], ['new', 'todo']]))
-    finish()
-    await saving
   })
 })

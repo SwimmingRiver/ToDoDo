@@ -169,7 +169,7 @@ export const getChildrenFromServer = async (parentId: string): Promise<Todo[]> =
 export const editTodo = async (
   todo: Todo,
   allTodos: Todo[],
-  { statusOnly = false, onSent }: { statusOnly?: boolean; onSent?: () => void } = {},
+  { statusOnly = false, onSent }: { statusOnly?: boolean; onSent?: (completedChildren: Todo[]) => void } = {},
 ) => {
   assertNoRecurrenceParentConflict(todo);
   const userId = getUserId();
@@ -207,16 +207,15 @@ export const editTodo = async (
   // 하위 할 일은 다시 하위를 갖지 않으므로 조회하지 않는다.
   // getDocs는 연결이 끊기면 오류 대신 메모리에 있는 일부만(빈 목록일 수도) 돌려준다. 그 목록으로 판단하면
   // 미완료 하위가 남은 상위를 완료로 저장할 수 있어, 아래 두 조회는 getChildrenFromServer를 쓴다.
+  let completedChildren: Todo[] = [];
   if (data.status === "done" && !todo.parentId) {
-    const children = await getChildrenFromServer(id);
-    children
-      .filter((child) => child.status !== "done")
-      .forEach((child) => {
-        writes.push({
-          id: child.id,
-          updates: { status: "done", doneAt: now, updatedAt: now },
-        });
+    completedChildren = (await getChildrenFromServer(id)).filter((child) => child.status !== "done");
+    completedChildren.forEach((child) => {
+      writes.push({
+        id: child.id,
+        updates: { status: "done", doneAt: now, updatedAt: now },
       });
+    });
   }
 
   // 하위 변경 → 상위 상태 재계산. 형제도 서버에서 읽는다 — 캐시에는 아직 저장되지 않은(실패할 수도 있는)
@@ -241,7 +240,7 @@ export const editTodo = async (
     batch.update(doc(db, "todos", writeId), updates);
   });
   const committed = batch.commit();
-  onSent?.();
+  onSent?.(completedChildren);
   await committed;
 
   return todo;

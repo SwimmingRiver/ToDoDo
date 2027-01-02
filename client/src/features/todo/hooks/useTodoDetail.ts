@@ -24,7 +24,13 @@ export const useTodoDetail = ({ id }: { id: string }) => {
       readKeepingUnsaved(
         queryClient,
         () => getTodoDetail(id),
-        (todo, keep) => keep(todo, queryClient.getQueryData<Todo>(["todoDetail", id])),
+        // 처음 여는 상세는 화면 값이 없다. 목록에서 방금 완료한 할 일이 미완료로 보이지 않게 목록의 값을 쓴다.
+        (todo, keep) =>
+          keep(
+            todo,
+            queryClient.getQueryData<Todo>(["todoDetail", id]) ??
+              queryClient.getQueryData<Todo[]>(["todos"])?.find((t) => t.id === id),
+          ),
       ),
     retry: (failureCount, err) => !isMissingTodoError(err) && failureCount < 3,
   });
