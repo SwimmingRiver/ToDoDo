@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useIsFocused,
@@ -22,6 +22,7 @@ import {
 import { useCreateTodo } from "../hooks/useCreateTodo";
 import { useCreateRecurringTodo } from "../hooks/useCreateRecurringTodo";
 import { useTodos } from "../hooks/useTodos";
+import { useConfirm } from "../shared/ui/confirm/ConfirmProvider";
 import { Button } from "../shared/ui/button/Button";
 import { PriorityChips, type Priority } from "../shared/ui/priorityChips/PriorityChips";
 import { DateTimeField } from "../shared/ui/dateTimeField/DateTimeField";
@@ -32,6 +33,9 @@ import { getTodoDateValidationError } from "../shared/utils/todoDateValidation";
 import { reportError } from "../shared/lib/sentry";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/spacing";
+import { FIXED_SLOT_MAX_FONT_SCALE } from "../theme/fontScale";
+import { Text } from "../shared/ui/text/Text";
+import { TextInput } from "../shared/ui/textInput/TextInput";
 
 // 오프라인이면 Firestore 쓰기가 연결될 때까지 끝나지 않는다. 이 시간이 지나면 확인을 받고 닫게 해 준다.
 const SLOW_SAVE_MS = 5000;
@@ -60,6 +64,7 @@ export const TodoFormScreen = () => {
   const [showMore, setShowMore] = useState(false);
   const [recurrenceValue, setRecurrenceValue] = useState<RecurrenceFormValue | null>(null);
   const { mutateAsync, isPending: isCreatePending } = useCreateTodo();
+  const confirm = useConfirm();
   const { mutateAsync: createRecurringTodo, isPending: isRecurringPending } = useCreateRecurringTodo();
   const isPending = isCreatePending || isRecurringPending;
   // isPending은 다음 렌더에서야 반영되므로, 같은 틱 안의 연속 탭은 ref로 막는다.
@@ -110,13 +115,13 @@ export const TodoFormScreen = () => {
   usePreventRemove(!saved && discardAction === null && (isPending || isDirty), ({ data }) => {
     if (isPending) {
       if (!isSlowSave) return; // 저장 중에는 조용히 막는다.
-      Alert.alert("아직 저장하고 있어요", "인터넷 연결을 확인해 주세요. 지금 닫으면 저장되지 않을 수 있어요.", [
+      confirm.show("아직 저장하고 있어요", "인터넷 연결을 확인해 주세요. 지금 닫으면 저장되지 않을 수 있어요.", [
         { text: "기다리기", style: "cancel" },
         { text: "닫기", style: "destructive", onPress: () => setDiscardAction(data.action) },
       ]);
       return;
     }
-    Alert.alert("작성 중인 내용을 버릴까요?", undefined, [
+    confirm.show("작성 중인 내용을 버릴까요?", undefined, [
       { text: "계속 작성", style: "cancel" },
       { text: "버리기", style: "destructive", onPress: () => setDiscardAction(data.action) },
     ]);
@@ -241,6 +246,7 @@ export const TodoFormScreen = () => {
           onPress={() => navigation.goBack()}
           disabled={isPending && !isSlowSave}
           style={styles.headerButton}
+          maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}
         />
       ),
       headerRight: () => (
@@ -250,6 +256,7 @@ export const TodoFormScreen = () => {
           onPress={() => void submitRef.current()}
           disabled={!canSubmit}
           style={styles.headerButton}
+          maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}
         />
       ),
     });

@@ -1,8 +1,9 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import type { PriorityDistribution } from "@tododo/core";
 import { HorizontalBars } from "../charts/HorizontalBars";
 import { useMeasuredWidth } from "../charts/useMeasuredWidth";
 import { cardStyles } from "./cardStyles";
+import { Text } from "../../shared/ui/text/Text";
 
 interface PriorityDistributionCardProps {
   distribution: PriorityDistribution;

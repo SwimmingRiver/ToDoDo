@@ -833,3 +833,16 @@ describe("반복 종료 컨트롤과 만료일시 숨김", () => {
     });
   });
 });
+
+describe("창을 연 뒤 상태가 바뀐 할 일", () => {
+  it("완료를 실행 취소한 뒤 저장해도 옛 완료 상태로 되돌리지 않는다", async () => {
+    const opened = makeTodo({ status: "done", doneAt: "2026-06-14T01:00:00.000Z" });
+    mockTodo.useGetTodos.data = [{ ...opened, status: "todo", doneAt: null }];
+    renderForm({ todo: opened });
+
+    fireEvent.submit(document.getElementById("todo-form")!);
+
+    await waitFor(() => expect(mockTodo.useUpdateTodo.mutate).toHaveBeenCalled());
+    expect(mockTodo.useUpdateTodo.mutate.mock.calls[0][0]).toMatchObject({ status: "todo", doneAt: null });
+  });
+});

@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { CheckCircle2, ChevronDown, ChevronRight } from "lucide-react-native";
-import { toDateKeyFromISO, type CompletedCard, type Todo } from "@tododo/core";
+import type { CompletedCard, Todo } from "@tododo/core";
+import { formatMonthDay } from "../../utils/formatToday";
 import { colors } from "../../../theme/colors";
 import { statusColors } from "../../../theme/statusColors";
 import { radius, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface CompletedProjectCardProps {
   card: CompletedCard<Todo>;
@@ -13,9 +15,6 @@ interface CompletedProjectCardProps {
   /** 루트는 안 걸리고 하위만 걸려서 처음부터 펼쳐 둘지 */
   autoExpand?: boolean;
 }
-
-/** UTC ISO → 로컬 달력 기준 "MM-DD" (split("T") 금지 — 로컬 게터로 날짜를 뽑는다) */
-const toMonthDay = (iso: string) => toDateKeyFromISO(iso).slice(5);
 
 /**
  * `완료` 탭의 읽기 전용 카드(웹 completedProjectCard.tsx 대응). 수정·삭제·하위 추가·상태
@@ -40,7 +39,7 @@ export const CompletedProjectCard = ({
       : card.children.length > 0
         ? `하위 ${card.children.length}개`
         : null;
-  const doneLabel = `${toMonthDay(card.completedAt)} 완료`;
+  const doneLabel = `${formatMonthDay(card.completedAt)} 완료`;
   const description = root.description?.trim();
 
   return (

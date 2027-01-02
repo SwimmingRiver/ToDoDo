@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import * as Sentry from "@sentry/react";
 import { runStartupMaintenance } from "../api";
 import { ARCHIVED_TODOS_KEY } from "./useGetArchivedTodos";
+import { refetchTodos } from "./updateTodoKey";
 
 // 앱 진입 시 1회 호출하는 백그라운드 유지보수(App.tsx). 완료 프로젝트 아카이빙,
 // 지난 반복 인스턴스 아카이빙, 무기한 반복 시리즈 확장을 한 번의 읽기로 처리한다.
@@ -21,7 +22,7 @@ export const useRunStartupMaintenance = () => {
     mutationFn: () => runStartupMaintenance(),
     onSuccess: (written) => {
       if (written > 0) {
-        queryClient.invalidateQueries({ queryKey: ["todos"] });
+        void refetchTodos(queryClient);
         queryClient.invalidateQueries({ queryKey: ARCHIVED_TODOS_KEY });
       }
     },

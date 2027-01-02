@@ -95,14 +95,22 @@ export const getGoogleCalendarEvents = async (range: GoogleCalendarEventsRange):
 /** 연동 해제(웹 disconnectCalendar와 같은 동작). Worker(무료 플랜)는 요청당 서브리퀘스트가
  *  50개라 이벤트를 10개씩 나눠 순서대로 보낸다 — 마지막 요청 전까지는 keepToken:true로 토큰을
  *  남기고, 마지막 요청에서만 토큰을 지운다. 중간 요청이 실패하면 throw(토큰이 남아 다시
- *  시도할 수 있다). */
-export const disconnectCalendar = async (googleEventIds: string[]): Promise<DisconnectResult> =>
-  disconnectInChunks(googleEventIds, async (chunk, keepToken) =>
-    parseDisconnectResponse(
+ *  시도할 수 있다). onProgress는 묶음이 끝날 때마다 지금까지 처리한 개수를 받는다. */
+export const disconnectCalendar = async (
+  googleEventIds: string[],
+  onProgress?: (processed: number) => void,
+): Promise<DisconnectResult> => {
+  let processed = 0;
+  return disconnectInChunks(googleEventIds, async (chunk, keepToken) => {
+    const result = parseDisconnectResponse(
       await authorizedFetch("/disconnect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(keepToken ? { googleEventIds: chunk, keepToken: true } : { googleEventIds: chunk }),
       }),
-    ),
-  );
+    );
+    processed += chunk.length;
+    onProgress?.(processed);
+    return result;
+  });
+};

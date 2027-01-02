@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -23,6 +23,9 @@ import {
 } from "@tododo/core/dist/reminders/index.js";
 import type { TodoListStackParamList } from "../navigation/types";
 import { useTodos } from "../hooks/useTodos";
+import { useToggleDone } from "../hooks/useToggleDone";
+import { useConfirm } from "../shared/ui/confirm/ConfirmProvider";
+import { useToast } from "../shared/ui/toast/ToastProvider";
 import { useUpdateTodo } from "../hooks/useUpdateTodo";
 import { useDeleteTodo } from "../hooks/useDeleteTodo";
 import { useCreateRecurringTodo } from "../hooks/useCreateRecurringTodo";
@@ -45,6 +48,8 @@ import { reportError } from "../shared/lib/sentry";
 import { colors } from "../theme/colors";
 import { type Status } from "../theme/statusColors";
 import { radius, spacing } from "../theme/spacing";
+import { Text } from "../shared/ui/text/Text";
+import { TextInput } from "../shared/ui/textInput/TextInput";
 
 const STATUS_OPTIONS: BottomSheetOption<Status>[] = [
   { value: "todo", label: "할 일" },
@@ -85,6 +90,9 @@ export const TodoDetailScreen = () => {
     mutate: updateTodoStatus,
     isPending: isSaving,
   } = useUpdateTodo();
+  const toggleDone = useToggleDone({ childRowsStay: true });
+  const toast = useToast();
+  const confirm = useConfirm();
   const { mutateAsync: deleteTodo, isPending: isDeletePending } = useDeleteTodo();
   const { mutateAsync: createRecurringTodo, isPending: isCreateRecurringPending } =
     useCreateRecurringTodo();
@@ -97,7 +105,7 @@ export const TodoDetailScreen = () => {
   // 시리즈 삭제 중 저장이 끼어들면 editRecurringSeries가 삭제된 시리즈를 되살릴 수 있어
   // 삭제 pending도 저장 잠금 조건에 포함한다(저장 버튼 스피너는 저장 중에만 보인다).
   const isSaveLocked = isSavePending || isDeleteSeriesPending;
-  // isPending은 다음 렌더에서야 반영되므로, 같은 틱 안의 연속 탭(Alert 버튼 두 번 등)은
+  // isPending은 다음 렌더에서야 반영되므로, 같은 틱 안의 연속 탭(확인 창 버튼 두 번 등)은
   // ref로 막는다. 저장과 시리즈 삭제가 같은 ref를 공유해 서로도 겹치지 않는다.
   const saveInFlightRef = useRef(false);
   const { data: reminderDefault = DEFAULT_REMINDER_SETTING } = useReminderDefault();
@@ -240,7 +248,7 @@ export const TodoDetailScreen = () => {
     // 웹과 동일: 반복 시리즈였던 할 일의 저장(규칙 변경·끄기·일반 필드만 수정 모두)은
     // 시리즈 전체 수정 확인을 먼저 거친다.
     if (todo.recurrence != null) {
-      Alert.alert(SERIES_EDIT_TITLE, SERIES_EDIT_MESSAGE, [
+      confirm.show(SERIES_EDIT_TITLE, SERIES_EDIT_MESSAGE, [
         { text: "취소", style: "cancel" },
         { text: "이후 일정에 적용", onPress: () => handleConfirmSeriesEdit(updated) },
       ]);
@@ -263,8 +271,8 @@ export const TodoDetailScreen = () => {
           await deleteTodo(todo.id);
           promptIfDue();
         } catch {
-          // 놓치면 할 일이 중복으로 남는다. 직접 지워야 하므로 토스트가 아니라 시스템 창을 쓴다.
-          Alert.alert("정리 실패", CONVERSION_CLEANUP_ERROR);
+          // 놓치면 할 일이 중복으로 남는다. 직접 지워야 하므로 토스트가 아니라 확인 창을 쓴다.
+          confirm.show("정리 실패", CONVERSION_CLEANUP_ERROR);
         }
         navigation.goBack();
       });
@@ -312,7 +320,7 @@ export const TodoDetailScreen = () => {
   const handleDeleteSelfRequest = () => {
     const { recurrenceId } = todo;
     if (recurrenceId) {
-      Alert.alert(
+      confirm.show(
         "할 일 삭제",
         `"${todo.title}"은(는) 반복 일정이에요.\n\n삭제하면 이 반복의 모든 일정이 함께 삭제돼요.`,
         [
@@ -328,7 +336,7 @@ export const TodoDetailScreen = () => {
     }
 
     const isRoot = todo.parentId === null;
-    Alert.alert(
+    confirm.show(
       isRoot ? "프로젝트 삭제" : "할 일 삭제",
       isRoot
         ? "하위 할 일도 함께 삭제돼요. 삭제할까요?"
@@ -344,7 +352,7 @@ export const TodoDetailScreen = () => {
     const child = childTodos.find((t) => t.id === childId);
     if (!child) return;
 
-    Alert.alert(
+    confirm.show(
       "할 일 삭제",
       `"${child.title}"을(를) 삭제할까요?`,
       [
@@ -373,6 +381,8 @@ export const TodoDetailScreen = () => {
 
   const handleOpenStatusSheet = (target: Todo) => {
     if (isSaving) return;
+    // "실행 취소" 안내가 시트의 항목을 가리지 않게 닫는다.
+    toast.hide();
     setStatusSheetTodo(target);
   };
 
@@ -497,6 +507,7 @@ export const TodoDetailScreen = () => {
                   <ChildTodoCard
                     key={child.id}
                     todo={child}
+                    onToggleDone={toggleDone}
                     onOpenStatusSheet={handleOpenStatusSheet}
                     onEdit={handleOpenChild}
                     onDelete={handleDeleteChild}

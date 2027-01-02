@@ -1,12 +1,18 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { parseLocalDateOnly } from "../../shared/utils/dateRange";
 import { colors } from "../../theme/colors";
+import { FIXED_SLOT_MAX_FONT_SCALE } from "../../theme/fontScale";
 import { countVisibleChips } from "../visibleChipCount";
 import type { WeekDayItem } from "../weekDayItems";
+import { Text } from "../../shared/ui/text/Text";
+import { useIsLargeText } from "../../hooks/useIsLargeText";
 
 /** +n 자리 폭. "+99"까지 12pt 글자로 들어간다. */
 const MORE_SLOT_WIDTH = 28;
+
+/** 큰 글자에서 요일·날짜가 아랫줄과 겹치지 않는 높이. 줄이 화면을 넘으면 WeekRowsView가 스크롤된다. */
+export const LARGE_TEXT_ROW_MIN_HEIGHT = 68;
 
 const WEEKDAY_SHORT = ["일", "월", "화", "수", "목", "금", "토"];
 const WEEKDAY_FULL = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
@@ -34,7 +40,11 @@ const buildAccessibilityLabel = (dateKey: string, items: WeekDayItem[]): string 
 const Chip = ({ item, testID, onLayout }: { item: WeekDayItem; testID: string; onLayout?: (e: LayoutChangeEvent) => void }) => (
   <View testID={testID} style={styles.chip} onLayout={onLayout}>
     <View style={[styles.dot, { backgroundColor: item.dotColor }]} />
-    <Text style={[styles.chipText, item.muted && styles.chipTextMuted]} numberOfLines={1}>
+    <Text
+      style={[styles.chipText, item.muted && styles.chipTextMuted]}
+      numberOfLines={1}
+      maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}
+    >
       {item.title}
     </Text>
   </View>
@@ -52,6 +62,7 @@ const Chip = ({ item, testID, onLayout }: { item: WeekDayItem; testID: string; o
  */
 export const WeekDayRow = ({ dateKey, items, isToday, isSelected, onPress }: WeekDayRowProps) => {
   const date = parseLocalDateOnly(dateKey);
+  const isLargeText = useIsLargeText();
   const [chipBottoms, setChipBottoms] = useState<Record<string, number>>({});
   const [containerHeight, setContainerHeight] = useState<number | null>(null);
 
@@ -74,12 +85,19 @@ export const WeekDayRow = ({ dateKey, items, isToday, isSelected, onPress }: Wee
       accessibilityRole="button"
       accessibilityLabel={buildAccessibilityLabel(dateKey, items)}
       accessibilityState={{ selected: isSelected }}
-      style={styles.row}
+      style={[styles.row, isLargeText && styles.rowLargeText]}
     >
       <View style={styles.dateColumn}>
-        <Text style={[styles.weekday, isToday && styles.today]}>{WEEKDAY_SHORT[date.getDay()]}</Text>
+        <Text style={[styles.weekday, isToday && styles.today]} maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}>
+          {WEEKDAY_SHORT[date.getDay()]}
+        </Text>
         <View style={[styles.circle, isSelected && styles.circleSelected]}>
-          <Text style={[styles.day, isToday && styles.today, isSelected && styles.daySelected]}>{date.getDate()}</Text>
+          <Text
+            style={[styles.day, isToday && styles.today, isSelected && styles.daySelected]}
+            maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}
+          >
+            {date.getDate()}
+          </Text>
         </View>
       </View>
       <View
@@ -98,7 +116,7 @@ export const WeekDayRow = ({ dateKey, items, isToday, isSelected, onPress }: Wee
           ))}
         </View>
         {hiddenCount > 0 && (
-          <Text testID={`week-more-${dateKey}`} style={styles.more}>
+          <Text testID={`week-more-${dateKey}`} style={styles.more} maxFontSizeMultiplier={FIXED_SLOT_MAX_FONT_SCALE}>
             {`+${hiddenCount}`}
           </Text>
         )}
@@ -115,6 +133,9 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border.tertiary,
     paddingVertical: 6,
     paddingRight: 8,
+  },
+  rowLargeText: {
+    minHeight: LARGE_TEXT_ROW_MIN_HEIGHT,
   },
   dateColumn: {
     width: 48,

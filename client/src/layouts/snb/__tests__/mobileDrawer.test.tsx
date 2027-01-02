@@ -11,6 +11,11 @@ vi.mock("@/features/auth/context/useAuth", () => ({
   }),
 }));
 
+vi.mock("@/features/entitlement/hooks/useEntitlement", () => ({ useEntitlement: () => ({ data: undefined }) }));
+vi.mock("@/features/entitlement/hooks/useIsPremium", () => ({
+  useIsPremium: () => ({ isPremium: false, isLoading: false }),
+}));
+
 const renderDrawer = (props?: {
   onClose?: () => void;
   onFeedbackClick?: () => void;

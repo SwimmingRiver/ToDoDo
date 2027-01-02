@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -9,7 +9,7 @@ import {
   ClipboardList,
   Plus,
   SearchX,
-  Sparkles,
+  Goal,
 } from "lucide-react-native";
 import {
   buildCompletedGroups,
@@ -21,6 +21,8 @@ import {
 } from "@tododo/core";
 import type { TodoListStackParamList } from "../navigation/types";
 import { useTodos } from "../hooks/useTodos";
+import { useToggleDone } from "../hooks/useToggleDone";
+import { FOOTER_BUTTON_HEIGHT, useToast, useToastBottomOffset } from "../shared/ui/toast/ToastProvider";
 import { useUpdateTodo } from "../hooks/useUpdateTodo";
 import { useArchivedTodos } from "../hooks/useArchivedTodos";
 import { usePullToRefresh } from "../hooks/usePullToRefresh";
@@ -43,6 +45,7 @@ import {
   getRecurringMissedCount,
   type ProjectCardData,
 } from "../shared/utils/projectUtils";
+import { Text } from "../shared/ui/text/Text";
 
 // 기준 소스: client/src/features/todo/components/todoList.tsx + projectCard.tsx +
 // childTodoCard.tsx + utils/projectUtils.ts (design/spec.md "### 2. TodoListScreen" 절).
@@ -87,6 +90,9 @@ const SearchEmptyState = ({
 export const TodoListScreen = () => {
   const { data: todos, isLoading, isError, refetch } = useTodos();
   const { mutate: updateTodoMutate, isPending: isTogglingStatus } = useUpdateTodo();
+  const toggleDone = useToggleDone({ childRowsStay: true });
+  const toast = useToast();
+  const [footerExtra, setFooterExtra] = useState(0);
   const [statusSheetTodo, setStatusSheetTodo] = useState<Todo | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const navigation = useNavigation<NativeStackNavigationProp<TodoListStackParamList>>();
@@ -94,6 +100,8 @@ export const TodoListScreen = () => {
   // 탭·검색어·칩은 화면 상태로 둔다 — 스택 내비게이션이라 상세로 갔다 돌아와도 화면이
   // 살아 있어 유지된다(웹은 URL 쿼리, 설계 5.4).
   const [tab, setTab] = useState<ListTab>("active");
+  // 큰 글자에서 하단 버튼이 두 줄이 되면 커진 만큼 토스트를 올린다(완료 탭에는 하단 버튼이 없다).
+  useToastBottomOffset(tab === "active" ? footerExtra : 0);
   const [query, setQuery] = useState("");
   const [priorities, setPriorities] = useState<TodoPriority[]>([]);
   const filter = useMemo<TodoFilter>(() => ({ query, priorities }), [query, priorities]);
@@ -160,6 +168,8 @@ export const TodoListScreen = () => {
 
   const handleOpenStatusSheet = (todo: Todo) => {
     if (isTogglingStatus) return;
+    // "실행 취소" 안내가 시트의 항목을 가리지 않게 닫는다.
+    toast.hide();
     setStatusSheetTodo(todo);
   };
 
@@ -265,6 +275,7 @@ export const TodoListScreen = () => {
             highlightedChildIds={highlightedChildIds}
             onToggleExpand={handleToggleExpand}
             onOpenDetail={handleOpenDetail}
+            onToggleDone={toggleDone}
             onOpenStatusSheet={handleOpenStatusSheet}
             onEditChild={handleOpenDetail}
             onAddChild={handleAddChild}
@@ -366,14 +377,18 @@ export const TodoListScreen = () => {
       </ScrollView>
 
       {tab === "active" && (
-        <View style={styles.footer}>
+        <View
+          testID="list-footer"
+          style={styles.footer}
+          onLayout={(event) => setFooterExtra(Math.max(0, event.nativeEvent.layout.height - FOOTER_BUTTON_HEIGHT))}
+        >
           <Pressable
             onPress={() => navigation.navigate("AiPlan")}
             accessibilityRole="button"
             accessibilityLabel="AI로 계획"
             style={({ pressed }) => [styles.aiButton, pressed && styles.aiButtonPressed]}
           >
-            <Sparkles size={16} color={colors.brand.strong} />
+            <Goal size={16} color={colors.brand.strong} />
             <Text style={styles.aiButtonText}>AI로 계획</Text>
           </Pressable>
           <Pressable
@@ -449,8 +464,10 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
     marginBottom: spacing.xs,
   },
+  // 큰 글자에서 두 버튼이 한 줄에 안 들어가면 다음 줄로 내린다.
   footer: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: spacing.sm,
     marginHorizontal: spacing.lg,
     marginBottom: spacing.lg,
@@ -475,7 +492,8 @@ const styles = StyleSheet.create({
     color: colors.brand.strong,
   },
   addButton: {
-    flex: 1,
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",

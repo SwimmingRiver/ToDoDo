@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Flame } from "lucide-react-native";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 import { cardStyles } from "./cardStyles";
+import { Text } from "../../shared/ui/text/Text";
 
 interface StreakCardProps {
   streak: number;

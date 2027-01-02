@@ -2,10 +2,13 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { BottomSheet } from "@/shared";
 import { BILLING_ENABLED } from "@/features/billing/config";
+import { getPremiumStatus } from "@/features/billing/utils/premiumStatus";
+import { getPremiumView } from "@/features/billing/utils/premiumView";
+import { useEntitlement } from "@/features/entitlement/hooks/useEntitlement";
 import { useAuth } from "@/features/auth/context/useAuth";
 import useModal from "@/shared/hooks/useModal";
 import { userLabel } from "@/layouts/userAvatar/userLabel";
-import { TriggerButton, MenuList, MenuRow } from "./profileMenu.styles";
+import { TriggerButton, MenuList, MenuRow, PremiumStatusText } from "./profileMenu.styles";
 
 interface ProfileMenuProps {
   children: ReactNode;
@@ -16,6 +19,8 @@ interface ProfileMenuProps {
 /** 결제가 켜진 빌드에서만 렌더한다 — 꺼진 빌드의 기존 테스트가 라우터 없이 렌더하므로 useNavigate를 격리한다. */
 const PremiumMenuRow = ({ onNavigate }: { onNavigate: () => void }) => {
   const navigate = useNavigate();
+  const { data: entitlement } = useEntitlement();
+  const status = entitlement ? getPremiumStatus(getPremiumView(entitlement, Date.now())) : null;
   return (
     <MenuRow
       onClick={() => {
@@ -23,7 +28,10 @@ const PremiumMenuRow = ({ onNavigate }: { onNavigate: () => void }) => {
         navigate("/premium");
       }}
     >
-      프리미엄
+      <span>프리미엄</span>
+      {status && (
+        <PremiumStatusText $needsAttention={status.needsAttention}>{status.text}</PremiumStatusText>
+      )}
     </MenuRow>
   );
 };

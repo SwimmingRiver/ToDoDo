@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import type { Todo } from "@tododo/core";
 import { useTodos } from "./useTodos";
-import { useUpdateTodo } from "./useUpdateTodo";
+import { useToggleDone } from "./useToggleDone";
 import { getDaysLeft, getMissedBaseDate, isPastDateTodo, isTodoMissed } from "../shared/utils/due";
 import { getStripDates, isDateInTodoRange, toDateKey, toDateKeyFromISO, type DayMarker } from "../shared/utils/dateRange";
 
@@ -32,7 +32,7 @@ export interface UseTodayTodosResult {
  */
 export const useTodayTodos = (selectedDate: string, windowStart: string): UseTodayTodosResult => {
   const { data: todos, isLoading, isError, refetch } = useTodos();
-  const { mutate: updateTodo } = useUpdateTodo();
+  const toggleDone = useToggleDone();
 
   // 자정을 넘겨 화면을 열어 둔 채여도 어제 기준 판정이 남지 않도록 오늘 키를 렌더마다
   // 계산하고 메모이즈 의존성에 넣는다.
@@ -110,20 +110,6 @@ export const useTodayTodos = (selectedDate: string, windowStart: string): UseTod
 
     return result;
   }, [todos, windowStart]);
-
-  // useUpdateTodo의 mutate 시그니처는 { id, fields, title } 형태다(웹의 "Todo 전체를
-  // 넘기는" 시그니처와 다르다 — mobile/src/hooks/useUpdateTodo.ts 확인됨).
-  const toggleDone = useCallback(
-    (todo: Todo) => {
-      const isDone = todo.status === "done";
-      updateTodo({
-        id: todo.id,
-        fields: { status: isDone ? "todo" : "done", doneAt: isDone ? null : new Date().toISOString() },
-        title: todo.title,
-      });
-    },
-    [updateTodo],
-  );
 
   return {
     dateKind,

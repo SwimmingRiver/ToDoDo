@@ -51,6 +51,8 @@ const handlers = () => ({
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onAddChild: vi.fn(),
+  onToggleDone: vi.fn(),
+  onStatusOpen: vi.fn(),
 });
 
 describe("TodoChecklist", () => {

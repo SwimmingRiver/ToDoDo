@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { ChevronRight, X } from "lucide-react-native";
 import { colors } from "../../../theme/colors";
 import { Button } from "../button/Button";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface DateTimeFieldProps {
   label: string;

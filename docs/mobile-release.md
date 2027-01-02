@@ -8,7 +8,7 @@
 |---|---|---|---|
 | `development` | 개발용 앱(dev client), iOS 시뮬레이터 | `preview` | Sentry 소스맵 업로드 끔 |
 | `simulator` | 시뮬레이터용 일반 빌드 | `preview` | Sentry 소스맵 업로드 끔 |
-| `preview` | EAS Update 시험용 일반 빌드(실기기) | `preview` | 업데이트 채널 `preview`, Sentry 소스맵 업로드 끔 |
+| `preview` | EAS Update 시험용 일반 빌드(실기기, 아직 만든 적 없음) | `preview` | 업데이트 채널 `preview`, Sentry 소스맵 업로드 끔 |
 | `production` | 스토어 제출용 | `production` | 빌드 번호 자동 증가, Sentry 소스맵 업로드 켬 |
 
 ```bash
@@ -20,7 +20,7 @@ eas build --platform android --profile production
 ### 버전
 
 - `cli.appVersionSource: "remote"` — 빌드 번호(iOS `buildNumber`, Android `versionCode`)는 EAS 서버가 관리하고, `production` 빌드마다 1씩 올린다(`autoIncrement`). `app.json`에 빌드 번호를 쓰지 않는다(써도 무시됨).
-- 사용자에게 보이는 버전은 `app.json`의 `"version"`(현재 `1.1.0`)이며 **자동으로 올라가지 않는다**. 기능 릴리스 때 직접 올려 커밋한다.
+- 사용자에게 보이는 버전은 `app.json`의 `"version"`(현재 `1.2.0`)이며 **자동으로 올라가지 않는다**. 기능 릴리스 때 직접 올려 커밋한다.
 - 첫 빌드는 빌드 번호 1로 시작한다. 이미 스토어에 올린 빌드가 있으면 첫 빌드 전에 `eas build:version:set`으로 마지막 제출 번호를 맞춘다.
 
 ### Sentry
@@ -55,7 +55,15 @@ eas update:rollback   # 100% 배포한 뒤, 이전 업데이트 또는 빌드에
 - Sentry 오류의 `ota_update_id` 태그로 어느 업데이트에서 났는지 구분한다(`embedded` = 빌드에 든 원본).
 - 소스맵은 따로 올려야 스택이 `src/` 경로로 보인다. `SENTRY_AUTH_TOKEN`은 EAS secret이라 로컬에서 읽을 수 없으므로 본인 터미널에 토큰을 두고 `npx sentry-expo-upload-sourcemaps dist`를 실행한다.
 
-위 `eas update` 명령들은 아직 실행해 본 적이 없다. 1.2.0 제출 전에 `preview`에서 한 번 해 본다.
+**시험 결과(2027-01-01):** 1.2.0 (12)에서 받기·적용·되돌리기를 실기기로 확인했다. 1.2.0이 공개되기 전이라 `production` 채널의 업데이트를 받는 것이 TestFlight 설치본뿐이어서, `preview` 빌드 대신 TestFlight로 시험했다. **1.2.0을 공개한 뒤에는 `preview`에서 먼저 시험한다.** 비율 배포(`--rollout-percentage`)와 `update:rollback`, 소스맵 올리기는 아직 해 보지 않았다.
+
+그때 쓴 명령이다. 묶음을 먼저 만들어 `EXPO_PUBLIC_*` 값이 들어갔는지 확인하고 보냈다.
+
+```bash
+eas env:exec production "npx expo export --platform ios --output-dir dist"
+eas update --channel production --environment production --platform ios --skip-bundler --input-dir dist --message "무엇을 고쳤는지"
+eas update:roll-back-to-embedded --channel production --runtime-version <빌드의 runtime version> --platform ios --message "되돌리는 이유"   # 빌드에 든 원본으로
+```
 
 ## EAS 환경 변수
 

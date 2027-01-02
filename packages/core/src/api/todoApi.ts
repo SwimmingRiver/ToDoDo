@@ -162,18 +162,61 @@ export const planTodoUpdate = (
   return writes;
 };
 
+/**
+ * planTodoUpdate로 완료 처리한 것을 되돌릴 쓰기를 계산한다("실행 취소"). 함께 완료된 하위와 다시 계산된
+ * 상위까지 누르기 직전 상태로 돌린다.
+ * @param before 완료를 누르기 직전 목록
+ * @param current 지금 목록. 그 사이 지웠거나 상태를 다시 바꾼 할 일은 되돌리지 않는다.
+ */
+export const planDoneUndo = (id: string, before: Todo[], current: Todo[]): TodoWrite[] => {
+  const now = new Date().toISOString();
+  const beforeById = new Map(before.map((t) => [t.id, t]));
+  const currentById = new Map(current.map((t) => [t.id, t]));
+  const previous = beforeById.get(id);
+  if (!previous || currentById.get(id)?.status !== "done") return [];
+
+  const writes = planTodoUpdate(id, { status: "done" }, before, now).flatMap<TodoWrite>((done) => {
+    const old = beforeById.get(done.id);
+    const changed = currentById.get(done.id);
+    if (!old || !changed || changed.status !== done.updates.status || changed.status === old.status) return [];
+    return [{ id: done.id, updates: { status: old.status, doneAt: old.doneAt ?? null } }];
+  });
+
+  // 그 사이 형제가 바뀌었으면 상위의 예전 상태가 더는 맞지 않는다. 지금 하위들로 다시 계산한다.
+  const parent = previous.parentId ? currentById.get(previous.parentId) : undefined;
+  if (!parent) return writes;
+  const siblingsOf = (todos: Todo[]) => todos.filter((t) => t.parentId === parent.id && t.id !== id);
+  const siblings = siblingsOf(current);
+  const isUnchanged =
+    siblings.length === siblingsOf(before).length &&
+    siblings.every((t) => beforeById.get(t.id)?.status === t.status);
+  if (isUnchanged) return writes;
+
+  const { status } = calcParentStatus([...siblings, previous]);
+  return [
+    ...writes.filter((write) => write.id !== parent.id),
+    { id: parent.id, updates: { status, doneAt: resolveDoneAt(parent, status, now) } },
+  ];
+};
+
+/** 여러 할 일의 수정을 한 번에 저장한다(전부 성공하거나 전부 실패). */
+export const writeTodoUpdates = async (db: Firestore, writes: TodoWrite[]): Promise<void> => {
+  const updatedAt = new Date().toISOString();
+  const batch = writeBatch(db);
+  writes.forEach(({ id, updates }) => {
+    batch.update(doc(db, "todos", id), { ...updates, updatedAt });
+  });
+  await batch.commit();
+};
+
+/** @param allTodos 바뀌기 전 목록. 이미 바꾼 목록을 넘기면 함께 완료할 하위를 찾지 못한다. */
 export const updateTodo = async (
   db: Firestore,
   id: string,
   fields: TodoUpdateFields,
   allTodos: Todo[],
 ): Promise<void> => {
-  const now = new Date().toISOString();
-  const batch = writeBatch(db);
-  planTodoUpdate(id, fields, allTodos, now).forEach(({ id: writeId, updates }) => {
-    batch.update(doc(db, "todos", writeId), { ...updates, updatedAt: now });
-  });
-  await batch.commit();
+  await writeTodoUpdates(db, planTodoUpdate(id, fields, allTodos, new Date().toISOString()));
 };
 
 /**

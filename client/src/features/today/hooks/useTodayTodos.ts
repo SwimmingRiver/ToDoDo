@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from "react";
-import { useGetTodos, useUpdateTodo } from "@/features/todo/hooks";
+import { useMemo } from "react";
+import { useGetTodos, useToggleDone } from "@/features/todo/hooks";
 import type { Todo } from "@/features/todo/types";
 import { getDaysLeft, getMissedBaseDate, isPastDateTodo, isTodoMissed } from "@/shared/utils/due";
 import { getStripDates, toDateKey, toDateKeyFromISO } from "@/shared/utils/date";
@@ -30,7 +30,7 @@ export interface UseTodayTodosResult {
  */
 export const useTodayTodos = (selectedDate: string, windowStart: string): UseTodayTodosResult => {
   const { data: todos, isLoading, isError } = useGetTodos();
-  const { mutate: updateTodo } = useUpdateTodo();
+  const { toggleDone } = useToggleDone();
 
   // 자정을 넘겨 화면을 열어 둔 채여도 어제 기준 판정이 남지 않도록 오늘 키를 렌더마다
   // 계산하고 메모이즈 의존성에 넣는다.
@@ -119,18 +119,6 @@ export const useTodayTodos = (selectedDate: string, windowStart: string): UseTod
 
     return result;
   }, [todos, windowStart]);
-
-  const toggleDone = useCallback(
-    (todo: Todo) => {
-      const isDone = todo.status === "done";
-      updateTodo({
-        ...todo,
-        status: isDone ? "todo" : "done",
-        doneAt: isDone ? null : new Date().toISOString(),
-      });
-    },
-    [updateTodo],
-  );
 
   return {
     dateKind,

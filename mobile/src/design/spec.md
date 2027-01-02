@@ -40,20 +40,19 @@
 
 ### 색상
 
-`client/src/styles/colors.ts` / `statusColors.ts`를 그대로 값으로 가져와
-`mobile/src/theme/colors.ts`, `mobile/src/theme/statusColors.ts`에 복제한다(신규 파일,
-아래 컴포넌트 설계 참고). 웹과 동일한 값을 쓰므로 별도 매핑표가 아니라 "그대로 복사"가 원칙이다.
+`mobile/src/theme/`의 `colors.ts`·`statusColors.ts`·`urgencyColors.ts`는 웹과 함께 쓰는 core 색상표
+(`packages/core/src/theme/light.ts`)를 그대로 읽는다(2026-12-31부터, 전에는 값을 복제했다).
 
 | 토큰 | 값 | 용도 (웹과 동일) |
 | --- | --- | --- |
 | `brand.strong` | `#0F6E56` | 글자·아이콘, 흰 글자 얹는 솔리드 배경(제출 버튼, 하단 추가 버튼), 포커스 보더 |
 | `brand.strongHover` | `#0A4E3C` | 위 요소의 pressed 상태 (RN에는 hover가 없으므로 `Pressable`의 `pressed` 스타일에 사용) |
-| `brand.fill` | `#1D9E75` | 흰/회색 배경 위 비텍스트 장식 전용 (예: 로딩 스피너 색, 루트 카드 `ColorDot`의 정상 상태 색) |
+| `brand.fill` | `#1D9E75` | 흰/회색 배경 위 비텍스트 장식 전용 (예: 로딩 스피너 색, 진행 막대) |
 | `brand.tint` | `#E8F5EF` | 연한 배경 (선택된 우선순위 칩, 포커스된 입력 필드 배경, `RecurrenceBadge` 배경 등) |
-| `statusColors.todo/doing/done` | 회색/초록/보라 계열 (`main`/`light`/`border` 3톤) | 자식 카드 `ColorDot`·카드 전체 보더 색(`statusColors.ts` 값 그대로, 루트 카드에는 상태색을 쓰지 않음 — 아래 참고) |
-| `danger.main` `#E24B4A`, `danger.subtle` `#F5C2C1`, `danger.text` `#C53A39`, `danger.background` `#FBEAEA` | | 삭제 아이콘 버튼, 우선순위 "높음" 좌측 보더, overdue 관련 배지/점/진행률/카드 보더, 유효성 에러 텍스트 |
+| `statusColors.todo/doing/done` | 회색/초록/보라 계열 (`main`/`light`/`border` 3톤) | `StatusRing`·자식 카드 전체 보더 색(`statusColors.ts` 값 그대로, 루트 카드에는 상태색을 쓰지 않음 — 아래 참고) |
+| `danger.main` `#E24B4A`, `danger.subtle` `#F5C2C1`, `danger.text` `#BE3433`, `danger.background` `#FBEAEA` | | 삭제 아이콘 버튼, 우선순위 "높음" 좌측 보더, overdue 관련 배지/점/진행률/카드 보더, 유효성 에러 텍스트 |
 | `background.primary` `#FFFFFF`, `background.secondary` `#F4F5F6` | | 화면/카드 배경 |
-| `text.primary` `#1A1A1A`, `text.secondary` `#5F6368`, `text.tertiary` `#9AA0A6` | | 제목/본문/보조 텍스트 |
+| `text.primary` `#1A1A1A`, `text.secondary` `#5F6368`, `text.tertiary` `#6C7176` | | 제목/본문/보조 텍스트 |
 | `border.secondary` `#D1D5DB`, `border.tertiary` `#E5E7EB` | | 입력 필드·카드 보더 |
 
 기존 web-only 하드코딩(예: `TodoIconButton` danger hover `#ffebee`/`#d32f2f`, `DueBadge`의
@@ -88,7 +87,7 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
 | `Input`/`TextArea`(styled `<input>`) | `TextInput` + custom 보더/라운드 스타일 | 포커스 시 `border-color: brand.strong` 동일 |
 | `Select`(우선순위, `<select>`) | 3개 세그먼트 칩(낮음/보통/높음) | **의도적 변경** — 아래 "의사결정" 참고 |
 | `StatusSelect` + `BottomSheet` | `Pressable` 칩 → 커스텀 BottomSheet(Modal 기반) | 인터랙션까지 동일하게 이식(아래 참고) |
-| `ProjectCard`의 `ColorDot`(8px 원형 점) | `Pressable` + 8px 원형 `View` | **정정** — 이전 버전은 "카드 좌측 보더 색상"이라 잘못 설명했다. 실제로는 카드 좌측에 놓인 작은 점이다. 탭하면 상태변경 BottomSheet가 열린다(카드 탭과는 별개의 형제 `Pressable`) |
+| 목록 행의 상태 링(18px, 누르는 영역 44px) | `StatusRing` | 2026-12-31부터 8px 점(`ColorDot`)을 대체. 짧게 누르면 완료, 길게 누르면 상태변경 BottomSheet(카드 탭과는 별개의 형제 `Pressable`) |
 | `ProjectCard`의 `ProgressBar`/`ProgressFill`(3px 높이) | 동일한 3px 높이 바 | 서브태스크 done 비율(%), overdue면 danger 색 |
 | `ProjectCard`의 `OverdueBadge`("N일 초과") | 동일 배지 | `getProjectOverdue` 로직 그대로 포팅 |
 | `shared`의 `RecurrenceBadge`/`RecurrenceMissedBadge` | 동일 배지 | `recurrenceId`가 있는 할 일에 `RecurrenceBadge`, `overdueArchived`된 형제가 있으면 `RecurrenceMissedBadge`("N회 밀림") |
@@ -98,7 +97,7 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
 | `CheckboxSkeleton` | 단순 회색 바 skeleton row (애니메이션은 `Animated.loop`로 opacity pulse) | 체크박스 특수 애니메이션까지는 이식하지 않고 "로딩 중" 신호만 담당 |
 | `AddButton`(하단 고정, brand.strong 풀폭) | 화면 하단 고정 `Pressable` 버튼, 동일 색/높이(48px)/라운드(10px) | `SafeAreaView`의 하단 인셋 위에 배치 |
 | `datetime-local` input | `@react-native-community/datetimepicker` 네이티브 모달 | 아래 "dueAt/startAt 입력" 절 참고 |
-| `ConfirmModal`(삭제 확인) | 기존 `Alert.alert` 유지 | **의도적 예외** — 아래 "의사결정" 참고 |
+| `ConfirmModal`(확인 창) | `shared/ui/confirm/ConfirmProvider.tsx`의 `useConfirm().show()` | **정정(2027-01-01)** — 선택이 필요한 창과 놓치면 안 되는 안내("확인"만 있는 창)는 모두 공용 확인 창을 쓴다. `Alert.alert`는 쓰지 않는다 |
 
 ---
 
@@ -143,7 +142,7 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
 ├─────────────────────────────┤
 │ 프로젝트 3개                  │  ← 12px, text.tertiary (웹 ProjectCountText 이식)
 │ ┌───────────────────────┐   │
-│ │●  분기 보고서 작성  반복 2회밀림 3일초과 🗑 ▾│ ← ColorDot(danger, overdue) · 배지들 · 삭제 · 펼치기
+│ │○  분기 보고서 작성  반복 2회밀림 3일초과 🗑 ▾│ ← StatusRing(danger 테두리, overdue) · 배지들 · 삭제 · 펼치기
 │ │   5개 할일 · 진행 중          │             │
 │ │▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░│  ← ProgressFill(overdue → danger)
 │ ├───────────────────────┤  (펼친 상태)
@@ -176,9 +175,9 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
 
 - 카드 전체 보더: 0.5~1px, 색상은 `isOverdue ? danger.subtle : border.tertiary`(카드 둘레
   전체이지 좌측만이 아니다 — 이전 버전의 "좌측 보더=상태색" 설명은 오류였다).
-- 좌측 `ColorDot`(8px 원): 색상은 `isOverdue ? danger.main : brand.fill`. **주의**: 루트 점은
-  상태(todo/doing/done)를 색으로 표현하지 않는다 — overdue 여부만 반영한다(웹과 동일 동작).
-  탭하면 상태변경 BottomSheet(할 일/진행 중/완료 3택)가 열린다.
+- 좌측 `StatusRing`(18px 원): 시작 전 빈 원, 진행 중 반만 찬 원, 완료 보라 체크. 색은
+  `statusColors[status].main`이고 overdue면 테두리만 `danger.main`이다(웹 checklistRow와 동일).
+  짧게 누르면 완료, 길게 누르면 상태변경 BottomSheet(할 일/진행 중/완료 3택)가 열린다.
 - 제목(`text.primary`/14px/500, 1줄 말줄임) + 서브타이틀(`text.tertiary`/11px):
   `${total}개 할일 · ${statusText}`(서브태스크가 없으면 `statusText`만 표시, 예: "시작 전").
 - 배지(제목 옆, 순서 고정 — 반복 → 밀린 회차 → overdue): `todo.recurrenceId != null`이면
@@ -189,7 +188,7 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
   (`accessibilityLabel`은 "프로젝트 펼치기"/"프로젝트 접기"). **편집(연필) 아이콘 없음** —
   웹 `ProjectCard`도 루트에는 편집 버튼이 없다(편집은 자식 카드 전용).
 - 카드 하단 3px `ProgressBar`: 서브태스크 done 비율(%), `isOverdue ? danger.main : brand.fill`.
-- 제목/서브타이틀 영역(ColorDot·아이콘 버튼 제외)을 탭하면 펼치기/접기 토글 — 웹의
+- 제목/서브타이틀 영역(StatusRing·아이콘 버튼 제외)을 탭하면 펼치기/접기 토글 — 웹의
   `onCardClick`(상세 페이지 이동)을 대체하는 모바일 전용 동작이다(상세 화면 자체가 없으므로
   펼치기 토글과 통합, 아래 "의사결정" 참고). chevron 버튼과 동작이 겹치지만, RN에서는 두
   `Pressable`이 같은 Row의 형제 요소로 나뉘어 있어(웹처럼 `e.stopPropagation()`이 필요한
@@ -202,9 +201,7 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
   계열/doing 파랑 계열/done 초록 계열). **추가로** `priority === "high"`일 때만 좌측 3px
   `danger.main` 보더로 덮어쓴다(그 외 우선순위는 시각 표시 없음 — 기존 "!" 텍스트 아이콘
   방식은 폐기하고 좌측 보더로 통일한다).
-- 좌측 `ColorDot`(8px, `statusColors[status].main` 색 — 자식은 루트와 달리 실제 상태색을
-  쓴다). 탭하면 상태변경 BottomSheet가 열린다(웹은 인라인 3-pill이지만, RN은 이미 승인된
-  "탭→바텀시트" 패턴을 그대로 재사용 — 아래 "의사결정" 참고).
+- 좌측 `StatusRing`: 루트 카드와 같다(overdue 테두리는 쓰지 않는다). 완료한 하위를 짧게 누르면 시작 전으로 바뀐다.
 - 제목(13px, `text.primary`, 최대 2줄) — **탭해도 아무 동작 없음**(웹은 상세 페이지 이동이지만
   모바일에 상세 화면이 없고, 자식은 이미 펼쳐진 상태라 추가로 토글할 대상도 없다).
 - 우측: 편집(연필, `accessibilityLabel="할 일 편집"`, 현재는 no-op — 편집 화면 자체가 범위
@@ -369,8 +366,8 @@ TodoListScreen" 및 컴포넌트 패턴 표 참고.
 
 ```
 mobile/src/theme/
-  colors.ts            // client/src/styles/colors.ts 값 복제
-  statusColors.ts       // client/src/styles/statusColors.ts 값 복제
+  colors.ts            // core 색상표(lightTokens)를 읽음
+  statusColors.ts       // core 색상표의 status를 읽음
   spacing.ts             // 4/8/12/16/24/32 상수
 
 mobile/src/shared/ui/
@@ -380,8 +377,8 @@ mobile/src/shared/ui/
                                  // 단일값이 아니라 (1) 카드 전체 둘레 보더색(자식=상태색,
                                  // 루트=overdue 여부) + (2) 좌측 강조 보더(자식의
                                  // priority=high 전용, 3px danger)로 분리해야 한다
-  colorDot/ColorDot.tsx          // 8px 원형 점 (신규) — 루트/자식 카드 공용, 상태변경
-                                  // BottomSheet 트리거
+  statusRing/StatusRing.tsx      // 18px 상태 원 — 루트/자식 카드 공용. 짧게=완료, 길게=상태변경
+                                  // BottomSheet
   progressBar/ProgressBar.tsx    // 3px 높이 바 (신규) — progress(0~100), isOverdue?
   overdueBadge/OverdueBadge.tsx  // "N일 초과" 배지 (신규)
   recurrenceBadge/RecurrenceBadge.tsx        // "반복" 배지 (신규, 웹 shared/ui 포팅)
@@ -391,8 +388,8 @@ mobile/src/shared/ui/
   childTodoCard/ChildTodoCard.tsx // 자식 카드 (신규) — 웹 ChildTodoCard 대응, TodoListScreen의
                                   // TodoRow(자식 분기)를 대체
   statusChip/StatusChip.tsx     // **정정** — 기존 구현(라벨+아이콘+chevron 칩)은 웹 어디에도
-                                 // 없는 패턴이었다. `ColorDot`으로 대체하고 이 컴포넌트는
-                                 // 폐기(또는 ColorDot 기반으로 재작성)
+                                 // 없는 패턴이었다. `StatusRing`으로 대체하고 이 컴포넌트는
+                                 // 폐기
   bottomSheet/BottomSheet.tsx   // Modal 기반, 웹 BottomSheet와 동일 옵션 리스트 UI
   dueBadge/DueBadge.tsx         // TodoListScreen에서는 사용 안 함 — 다른 화면(Today류) 대비 보존
   dateTimeField/DateTimeField.tsx // 탭형 필드 + 네이티브 피커 + X 클리어
@@ -442,13 +439,14 @@ interface BottomSheetProps<T extends string> {
 RN `Modal`(`transparent`, `animationType="none"`) + `Animated.timing`으로 slide-up/dim-in을
 직접 구현(추가 의존성 없이 가능). 닫힘 애니메이션 200ms — 웹과 동일 타이밍.
 
-### `ColorDot`
+### `StatusRing`
 
 ```ts
-interface ColorDotProps {
-  color: string; // 자식 카드: statusColors[status].main / 루트 카드: isOverdue ? danger.main : brand.fill
-  onPress?: () => void; // 없으면 순수 표시(가능성 낮음 — 항상 상태변경 트리거로 쓰임)
-  accessibilityLabel: string; // "프로젝트 상태 변경" | "할 일 상태 변경" (웹 aria-label과 동일)
+interface StatusRingProps {
+  todo: Todo;
+  overdue?: boolean; // true면 테두리만 danger.main
+  onToggleDone: (todo: Todo) => void; // 짧게 누르기
+  onOpenStatusSheet: (todo: Todo) => void; // 길게 누르기, VoiceOver "상태 변경" 동작
 }
 ```
 
@@ -534,7 +532,7 @@ interface PriorityChipsProps {
 ## 디자인 토큰
 
 - 색상: 위 "디자인 언어 → 색상" 표. `mobile/src/theme/colors.ts` / `statusColors.ts`로
-  값 복제(웹 파일 직접 import는 RN 번들러 대상 밖이라 불가 — 값만 동기화).
+  core 색상표를 읽는다.
 - 간격: 4/8/12/16/24/32 (8px 그리드)
 - 반경: 6/8/10/12
 - 터치 타겟: 모든 Pressable 최소 44×44
@@ -561,7 +559,8 @@ interface PriorityChipsProps {
    만약 테스트 계약을 그대로 유지하고 싶다면 탭-사이클을 유지하되 시각(색/아이콘/모양)만
    웹과 맞추는 대안도 가능 — 이 경우 인터랙션은 웹과 다르다는 점만 감수하면 된다.
 
-3. **삭제 확인은 네이티브 `Alert.alert` 유지 (권장, 웹 `ConfirmModal`과 다름)** — 파괴적 확인은
+3. ~~삭제 확인은 네이티브 `Alert.alert` 유지~~ — **번복(2027-01-01): 공용 확인 창으로 교체.**
+   기본 창이 앱 디자인과 달라 보이고 웹과도 달라 바꿨다. 아래는 당시 판단이다. 파괴적 확인은
    모바일에서 OS 네이티브 다이얼로그를 쓰는 것이 플랫폼 관례이고, 이미 구현·테스트되어 있어
    위험이 낮다. "시각적으로 차이 없음"은 색/레이아웃/컴포넌트 언어의 일관성을 뜻하는 것으로
    해석해, 파괴적 확인처럼 OS 관례가 강한 지점은 예외로 둔다. 완전한 시각 동일성을 원하면
@@ -587,7 +586,7 @@ interface PriorityChipsProps {
 
 1. 우선순위 UI → **3-세그먼트 칩** 채택
 2. 상태 변경 인터랙션 → **탭→바텀시트 3택**으로 변경 채택. `TodoListScreen.test.tsx`의 상태 토글 테스트 3~4건 재작성 필요.
-3. 삭제 확인 → 기존 **`Alert.alert` 유지** (ConfirmModal 이식 안 함)
+3. 삭제 확인 → 기존 **`Alert.alert` 유지** (ConfirmModal 이식 안 함) → **2027-01-01 번복: 공용 확인 창으로 교체**
 4. 신규 의존성 3개(`@react-native-community/datetimepicker`, `lucide-react-native`, `react-native-svg`) **설치 진행** 승인
 
 ## 의사결정 확정 (2026-08-25, 사용자 승인 — TodoListScreen 재설계분)
@@ -645,8 +644,8 @@ interface PriorityChipsProps {
   문구를 그대로 유지하면 영향 없음.
 - **접근성**: 아이콘 전용 버튼은 반드시 `accessibilityLabel`을 웹 `aria-label`과 동일 문구로
   지정("프로젝트 삭제", "프로젝트 펼치기"/"프로젝트 접기", "할 일 편집", "할 일 삭제" 등).
-  `ColorDot`은 `accessibilityRole="button"` + 상태를 알 수 있는 `accessibilityLabel`("프로젝트
-  상태 변경" 등, 값 자체는 색으로만 표현하지 말고 라벨에 텍스트로 담을 것 — 색맹 접근성).
+  `StatusRing`은 `accessibilityRole="checkbox"` + 상태를 `accessibilityValue`로 읽어 준다(색으로만
+  표현하지 않기 — 색맹 접근성).
   우선순위 칩은 `accessibilityRole="button"`(또는 `"radio"`류 그룹으로 처리 시
   `accessibilityState={{selected}}`) 지정. 날짜 필드는 `accessibilityLabel`에 현재 값을 포함
   (예: "시작일시, 2026년 8월 25일 오전 9시" 또는 값 없으면 "시작일시, 선택 안 함").

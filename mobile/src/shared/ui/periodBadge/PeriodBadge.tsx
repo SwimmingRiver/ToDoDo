@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { colors } from "../../../theme/colors";
 import { radius, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface PeriodBadgeProps {
   /** 1부터 시작하는 진행 일차 */

@@ -14,7 +14,9 @@ jest.mock("react-native-screens", () => {
   };
 });
 
-import { ToastProvider, useToast, type ToastContextValue } from "../ToastProvider";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createNavigationContainerRef, NavigationContainer } from "@react-navigation/native";
+import { ToastProvider, useToast, useToastBottomOffset, type ToastContextValue } from "../ToastProvider";
 
 let toast: ToastContextValue;
 const Capture = () => {
@@ -83,6 +85,13 @@ describe("ToastProvider", () => {
     expect(screen.getByText("같은 안내")).toBeTruthy();
   });
 
+  it("hide로 닫을 수 있다", async () => {
+    await renderProvider();
+    await show("안내");
+    await act(async () => toast.hide());
+    expect(screen.queryByText("안내")).toBeNull();
+  });
+
   it("누르면 닫힌다", async () => {
     await renderProvider();
     await show("안내");
@@ -128,9 +137,48 @@ describe("ToastProvider", () => {
     await show("안내");
     const bottom = () => StyleSheet.flatten(screen.getByTestId("toast").props.style).bottom as number;
     const base = bottom();
-    await act(async () => toast.setBottomOffset(56));
+    await act(async () => toast.setBottomOffset("today", 56));
     expect(bottom()).toBe(base + 56);
-    await act(async () => toast.setBottomOffset(0));
+    await act(async () => toast.setBottomOffset("today", 0));
+    expect(bottom()).toBe(base);
+  });
+
+  it("탭을 옮기면 보고 있는 화면의 높이만 적용한다", async () => {
+    const Tab = createBottomTabNavigator();
+    const Today = () => {
+      useToastBottomOffset(20);
+      return null;
+    };
+    const List = () => {
+      useToastBottomOffset(80);
+      return null;
+    };
+    const Calendar = () => null;
+    const navigationRef = createNavigationContainerRef<Record<string, undefined>>();
+    await render(
+      <ToastProvider>
+        <Capture />
+        <NavigationContainer ref={navigationRef}>
+          <Tab.Navigator>
+            <Tab.Screen name="Calendar" component={Calendar} />
+            <Tab.Screen name="Today" component={Today} />
+            <Tab.Screen name="List" component={List} />
+          </Tab.Navigator>
+        </NavigationContainer>
+      </ToastProvider>,
+    );
+    await show("안내");
+    const bottom = () => StyleSheet.flatten(screen.getByTestId("toast").props.style).bottom as number;
+    const base = bottom();
+    const go = (name: string) => act(async () => navigationRef.navigate(name));
+
+    await go("List");
+    expect(bottom()).toBe(base + 80);
+    await go("Today");
+    expect(bottom()).toBe(base + 20);
+    await go("List");
+    expect(bottom()).toBe(base + 80);
+    await go("Calendar");
     expect(bottom()).toBe(base);
   });
 
@@ -139,5 +187,39 @@ describe("ToastProvider", () => {
     await renderProvider();
     await show("안내");
     expect(StyleSheet.flatten(screen.getByTestId("toast").props.style).transform).toBeUndefined();
+  });
+
+  describe("버튼이 있는 안내", () => {
+    const showWithAction = async (onPress: () => void) => {
+      await act(async () => toast.show("완료했어요", undefined, { label: "실행 취소", onPress }));
+    };
+
+    it("6초 동안 보이고, 누르면 한 번만 실행하고 닫힌다", async () => {
+      await renderProvider();
+      const onPress = jest.fn();
+      await showWithAction(onPress);
+      await advance(5900);
+      const button = screen.getByRole("button", { name: "실행 취소" });
+      await fireEvent.press(button);
+      await fireEvent.press(button);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      await advance(300);
+      expect(screen.queryByText("완료했어요")).toBeNull();
+    });
+
+    it("누르지 않으면 6초 뒤 사라진다", async () => {
+      await renderProvider();
+      await showWithAction(jest.fn());
+      await advance(6400);
+      expect(screen.queryByText("완료했어요")).toBeNull();
+    });
+
+    it("VoiceOver가 켜져 있으면 버튼까지 옮겨 갈 수 있게 더 오래 둔다", async () => {
+      jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+      await renderProvider();
+      await showWithAction(jest.fn());
+      await advance(15000);
+      expect(screen.getByRole("button", { name: "실행 취소" })).toBeTruthy();
+    });
   });
 });

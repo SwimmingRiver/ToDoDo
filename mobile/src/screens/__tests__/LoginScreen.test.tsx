@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
+import type { ConfirmContextValue } from "../../shared/ui/confirm/ConfirmProvider";
+
+const mockConfirm = jest.fn<ConfirmContextValue["show"]>();
+jest.mock("../../shared/ui/confirm/ConfirmProvider", () => ({
+  useConfirm: () => ({ show: (...args: Parameters<ConfirmContextValue["show"]>) => mockConfirm(...args) }),
+}));
 
 const mockIsAvailableAsync = jest.fn<() => Promise<boolean>>();
 // 네이티브 버튼 대신 누를 수 있는 가짜 버튼
@@ -51,7 +57,6 @@ const renderScreen = async () => {
 
 describe("LoginScreen", () => {
   let restorePlatform: { restore: () => void };
-  let alertSpy: jest.SpiedFunction<typeof Alert.alert>;
 
   beforeEach(() => {
     restorePlatform = jest.replaceProperty(Platform, "OS", "ios");
@@ -59,12 +64,11 @@ describe("LoginScreen", () => {
     mockSignInWithGoogle.mockReset().mockResolvedValue({ user: { uid: "u1" } });
     mockSignInWithApple.mockReset().mockResolvedValue({ user: { uid: "u1" } });
     mockConsumeLinkedNotice.mockReset().mockResolvedValue(false);
-    alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockConfirm.mockClear();
   });
 
   afterEach(() => {
     restorePlatform.restore();
-    alertSpy.mockRestore();
   });
 
   it("앱 이름을 제목으로, 소개말을 함께 보인다", async () => {
@@ -201,21 +205,21 @@ describe("LoginScreen", () => {
     await renderScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Apple로 로그인" }));
     expect(mockConsumeLinkedNotice).toHaveBeenCalledWith({ uid: "u1" });
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith("로그인 방법 연결", LINKED_NOTICE);
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    expect(mockConfirm).toHaveBeenCalledWith("로그인 방법 연결", LINKED_NOTICE);
   });
 
   it("구글 로그인 성공에도 같은 연결 안내를 띄운다", async () => {
     mockConsumeLinkedNotice.mockResolvedValue(true);
     await renderScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Google로 로그인" }));
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith("로그인 방법 연결", LINKED_NOTICE);
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    expect(mockConfirm).toHaveBeenCalledWith("로그인 방법 연결", LINKED_NOTICE);
   });
 
   it("연결 안내가 필요 없으면 창을 띄우지 않는다", async () => {
     await renderScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Google로 로그인" }));
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(mockConfirm).not.toHaveBeenCalled();
   });
 });

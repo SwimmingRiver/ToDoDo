@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { colors } from "../../../theme/colors";
 import { MIN_TOUCH_TARGET, radius } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 export type ButtonVariant = "primary" | "outline" | "text" | "dangerText";
 
@@ -12,6 +13,8 @@ interface ButtonProps {
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  /** 네비게이션 바처럼 높이가 고정된 자리에 둘 때만 글자 배율을 제한한다. */
+  maxFontSizeMultiplier?: number;
 }
 
 /**
@@ -26,6 +29,7 @@ export const Button = ({
   loading = false,
   style,
   accessibilityLabel,
+  maxFontSizeMultiplier,
 }: ButtonProps) => {
   const isDisabled = disabled || loading;
 
@@ -51,6 +55,7 @@ export const Button = ({
         <ActivityIndicator color={colors.background.primary} />
       ) : (
         <Text
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
           style={[
             styles.label,
             variant === "primary" && styles.primaryLabel,
@@ -78,7 +83,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand.strong,
     borderRadius: radius.lg,
     width: "100%",
-    height: 48,
+    // 높이를 고정하면 큰 글자에서 두 줄이 된 문구가 잘린다.
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   primaryPressed: {
     backgroundColor: colors.brand.strongHover,
@@ -104,6 +112,8 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: "600",
+    flexShrink: 1,
+    textAlign: "center",
   },
   primaryLabel: {
     color: colors.background.primary,

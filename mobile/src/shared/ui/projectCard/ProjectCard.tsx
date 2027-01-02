@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronDown, ChevronRight } from "lucide-react-native";
 import type { Todo } from "@tododo/core";
 import type { ProjectCardData } from "../../utils/projectUtils";
-import { ColorDot } from "../colorDot/ColorDot";
+import { StatusRing } from "../statusRing/StatusRing";
 import { ProgressBar } from "../progressBar/ProgressBar";
 import { OverdueBadge } from "../overdueBadge/OverdueBadge";
 import { RecurrenceBadge } from "../recurrenceBadge/RecurrenceBadge";
@@ -10,15 +10,16 @@ import { RecurrenceMissedBadge } from "../recurrenceMissedBadge/RecurrenceMissed
 import { Button } from "../button/Button";
 import { ChildTodoCard } from "../childTodoCard/ChildTodoCard";
 import { colors } from "../../../theme/colors";
-import { statusColors } from "../../../theme/statusColors";
 import { getDaysLeft, getDueLabel } from "../../utils/due";
 import { MIN_TOUCH_TARGET, radius, spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 interface ProjectCardProps {
   data: ProjectCardData;
   isExpanded: boolean;
   onToggleExpand: (id: string) => void;
   onOpenDetail: (todo: Todo) => void;
+  onToggleDone: (todo: Todo) => void;
   onOpenStatusSheet: (todo: Todo) => void;
   /**
    * 스펙(design/spec.md)의 ProjectCardProps 정의에는 없는 prop이지만, 스펙 자체가
@@ -44,6 +45,7 @@ export const ProjectCard = ({
   isExpanded,
   onToggleExpand,
   onOpenDetail,
+  onToggleDone,
   onOpenStatusSheet,
   onEditChild,
   onAddChild,
@@ -73,12 +75,11 @@ export const ProjectCard = ({
       style={[styles.card, { borderColor: isOverdue ? colors.danger.subtle : colors.border.tertiary }]}
     >
       <View style={styles.header}>
-        <ColorDot
-          testID={`status-dot-${todo.id}`}
-          // 점은 상태 색(하위 점과 같은 의미). 기한 초과는 카드 테두리와 "N일 초과" 배지가 알린다.
-          color={statusColors[todo.status].main}
-          onPress={() => onOpenStatusSheet(todo)}
-          accessibilityLabel={`상태 변경, 지금: ${subtaskInfo.statusText}`}
+        <StatusRing
+          todo={todo}
+          overdue={isOverdue}
+          onToggleDone={onToggleDone}
+          onOpenStatusSheet={onOpenStatusSheet}
         />
         <Pressable
           testID={`toggle-expand-title-${todo.id}`}
@@ -123,6 +124,7 @@ export const ProjectCard = ({
               <ChildTodoCard
                 key={child.id}
                 todo={child}
+                onToggleDone={onToggleDone}
                 onOpenStatusSheet={onOpenStatusSheet}
                 onEdit={onEditChild}
                 dimmed={highlightedChildIds !== undefined && !highlightedChildIds.has(child.id)}

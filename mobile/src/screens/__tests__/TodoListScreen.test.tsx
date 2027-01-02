@@ -3,7 +3,13 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
 const mockShowToast = jest.fn();
-jest.mock("../../shared/ui/toast/ToastProvider", () => ({ useToast: () => ({ show: mockShowToast }) }));
+const mockHideToast = jest.fn();
+const mockBottomOffset = jest.fn();
+jest.mock("../../shared/ui/toast/ToastProvider", () => ({
+  FOOTER_BUTTON_HEIGHT: 48,
+  useToast: () => ({ show: mockShowToast, hide: mockHideToast }),
+  useToastBottomOffset: (offset: number) => mockBottomOffset(offset),
+}));
 
 const mockUseTodos = jest.fn();
 jest.mock("../../hooks/useTodos", () => ({
@@ -12,6 +18,8 @@ jest.mock("../../hooks/useTodos", () => ({
 
 const mockUpdateTodoMutate = jest.fn();
 let mockUpdateTodoIsPending = false;
+const mockToggleDone = jest.fn();
+jest.mock("../../hooks/useToggleDone", () => ({ useToggleDone: () => mockToggleDone }));
 jest.mock("../../hooks/useUpdateTodo", () => ({
   useUpdateTodo: () => ({ mutate: mockUpdateTodoMutate, isPending: mockUpdateTodoIsPending }),
 }));
@@ -222,7 +230,21 @@ describe("TodoListScreen", () => {
     expect(screen.queryByLabelText("할 일 삭제")).toBeNull();
   });
 
-  it("루트 상태 점을 누르면 상태 변경 바텀시트가 열린다", async () => {
+  it("상태 원을 누르면 시트 없이 바로 완료를 바꾼다(루트·하위)", async () => {
+    mockUseTodos.mockReturnValue({ isLoading: false, isError: false, data: [rootTodo(), childTodo()] });
+
+    const { TodoListScreen } = await import("../TodoListScreen");
+    await render(<TodoListScreen />);
+
+    await fireEvent.press(screen.getByTestId("status-ring-root-1"));
+    expect(mockToggleDone).toHaveBeenLastCalledWith(rootTodo());
+    await fireEvent.press(screen.getByTestId("toggle-expand-chevron-root-1"));
+    await fireEvent.press(await screen.findByTestId("status-ring-child-1"));
+    expect(mockToggleDone).toHaveBeenLastCalledWith(childTodo());
+    expect(screen.queryByText("상태 변경")).toBeNull();
+  });
+
+  it("루트 상태 원을 길게 누르면 상태 변경 바텀시트가 열린다", async () => {
     mockUseTodos.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -234,7 +256,7 @@ describe("TodoListScreen", () => {
 
     expect(screen.queryByText("상태 변경")).toBeNull();
 
-    fireEvent.press(screen.getByTestId("status-dot-root-1"));
+    fireEvent(screen.getByTestId("status-ring-root-1"), "longPress");
 
     // RN Modal의 jest 목(mock)은 visible prop이 false→true로 바뀔 때 내부
     // componentDidUpdate가 한 번 더 setState를 거쳐야 렌더링되어, press 직후
@@ -242,6 +264,8 @@ describe("TodoListScreen", () => {
     await waitFor(() => {
       expect(screen.getByText("상태 변경")).toBeTruthy();
     });
+    // "실행 취소" 안내가 시트의 항목을 가리지 않게 닫는다.
+    expect(mockHideToast).toHaveBeenCalled();
     expect(mockUpdateTodoMutate).not.toHaveBeenCalled();
   });
 
@@ -255,7 +279,7 @@ describe("TodoListScreen", () => {
     const { TodoListScreen } = await import("../TodoListScreen");
     await render(<TodoListScreen />);
 
-    fireEvent.press(screen.getByTestId("status-dot-root-1"));
+    fireEvent(screen.getByTestId("status-ring-root-1"), "longPress");
     fireEvent.press(await screen.findByText("진행 중"));
 
     expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
@@ -274,7 +298,7 @@ describe("TodoListScreen", () => {
     const { TodoListScreen } = await import("../TodoListScreen");
     await render(<TodoListScreen />);
 
-    fireEvent.press(screen.getByTestId("status-dot-root-1"));
+    fireEvent(screen.getByTestId("status-ring-root-1"), "longPress");
     // 목록 상단 탭에도 "완료"가 있으므로 바텀시트 안에서 찾는다.
     const sheet = await screen.findByTestId("bottom-sheet-options");
     fireEvent.press(within(sheet).getByText("완료"));
@@ -285,7 +309,7 @@ describe("TodoListScreen", () => {
     });
   });
 
-  it("자식 할 일의 상태 점을 눌러도 같은 바텀시트가 해당 자식 기준으로 열린다", async () => {
+  it("자식 할 일의 상태 원을 길게 눌러도 같은 바텀시트가 해당 자식 기준으로 열린다", async () => {
     mockUseTodos.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -296,7 +320,7 @@ describe("TodoListScreen", () => {
     await render(<TodoListScreen />);
 
     fireEvent.press(screen.getByTestId("toggle-expand-chevron-root-1"));
-    fireEvent.press(await screen.findByTestId("status-dot-child-1"));
+    fireEvent(await screen.findByTestId("status-ring-child-1"), "longPress");
     fireEvent.press(await screen.findByText("진행 중"));
 
     expect(mockUpdateTodoMutate).toHaveBeenCalledWith({
@@ -305,7 +329,7 @@ describe("TodoListScreen", () => {
     });
   });
 
-  it("하위 할 일이 없는 할 일은 자기 상태를 부제와 상태 점 라벨에 보여 준다", async () => {
+  it("하위 할 일이 없는 할 일은 자기 상태를 부제와 상태 원에 보여 준다", async () => {
     mockUseTodos.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -316,10 +340,10 @@ describe("TodoListScreen", () => {
     await render(<TodoListScreen />);
 
     expect(screen.getByText("진행 중")).toBeTruthy();
-    expect(screen.getByLabelText("상태 변경, 지금: 진행 중")).toBeTruthy();
+    expect(screen.getByTestId("status-ring-root-1").props.accessibilityValue).toEqual({ text: "진행 중" });
   });
 
-  it("이전 상태 변경이 진행 중이면 상태 점을 눌러도 바텀시트가 열리지 않는다(더블탭 방지)", async () => {
+  it("이전 상태 변경이 진행 중이면 상태 원을 길게 눌러도 바텀시트가 열리지 않는다(더블탭 방지)", async () => {
     mockUpdateTodoIsPending = true;
     mockUseTodos.mockReturnValue({
       isLoading: false,
@@ -330,7 +354,7 @@ describe("TodoListScreen", () => {
     const { TodoListScreen } = await import("../TodoListScreen");
     await render(<TodoListScreen />);
 
-    fireEvent.press(screen.getByTestId("status-dot-root-1"));
+    fireEvent(screen.getByTestId("status-ring-root-1"), "longPress");
 
     expect(screen.queryByText("상태 변경")).toBeNull();
     expect(mockUpdateTodoMutate).not.toHaveBeenCalled();
@@ -553,7 +577,7 @@ describe("TodoListScreen", () => {
       expect(screen.queryByLabelText("AI로 계획")).toBeNull();
     });
 
-    it("완료 카드는 눌러도 상세로 가지 않고 펼치기만 하며 상태 점이 없다", async () => {
+    it("완료 카드는 눌러도 상세로 가지 않고 펼치기만 하며 상태 원이 없다", async () => {
       mockUseTodos.mockReturnValue({
         isLoading: false,
         isError: false,
@@ -570,7 +594,7 @@ describe("TodoListScreen", () => {
 
       expect(await screen.findByText("초안 쓰기")).toBeTruthy();
       expect(mockNavigate).not.toHaveBeenCalled();
-      expect(screen.queryByTestId("status-dot-d1")).toBeNull();
+      expect(screen.queryByTestId("status-ring-d1")).toBeNull();
     });
 
     it("검색어는 탭을 바꿔도 유지되고 완료 탭에도 적용된다", async () => {
@@ -662,5 +686,18 @@ describe("TodoListScreen", () => {
       expect(refetchArchived).toHaveBeenCalledTimes(1);
       expect(mockShowToast).not.toHaveBeenCalled();
     });
+  });
+
+  it("하단 버튼이 두 줄로 커지면 그만큼 토스트를 올리고, 완료 탭에서는 되돌린다", async () => {
+    mockUseTodos.mockReturnValue({ data: [rootTodo()], isLoading: false, isError: false, refetch: jest.fn() });
+    const { TodoListScreen } = await import("../TodoListScreen");
+    await render(<TodoListScreen />);
+    await fireEvent(screen.getByTestId("list-footer"), "layout", { nativeEvent: { layout: { height: 48 } } });
+    expect(mockBottomOffset).toHaveBeenLastCalledWith(0);
+    await fireEvent(screen.getByTestId("list-footer"), "layout", { nativeEvent: { layout: { height: 128 } } });
+    expect(mockBottomOffset).toHaveBeenLastCalledWith(80);
+
+    await fireEvent.press(screen.getByText("완료"));
+    expect(mockBottomOffset).toHaveBeenLastCalledWith(0);
   });
 });

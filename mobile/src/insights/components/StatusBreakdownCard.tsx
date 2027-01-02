@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { StatusBreakdown } from "@tododo/core";
 import { StackedBar } from "../charts/StackedBar";
 import { useMeasuredWidth } from "../charts/useMeasuredWidth";
@@ -6,6 +6,7 @@ import { colors } from "../../theme/colors";
 import { statusColors, type Status } from "../../theme/statusColors";
 import { spacing } from "../../theme/spacing";
 import { cardStyles } from "./cardStyles";
+import { Text } from "../../shared/ui/text/Text";
 
 interface StatusBreakdownCardProps {
   breakdown: StatusBreakdown;

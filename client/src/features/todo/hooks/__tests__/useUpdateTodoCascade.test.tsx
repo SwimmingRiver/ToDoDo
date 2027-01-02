@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { getDoc, getDocs, writeBatch } from "firebase/firestore";
+import { getDoc, getDocsFromServer, writeBatch } from "firebase/firestore";
 import { useUpdateTodo } from "../useUpdateTodo";
 import type { Todo } from "../../types/todo.type";
 
@@ -16,7 +16,7 @@ vi.mock("@/shared/lib/firestore", () => ({ db: {} }));
 vi.mock("firebase/firestore", () => ({
   collection: vi.fn(() => ({})),
   addDoc: vi.fn(),
-  getDocs: vi.fn(),
+  getDocsFromServer: vi.fn(),
   getDoc: vi.fn(),
   doc: vi.fn((_db: unknown, _name: string, id: string) => ({ id })),
   updateDoc: vi.fn(),
@@ -53,7 +53,7 @@ describe("useUpdateTodo + editTodo 하위 완료 저장", () => {
     const root = makeTodo({});
     const children = ["child-1", "child-2"].map((id) => makeTodo({ id, parentId: "root" }));
     vi.mocked(getDoc).mockResolvedValue({ exists: () => true, data: () => root } as never);
-    vi.mocked(getDocs).mockResolvedValue({
+    vi.mocked(getDocsFromServer).mockResolvedValue({
       docs: children.map((child) => ({ id: child.id, data: () => child })),
     } as never);
     const update = vi.fn();
@@ -74,5 +74,51 @@ describe("useUpdateTodo + editTodo 하위 완료 저장", () => {
       ["child-1", "done"],
       ["child-2", "done"],
     ]);
+  });
+
+  it("화면에서만 완료된 형제는 세지 않고, 서버 기준으로 상위 상태를 저장한다", async () => {
+    const root = makeTodo({});
+    const [mine, sibling] = ["child-1", "child-2"].map((id) => makeTodo({ id, parentId: "root" }));
+    vi.mocked(getDoc).mockResolvedValue({ exists: () => true, data: () => mine } as never);
+    vi.mocked(getDocsFromServer).mockResolvedValue({
+      docs: [mine, sibling].map((child) => ({ id: child.id, data: () => child })),
+    } as never);
+    const update = vi.fn();
+    vi.mocked(writeBatch).mockReturnValue({ update, commit: vi.fn().mockResolvedValue(undefined) } as never);
+
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    // child-2의 완료는 아직 저장되지 않았다(실패할 수도 있다).
+    queryClient.setQueryData(["todos"], [root, mine, { ...sibling, status: "done" }]);
+    const wrapper = ({ children: node }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useUpdateTodo(), { wrapper });
+    await act(() => result.current.mutateAsync({ ...mine, status: "done" }));
+
+    const written = update.mock.calls.map(([ref, updates]) => [ref.id, updates.status]);
+    expect(written).toEqual([
+      ["child-1", "done"],
+      ["root", "doing"],
+    ]);
+  });
+
+  it("함께 바뀐 상위의 상세도 바로 맞추고, 저장에 실패하면 되돌린다", async () => {
+    const root = makeTodo({});
+    const child = makeTodo({ id: "child-1", parentId: "root" });
+    let fail!: (error: Error) => void;
+    vi.mocked(getDoc).mockReturnValue(new Promise((_, reject) => (fail = reject)) as never);
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    queryClient.setQueryData(["todos"], [root, child]);
+    queryClient.setQueryData(["todoDetail", "root"], root);
+    const wrapper = ({ children: node }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useUpdateTodo({ statusOnly: true }), { wrapper });
+    const detailStatus = () => queryClient.getQueryData<Todo>(["todoDetail", "root"])?.status;
+
+    await act(async () => result.current.mutate({ ...child, status: "done" }));
+    expect(detailStatus()).toBe("done");
+    await act(async () => fail(new Error("permission-denied")));
+    expect(detailStatus()).toBe("todo");
   });
 });

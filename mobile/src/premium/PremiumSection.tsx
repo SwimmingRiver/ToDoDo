@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, StyleSheet, View } from "react-native";
 import { Button } from "../shared/ui/button/Button";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/spacing";
@@ -7,6 +7,7 @@ import { useEntitlement } from "./useEntitlement";
 import { purchaseClient } from "./iap/purchaseClient";
 import { usePurchase } from "./iap/usePurchase";
 import { duplicateNotice, getMobilePremiumView, isOwnStore, storeName } from "./premiumView";
+import { Text } from "../shared/ui/text/Text";
 
 const TERMS_URL = "https://tododo-app.com/terms";
 const PRIVACY_URL = "https://tododo-app.com/privacy";

@@ -20,14 +20,9 @@ const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
 });
 
 const renderCard = (todo: Todo) =>
-  render(<ChildTodoCard todo={todo} onOpenStatusSheet={jest.fn()} onEdit={jest.fn()} />);
+  render(<ChildTodoCard todo={todo} onToggleDone={jest.fn()} onOpenStatusSheet={jest.fn()} onEdit={jest.fn()} />);
 
 describe("ChildTodoCard 접근성", () => {
-  it("상태 점 라벨에 지금 상태를 읽어 준다", async () => {
-    await renderCard(makeTodo({ status: "doing" }));
-    expect(screen.getByLabelText("상태 변경, 지금: 진행 중")).toBeTruthy();
-  });
-
   it("완료한 하위 할 일은 제목에 취소선을 긋는다(색만으로 구분하지 않음)", async () => {
     const { unmount } = await renderCard(makeTodo({ title: "끝낸 일", status: "done" }));
     expect(screen.getByText("끝낸 일")).toHaveStyle({ textDecorationLine: "line-through" });

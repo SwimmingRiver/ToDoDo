@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useGetTodos } from '../useGetTodos'
+import { refetchTodos } from '../updateTodoKey'
+import { startSave } from './startSave'
 import type { Todo } from '../../types/todo.type'
 
 vi.mock('@/shared/lib/firebase', () => ({
@@ -72,5 +74,25 @@ describe('useGetTodos 훅', () => {
     await waitFor(() => {
       expect(result.current.isError).toBe(true)
     })
+  })
+
+  it('다른 할 일을 저장 중이어도 추가·삭제한 결과가 바로 보이고, 저장 중인 체크는 풀리지 않는다', async () => {
+    const { getTodos } = await import('../../api')
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+    vi.mocked(getTodos).mockResolvedValueOnce([makeTodo({ id: 'a' }), makeTodo({ id: 'series' })])
+    const { result } = renderHook(() => useGetTodos(), { wrapper })
+    await waitFor(() => expect(result.current.data).toHaveLength(2))
+
+    await startSave(queryClient, 'a')
+    queryClient.setQueryData<Todo[]>(['todos'], (todos) =>
+      todos?.map((t) => (t.id === 'a' ? { ...t, status: 'done' } : t)),
+    )
+    vi.mocked(getTodos).mockResolvedValueOnce([makeTodo({ id: 'a' }), makeTodo({ id: 'new' })])
+    await act(() => refetchTodos(queryClient))
+
+    await waitFor(() => expect(result.current.data?.map((t) => [t.id, t.status])).toEqual([['a', 'done'], ['new', 'todo']]))
   })
 })

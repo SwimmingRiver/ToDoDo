@@ -204,13 +204,14 @@ describe("useDisconnectCalendar", () => {
     }) as never);
 
     const { result } = await renderHook(() => useDisconnectCalendar(), { wrapper: wrap(client) });
-    const pending = result.current.disconnect(todos, ["o1"]);
+    const onProgress = jest.fn();
+    const pending = result.current.disconnect(todos, ["o1"], onProgress);
     await waitFor(() => expect(order).toContain('start:["calendarIntegration","uid-1"]'));
     expect(order).not.toContain('start:["todos","uid-1"]');
     releaseIntegration();
     await expect(pending).resolves.toEqual({ allDeleted: false });
 
-    expect(mockDisconnect).toHaveBeenCalledWith(["g1", "g2", "o1"]);
+    expect(mockDisconnect).toHaveBeenCalledWith(["g1", "g2", "o1"], onProgress);
     expect(mockBatchUpdate).toHaveBeenCalledTimes(1);
     expect(mockBatchUpdate).toHaveBeenCalledWith({ path: "todos/t1" }, { googleEventId: null });
     expect(mockBatchCommit).toHaveBeenCalledTimes(1);

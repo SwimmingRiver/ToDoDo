@@ -1,5 +1,5 @@
 import type { Dispatch } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   canSubmit,
   checkedCount,
@@ -13,6 +13,8 @@ import { PriorityChips } from "../../shared/ui/priorityChips/PriorityChips";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 import { PlanItemRow } from "./PlanItemRow";
+import { Text } from "../../shared/ui/text/Text";
+import { TextInput } from "../../shared/ui/textInput/TextInput";
 
 interface PlanPreviewStepProps {
   draft: PlanDraft;

@@ -17,7 +17,7 @@ import { useNavigate } from "react-router-dom";
 import useModal from "@/shared/hooks/useModal";
 import Modal from "@/shared/ui/modal/modal";
 import TodoForm from "./todoForm/todoForm";
-import { useDeleteTodo, useDeleteRecurringSeries, useTodoFilterParams } from "../hooks";
+import { useDeleteTodo, useDeleteRecurringSeries, useTodoFilterParams, useToggleDone } from "../hooks";
 import {
   TodoListContainer,
   AddButton,
@@ -73,6 +73,7 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
   );
   const deleteTodo = useDeleteTodo();
   const deleteRecurringSeries = useDeleteRecurringSeries();
+  const { toggleDone, dismissDoneToast } = useToggleDone({ childRowsStay: true });
   const toast = useToast();
 
   const isFiltering = isTodoFilterActive(filter);
@@ -83,15 +84,6 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
     () => buildActiveSearchResult(todos, filter),
     [todos, filter]
   );
-
-  const todoTree = useMemo(() => {
-    return roots.map((rootTodo) => {
-      return {
-        ...rootTodo,
-        childTodos: todos.filter((todo) => todo.parentId === rootTodo.id),
-      };
-    });
-  }, [roots, todos]);
 
   // 하위만 걸려 자동으로 펼친 카드를 사용자가 접은 경우. 필터가 바뀌면 무효가 되도록
   // 어느 필터에서 접었는지 함께 기억한다.
@@ -175,15 +167,16 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
   // 만들어버려, ChecklistRow(memo)가 전부 리렌더된다. isExpanded는 아래에서
   // ChecklistRow에 별도 prop으로 넘겨 펼친 카드 하나의 prop만 바뀌게 한다.
   const projectCards = useMemo<ProjectCardData[]>(() => {
-    return todoTree.map((rootTodo) => ({
+    return roots.map((rootTodo) => ({
+      // 상태를 바꾸면 이 객체가 그대로 저장되므로 childTodos를 여기에 합치지 않는다.
       todo: rootTodo,
-      childTodos: rootTodo.childTodos,
+      childTodos: todos.filter((todo) => todo.parentId === rootTodo.id),
       progress: getProjectProgress(todos, rootTodo.id),
       subtaskInfo: getProjectSubtaskInfo(todos, rootTodo.id, rootTodo.status),
       overdueInfo: getProjectOverdue(todos, rootTodo),
       recurringMissedCount: getRecurringMissedCount(todos, rootTodo),
     }));
-  }, [todoTree, todos]);
+  }, [roots, todos]);
 
   // 필터·검색 결과(projectCards)를 시간 구간으로 묶는다. 구간 안 순서는 기존 order 그대로다.
   // buildListSections가 내부에서 시계를 읽으므로, 날짜가 바뀌면(자정·탭 복귀·포커스) 다시 계산한다.
@@ -354,6 +347,8 @@ const TodoList = ({ todos }: { todos: Todo[] }) => {
               onEdit={handleEdit}
               onDelete={handleDeleteProject}
               onAddChild={handleAddChild}
+              onToggleDone={toggleDone}
+              onStatusOpen={dismissDoneToast}
               sectionAction={renderSectionAction}
               rowAction={renderRowAction}
             />

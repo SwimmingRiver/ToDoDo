@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { CalendarDays } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Todo } from "@tododo/core";
@@ -13,19 +13,15 @@ import { RecurrenceBadge } from "../recurrenceBadge/RecurrenceBadge";
 import { isTodoOverdue } from "../../utils/due";
 import { formatRecurrenceSummary } from "../../utils/recurrenceSummary";
 import { colors } from "../../../theme/colors";
+import { formatMonthDay } from "../../utils/formatToday";
 import { statusColors, type Status } from "../../../theme/statusColors";
 import { spacing } from "../../../theme/spacing";
+import { Text } from "../text/Text";
 
 const STATUS_LABEL: Record<Status, string> = {
   todo: "할 일",
   doing: "진행 중",
   done: "완료",
-};
-
-/** 웹 캘린더 시트의 toLocaleDateString("ko-KR", { month: "short", day: "numeric" })와 같은 "6월 20일". */
-const formatMonthDay = (iso: string) => {
-  const date = new Date(iso);
-  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
 };
 
 interface DateTodosSheetProps {

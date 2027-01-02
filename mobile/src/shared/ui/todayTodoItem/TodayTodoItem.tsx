@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { Todo } from "@tododo/core";
 import { Checkbox } from "../checkbox/Checkbox";
 import { PeriodBadge } from "../periodBadge/PeriodBadge";
@@ -11,7 +11,9 @@ import { useIsLargeText } from "../../../hooks/useIsLargeText";
 import { getPeriodProgress } from "../../utils/dateRange";
 import { formatDueTime } from "../../utils/formatToday";
 import { colors } from "../../../theme/colors";
+import { statusColors } from "../../../theme/statusColors";
 import { urgencyColors } from "../../../theme/urgencyColors";
+import { Text } from "../text/Text";
 
 interface TodayTodoItemProps {
   todo: Todo;
@@ -76,6 +78,7 @@ export const TodayTodoItem = ({ todo, selectedDate, onToggleDone, onPress, isLas
         onPress={() => onToggleDone(todo)}
         accessibilityLabel={`${todo.title} 완료 처리`}
         ringColor={ringColor}
+        checkedColor={statusColors.done.main}
       />
       <Pressable style={styles.content} onPress={() => onPress(todo)}>
         <View style={styles.titleRow}>
