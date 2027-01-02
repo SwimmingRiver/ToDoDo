@@ -1,33 +1,9 @@
 import { styled } from "styled-components";
 import { CalendarArrowDown } from "lucide-react";
 import { media } from "@/styles/breakpoints";
-import { colors } from "@/styles/colors";
 import type { Todo } from "../types";
 import { useMoveTodosToToday } from "../hooks/useMoveTodosToToday";
-
-// 꾸밈 없는 텍스트 버튼. /todo 목록과 /today에서 같이 쓴다.
-const TextButton = styled.button`
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 8px;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: ${colors.brand.strong};
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    text-decoration: underline;
-  }
-
-  &:disabled {
-    color: ${colors.text.secondary};
-    cursor: default;
-  }
-`;
+import { TextButton } from "./moveToTodayButtons.styles";
 
 // 좁은 폭에서 텍스트 대신 아이콘만 보인다. 터치 영역은 44px을 유지한다.
 const NarrowIcon = styled(CalendarArrowDown)`
